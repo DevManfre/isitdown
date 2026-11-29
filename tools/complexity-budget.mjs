@@ -37,7 +37,11 @@ export const BUDGET = {
   // 49 -> 51 (+2: ISITDOWN_URL, ISITDOWN_TOKEN): `isitdown status`, ALE-116
   // (roadmap 12.2) — a script names its instance once, not on every call.
   // 51 -> 53 (+2: TRUSTED_PROXY, IDENTITY_HEADER): identity from a trusted reverse proxy, ALE-99
-  envVars: 53,
+  // 53 -> 55 (+2: SECRETS_KEY, SECRETS_KEY_PREVIOUS): saved credentials encrypted
+  // at rest, ALE-98 (roadmap 9.8). The key cannot live in the volume it protects,
+  // so the environment is the only place for it; the previous key makes rotation
+  // a restart rather than a re-entry of every credential.
+  envVars: 55,
   subsystems: 9,
   targets: 13,
   adapters: 30,
