@@ -266,3 +266,202 @@ test("models: an OpenAI-compatible server is asked for /models, sorted and dedup
     },
   );
 });
+
+// Coverage of the edges: odd locales, blank fields, SDK errors, real child processes.
+import { mkdtemp, writeFile, chmod } from "node:fs/promises";
+import { tmpdir as osTmpdir } from "node:os";
+import { join as pathJoin } from "node:path";
+
+test("an unknown locale is described as English, and blank impact and status read as unknown", () => {
+  assert.match(systemPrompt("not a locale!!"), /in English/);
+  const prompt = userPrompt({ ...input, impact: "", status: "", updates: [] });
+  assert.match(prompt, /Impact: unknown/);
+  assert.match(prompt, /Current status: unknown/);
+  assert.doesNotMatch(prompt, /omitted/);
+});
+
+test("anthropic: only text blocks are joined, and the SDK's own errors map to operator-facing codes", async () => {
+  const mixed: SummaryDeps["anthropic"] = () =>
+    ({
+      beta: {
+        messages: {
+          create: async () => ({
+            model: "m",
+            stop_reason: "end_turn",
+            content: [{ type: "thinking", thinking: "hmm" }, { type: "text", text: "One." }, { type: "text", text: "Two." }],
+          }),
+        },
+      },
+    }) as never;
+  const settings = { provider: "anthropic" as const, model: "x", baseUrl: "" };
+  const result = await summarizeIncident(settings, input, { env: { AI_API_KEY: "k" }, anthropic: mixed });
+  assert.equal(result.summary, "One. Two.");
+
+  const previous = process.env["ANTHROPIC_BASE_URL"];
+  let status = 401;
+  try {
+    await withServer(
+      (_req, res) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "nope" } }));
+      },
+      async (baseUrl) => {
+        process.env["ANTHROPIC_BASE_URL"] = baseUrl;
+        await assert.rejects(
+          summarizeIncident(settings, input, { env: { AI_API_KEY: "k" } }),
+          (error: unknown) => error instanceof SummaryError && error.code === "no-key",
+        );
+        status = 400;
+        await assert.rejects(
+          summarizeIncident(settings, input, { env: { AI_API_KEY: "k" } }),
+          (error: unknown) => error instanceof SummaryError && error.code === "failed" && /Anthropic API error 400/.test(error.message),
+        );
+      },
+    );
+    // Nothing is listening any more: a transport failure is a "failed" too.
+    await assert.rejects(
+      summarizeIncident(settings, input, { env: { AI_API_KEY: "k" }, anthropic: () => ({ beta: { messages: { create: async () => { throw "boom"; } } } }) as never }),
+      (error: unknown) => error instanceof SummaryError && error.code === "failed" && /could not reach the Anthropic API: boom/.test(error.message),
+    );
+  } finally {
+    if (previous === undefined) delete process.env["ANTHROPIC_BASE_URL"];
+    else process.env["ANTHROPIC_BASE_URL"] = previous;
+  }
+});
+
+test("openai-compatible: the default base url, transport failures, HTTP errors and empty answers", async () => {
+  const settings = { provider: "openai" as const, model: "m", baseUrl: "  " };
+  await assert.rejects(
+    summarizeIncident(settings, input, {
+      env: { EGRESS_ALLOW: "api.openai.com" },
+      fetch: (async () => {
+        throw new Error("offline");
+      }) as never,
+    }),
+    (error: unknown) => error instanceof SummaryError && error.code === "failed" && /api\.openai\.com\/v1/.test(error.message),
+  );
+
+  const answer = { status: 200, body: {} as unknown };
+  await withServer(
+    (_req, res) => {
+      res.writeHead(answer.status, { "content-type": "application/json" });
+      res.end(JSON.stringify(answer.body));
+    },
+    async (baseUrl) => {
+      const local = { provider: "openai" as const, model: "m", baseUrl };
+      const fails = (message: RegExp) => (error: unknown) => error instanceof SummaryError && error.code === "failed" && message.test(error.message);
+      answer.status = 500;
+      await assert.rejects(summarizeIncident(local, input, { env: {} }), fails(/HTTP 500/));
+      answer.status = 200;
+      answer.body = { choices: [{ message: { content: null } }] };
+      await assert.rejects(summarizeIncident(local, input, { env: {} }), fails(/nothing/));
+      answer.body = { choices: [{ message: {} }] };
+      await assert.rejects(summarizeIncident(local, input, { env: {} }), fails(/nothing/));
+      answer.body = { choices: [{ message: { content: "Done." } }] };
+      assert.deepEqual(await summarizeIncident(local, input, { env: {} }), { summary: "Done.", model: "m" });
+    },
+  );
+});
+
+async function fakeClaudeDir(script: string): Promise<string> {
+  const dir = await mkdtemp(pathJoin(osTmpdir(), "isitdown-claude-"));
+  await writeFile(pathJoin(dir, "claude"), `#!/bin/sh\n${script}\n`);
+  await chmod(pathJoin(dir, "claude"), 0o755);
+  return dir;
+}
+
+test("claude-cli: a real child process is spawned by default; silence and bare failures are reported", async (t) => {
+  if (process.platform === "win32") return t.skip("shell script stand-in is POSIX");
+  const cli = { provider: "claude-cli" as const, model: "haiku", baseUrl: "" };
+  const ok = await fakeClaudeDir('/bin/cat > /dev/null\necho "Real child."');
+  assert.deepEqual(await summarizeIncident(cli, input, { env: { PATH: ok } }), { summary: "Real child.", model: "Claude Code (haiku)" });
+
+  const silent = await fakeClaudeDir("/bin/cat > /dev/null");
+  await assert.rejects(
+    summarizeIncident(cli, input, { env: { PATH: silent } }),
+    (error: unknown) => error instanceof SummaryError && error.code === "failed" && /answered with nothing/.test(error.message),
+  );
+
+  const bare = await fakeClaudeDir("/bin/cat > /dev/null\nexit 3");
+  await assert.rejects(
+    summarizeIncident(cli, input, { env: { PATH: bare } }),
+    (error: unknown) => error instanceof SummaryError && error.message === "claude -p exited with 3",
+  );
+
+  const onStderr = await fakeClaudeDir('/bin/cat > /dev/null\necho "Not logged in" >&2\nexit 1');
+  await assert.rejects(
+    summarizeIncident(cli, input, { env: { PATH: onStderr } }),
+    (error: unknown) => error instanceof SummaryError && error.code === "no-key" && /Not logged in/.test(error.message),
+  );
+});
+
+test("claude-cli: a spawn error is reported as a missing command", async (t) => {
+  if (process.platform === "win32") return t.skip("shell script stand-in is POSIX");
+  const dir = await fakeClaudeDir("");
+  const spawn = (() => {
+    const child = new EventEmitter() as EventEmitter & { stdin: PassThrough; stdout: PassThrough; stderr: PassThrough; kill: () => void };
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.kill = () => {};
+    setImmediate(() => child.emit("error", new Error("EACCES")));
+    return child;
+  }) as never;
+  await assert.rejects(
+    summarizeIncident({ provider: "claude-cli", model: "", baseUrl: "" }, input, { env: { PATH: dir }, spawn }),
+    (error: unknown) => error instanceof SummaryError && error.code === "no-cli" && /EACCES/.test(error.message),
+  );
+});
+
+test("models: labels fall back to ids, the list is capped, and every failure keeps the fallback", async () => {
+  const settings = { provider: "anthropic" as const, model: "", baseUrl: "" };
+  const many = await listModels(settings, {
+    env: { AI_API_KEY: "k" },
+    anthropic: () =>
+      ({
+        models: {
+          list: async function* () {
+            for (let index = 0; index < 150; index += 1) yield { id: `m${index}`, display_name: index === 0 ? "" : `M ${index}` };
+          },
+        },
+      }) as never,
+  });
+  assert.equal(many.models.length, 100);
+  assert.deepEqual(many.models[0], { id: "m0", label: "m0" });
+
+  const empty = await listModels(settings, { env: { AI_API_KEY: "k" }, anthropic: () => ({ models: { list: async function* () {} } }) as never });
+  assert.deepEqual(empty, { models: ANTHROPIC_MODELS });
+
+  const odd = await listModels(settings, { env: { AI_API_KEY: "k" }, anthropic: () => ({ models: { list: () => { throw "plain"; } } }) as never });
+  assert.equal(odd.error, "could not list the models: plain");
+});
+
+test("models: an OpenAI-compatible server sends the key, and bad bodies or dead hosts say why", async () => {
+  const oa = { provider: "openai" as const, model: "", baseUrl: "" };
+  const dead = await listModels(oa, {
+    env: { EGRESS_ALLOW: "api.openai.com" },
+    fetch: (async () => {
+      throw "refused";
+    }) as never,
+  });
+  assert.deepEqual(dead.models, []);
+  assert.match(dead.error ?? "", /could not reach https:\/\/api\.openai\.com\/v1: refused/);
+
+  const auth: (string | undefined)[] = [];
+  let body: unknown = { nope: 1 };
+  await withServer(
+    (req, res) => {
+      auth.push(req.headers.authorization);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    },
+    async (baseUrl) => {
+      const local = { ...oa, baseUrl };
+      const bad = await listModels(local, { env: { AI_API_KEY: "sekret" } });
+      assert.match(bad.error ?? "", /did not answer with a model list/);
+      body = { data: [{ id: "a" }] };
+      assert.deepEqual((await listModels(local, { env: {} })).models, [{ id: "a", label: "a" }]);
+    },
+  );
+  assert.deepEqual(auth, ["Bearer sekret", undefined]);
+});

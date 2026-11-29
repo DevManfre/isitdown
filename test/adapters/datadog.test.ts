@@ -164,3 +164,111 @@ test("a document that is not a Datadog status page config throws", () => {
   assert.throws(() => parseDatadogStatus("<html></html>", service), /not JSON/);
   assert.throws(() => parseDatadogStatus(JSON.stringify({ page: {} }), service), /not a Datadog status page config/);
 });
+
+test("sparse documents: unnamed components, unlisted states and missing ids read without inventing anything", () => {
+  const body = JSON.stringify({
+    components: [{ name: "No id" }, { id: "blank", status: "" }, { id: "g", components: [component("inner", "operational")] }],
+    incidents: [{ title: "No id", resolved: false }],
+    maintenances: [{ id: "m", title: "no start" }],
+  });
+  const read = parseDatadogStatus(body, service);
+  assert.deepEqual(read.activeIncidents, [], "an incident with no id cannot be told from the next, so it is not reported");
+  assert.deepEqual(read.maintenances, []);
+  assert.equal(read.overallStatus, "operational");
+  assert.deepEqual(parseDatadogComponents(body, service).map((row) => row.id), ["blank", "inner"]);
+  assert.equal(parseDatadogComponents(body, service)[0]?.name, "");
+  assert.equal(parseDatadogComponents(body, service)[0]?.status, "unknown");
+});
+
+test("an open incident falls back to modification date, then publication, then now, and reads no impact without components", () => {
+  const body = JSON.stringify({
+    components: [],
+    incidents: [
+      { id: "a", resolved: false, lastModifiedAt: "2026-11-02T00:00:00Z", publishedDate: "2026-11-01T00:00:00Z" },
+      { id: "b", resolved: null, currentStatus: "monitoring", publishedDate: "2026-11-03T00:00:00Z" },
+      { id: "c", currentStatus: "resolved" },
+      { id: "d", componentsAffected: [{ id: "q" }] },
+    ],
+  });
+  const read = parseDatadogStatus(body, service);
+  assert.deepEqual(read.activeIncidents.map((incident) => [incident.id, incident.name, incident.impact, incident.status]), [
+    ["a", "", "", ""],
+    ["b", "", "", "monitoring"],
+    ["d", "", "", ""],
+  ]);
+  assert.equal(read.activeIncidents[0]?.updatedAt, "2026-11-02T00:00:00Z");
+  assert.equal(read.activeIncidents[1]?.updatedAt, "2026-11-03T00:00:00Z");
+  assert.equal(read.activeIncidents[2]?.updatedAt, read.fetchedAt);
+  assert.equal(read.overallStatus, "degraded");
+});
+
+test("a scoped provider with an empty selection is not scoped; an unreadable window start drops the window", () => {
+  const body = JSON.stringify({
+    components: [component("a", "major_outage")],
+    maintenances: [
+      { id: "bad", startDate: "not a date" },
+      { id: "cancelled", startDate: "2026-11-01T00:00:00Z", currentStatus: "cancelled" },
+      { id: "ok", startDate: "2026-11-01T00:00:00Z", componentsAffected: [{}, { id: "a" }] },
+    ],
+  });
+  const read = parseDatadogStatus(body, { ...service, scopeToComponents: true, components: [] });
+  assert.equal(read.overallStatus, "major_outage");
+  assert.deepEqual(read.maintenances, [{ id: "ok", name: "", status: "", startsAt: "2026-11-01T00:00:00.000Z", endsAt: null, componentIds: ["a"] }]);
+});
+
+test("a scoped provider whose only selection has vanished reads unknown, with an open incident lifting it to degraded", () => {
+  const body = JSON.stringify({ components: [component("a", "operational")], incidents: [{ id: "i", resolved: false }] });
+  const scoped = { ...service, scopeToComponents: true, components: [{ id: "gone", name: "Gone" }] };
+  assert.equal(parseDatadogStatus(body, scoped).overallStatus, "degraded");
+  assert.equal(parseDatadogStatus(JSON.stringify({ components: [component("a", "operational")] }), scoped).overallStatus, "unknown");
+});
+
+test("the history: scope, open incidents, missing dates and the fallbacks for when it was resolved and updated", () => {
+  const body = JSON.stringify({
+    components: [],
+    incidents: [
+      { id: "no-start", title: "x" },
+      { id: "bad-start", publishedDate: "nope" },
+      { title: "no id", publishedDate: "2026-11-01T00:00:00Z" },
+      { id: "open", resolved: false, publishedDate: "2026-11-02T00:00:00Z", componentsAffected: [{ id: "a", status: "degraded" }] },
+      { id: "dated", currentStatus: "resolved", publishedDate: "2026-11-03T00:00:00Z", resolvedDate: "2026-11-03T05:00:00Z", lastModifiedAt: "2026-11-03T06:00:00Z" },
+      { id: "modified", currentStatus: "resolved", publishedDate: "2026-11-04T00:00:00Z", lastModifiedAt: "2026-11-04T01:00:00Z" },
+      { id: "bare", currentStatus: "resolved", publishedDate: "2026-11-05T00:00:00Z" },
+      { id: "elsewhere", publishedDate: "2026-10-01T00:00:00Z", componentsAffected: [{ id: "zzz" }] },
+    ],
+  });
+  const history = parseDatadogHistory(body, { ...service, scopeToComponents: true, components: [{ id: "a", name: "A" }] });
+  assert.deepEqual(
+    history.incidents.map((incident) => [incident.id, incident.startedAt, incident.resolvedAt, incident.updatedAt, incident.impact]),
+    [
+      ["open", "2026-11-02T00:00:00.000Z", null, "2026-11-02T00:00:00.000Z", "degraded"],
+      ["dated", "2026-11-03T00:00:00.000Z", "2026-11-03T05:00:00.000Z", "2026-11-03T06:00:00.000Z", ""],
+      ["modified", "2026-11-04T00:00:00.000Z", "2026-11-04T01:00:00.000Z", "2026-11-04T01:00:00.000Z", ""],
+      ["bare", "2026-11-05T00:00:00.000Z", "2026-11-05T00:00:00.000Z", "2026-11-05T00:00:00.000Z", ""],
+    ],
+  );
+  assert.equal(history.coverageStart, "2026-11-02T00:00:00.000Z");
+  assert.deepEqual(parseDatadogHistory(JSON.stringify({ components: [] }), service), { incidents: [], coverageStart: null });
+});
+
+test("timeline entries without a start use their creation time; ones with neither are dropped", () => {
+  const body = JSON.stringify({
+    components: [],
+    incidents: [
+      {
+        id: "i",
+        timeline: [
+          { status: "resolved", description: "Fixed", startedAt: "2026-11-01T02:00:00Z" },
+          { createdAt: "2026-11-01T01:00:00Z" },
+          { status: "ghost", description: "no time at all" },
+        ],
+      },
+      { id: "empty" },
+    ],
+  });
+  assert.deepEqual(parseDatadogUpdates(body, "i", service), [
+    { at: "2026-11-01T01:00:00.000Z", status: "", body: "" },
+    { at: "2026-11-01T02:00:00.000Z", status: "resolved", body: "Fixed" },
+  ]);
+  assert.deepEqual(parseDatadogUpdates(body, "empty", service), []);
+});
