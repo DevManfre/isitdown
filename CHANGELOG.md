@@ -4,7 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.53.0 — 2026-11-29
+
+### UI
+
+- ✨ show who added a timeline marker (ALE-99)
+
+### API
+
+- ✨ take the operator's identity from a trusted reverse proxy (ALE-99)
+
+### CONFIG
+
+- ✨ publish a JSON Schema of config.yml generated from zod (ALE-111)
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling to 53 for the trusted proxy
+
 ## v2.52.0 — 2026-11-28
+
+### RELEASE
+
+- 🔖 bump the version to 2.52.0
 
 ### DOCS
 
