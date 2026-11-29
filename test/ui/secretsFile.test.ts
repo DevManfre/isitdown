@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createLogger } from "../../src/core/logger.ts";
-import { loadSecretsFile } from "../../src/ui/secretsFile.ts";
+import { loadSecretsFile, SecretsLockedError } from "../../src/ui/secretsFile.ts";
 
 const silent = createLogger("error", () => {});
 
@@ -60,8 +60,9 @@ test("a saved secret wins over the same variable coming from the container, and 
   await loadSecretsFile(path, env, createLogger("warn", (line) => lines.push(line)));
 
   assert.equal(env["WEBHOOK_URL"], "https://saved.example.com/hook");
-  assert.equal(lines.length, 1);
-  assert.match(lines[0] ?? "", /WEBHOOK_URL/);
+  const takeovers = lines.filter((line) => line.includes("overriding"));
+  assert.equal(takeovers.length, 1);
+  assert.match(takeovers[0] ?? "", /WEBHOOK_URL/);
 });
 
 test("clearing a saved secret drops it from the environment and the file", async () => {
@@ -122,4 +123,78 @@ test("blank lines, comments and junk in the file are skipped rather than fatal",
 
   assert.equal(env["WEBHOOK_URL"], "https://example.com/hook");
   assert.equal(secrets.owns("WEBHOOK_URL"), true);
+});
+
+// Roadmap 9.8: encryption at rest.
+
+const KEY = "correct horse battery staple";
+const OTHER_KEY = "a different passphrase entirely";
+
+test("with SECRETS_KEY the file on disk holds no credential in clear, and reads back", async () => {
+  const path = await where();
+  await (await loadSecretsFile(path, { SECRETS_KEY: KEY }, silent)).set({ TELEGRAM_BOT_TOKEN: "123:abc" });
+
+  const onDisk = await readFile(path, "utf8");
+  assert.match(onDisk, /^isitdown-secrets:v1:/);
+  assert.doesNotMatch(onDisk, /TELEGRAM_BOT_TOKEN|123:abc/);
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+
+  const env: NodeJS.ProcessEnv = { SECRETS_KEY: KEY };
+  const secrets = await loadSecretsFile(path, env, silent);
+  assert.equal(env["TELEGRAM_BOT_TOKEN"], "123:abc");
+  assert.equal(secrets.owns("TELEGRAM_BOT_TOKEN"), true);
+});
+
+test("an encrypted file with the wrong key, or none, refuses to load rather than starting empty", async () => {
+  const path = await where();
+  await (await loadSecretsFile(path, { SECRETS_KEY: KEY }, silent)).set({ TELEGRAM_BOT_TOKEN: "123:abc" });
+
+  await assert.rejects(() => loadSecretsFile(path, { SECRETS_KEY: OTHER_KEY }, silent), (error: unknown) => {
+    assert.ok(error instanceof SecretsLockedError);
+    assert.equal(error.reason, "wrongKey");
+    assert.doesNotMatch(error.message, /123:abc/);
+    return true;
+  });
+  await assert.rejects(() => loadSecretsFile(path, {}, silent), { name: "SecretsLockedError", reason: "noKey" });
+});
+
+test("a key shorter than the minimum is refused before anything is read or written", async () => {
+  const path = await where();
+  await assert.rejects(() => loadSecretsFile(path, { SECRETS_KEY: "short" }, silent), { reason: "shortKey" });
+});
+
+test("a plain file found beside a key is encrypted at boot and its plain copy removed", async () => {
+  const path = await where();
+  await writeFile(path, "WEBHOOK_URL=https://example.com/hook\n", "utf8");
+
+  const env: NodeJS.ProcessEnv = { SECRETS_KEY: KEY };
+  await loadSecretsFile(path, env, silent);
+
+  assert.equal(env["WEBHOOK_URL"], "https://example.com/hook");
+  assert.match(await readFile(path, "utf8"), /^isitdown-secrets:v1:/);
+  assert.deepEqual(readdirSync(dirname(path)).sort(), ["secrets.env"]);
+});
+
+test("rotation: a file under SECRETS_KEY_PREVIOUS loads and is re-encrypted with the new key", async () => {
+  const path = await where();
+  await (await loadSecretsFile(path, { SECRETS_KEY: KEY }, silent)).set({ WEBHOOK_URL: "https://example.com/hook" });
+
+  const env: NodeJS.ProcessEnv = { SECRETS_KEY: OTHER_KEY, SECRETS_KEY_PREVIOUS: KEY };
+  await loadSecretsFile(path, env, silent);
+  assert.equal(env["WEBHOOK_URL"], "https://example.com/hook");
+
+  const after: NodeJS.ProcessEnv = { SECRETS_KEY: OTHER_KEY };
+  await loadSecretsFile(path, after, silent);
+  assert.equal(after["WEBHOOK_URL"], "https://example.com/hook");
+});
+
+test("without a key, saved credentials stay plain and say so once", async () => {
+  const path = await where();
+  const lines: string[] = [];
+  const secrets = await loadSecretsFile(path, {}, createLogger("warn", (line) => lines.push(line)));
+  await secrets.set({ WEBHOOK_URL: "https://example.com/hook" });
+  await secrets.set({ SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/x" });
+
+  assert.match(await readFile(path, "utf8"), /^WEBHOOK_URL=/m);
+  assert.equal(lines.filter((line) => line.includes("SECRETS_KEY")).length, 1);
 });

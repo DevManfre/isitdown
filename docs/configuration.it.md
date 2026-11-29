@@ -707,6 +707,8 @@ prova reale (roadmap 4.5).
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Dove leggere `config.yml`. |
 | `DATA_PATH` | Light | | `/app/data/state.json` | Dove tenere il file di stato. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
+| `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
+| `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
 | `API_TOKEN` | UI | ✓ | — | Un token bearer di sola lettura ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostato — il valore predefinito — lascia ogni rotta aperta, che è giusto per un'istanza legata a `127.0.0.1`. Impostandolo, una richiesta che lo porta può fare `GET` da qualunque host; le scritture restano solo locali. |
 | `ISITDOWN_URL` | CLI | | `http://localhost:3000` | L'istanza che `isitdown status` interroga ([CLI §10.8](cli.it.md#108-isitdown-status)). `--url` ha la precedenza. |
 | `ISITDOWN_TOKEN` | CLI | ✓ | — | Il token che `isitdown status` manda; in mancanza usa `API_TOKEN`. `--token` ha la precedenza. |
@@ -783,6 +785,27 @@ dalla richiesta successiva senza riavviare nulla. Conseguenze da conoscere:
 
 La dashboard accetta quindi una credenziale, come disegnava il prototipo di
 design, ma in un solo verso: dentro.
+
+**Cifrati a riposo** (roadmap 9.8). Con `SECRETS_KEY` (o `SECRETS_KEY_FILE`)
+impostata a una passphrase di almeno 16 caratteri, `secrets.env` viene salvato
+cifrato con AES-256-GCM, chiave derivata con scrypt: una copia del volume dati
+non porta più con sé i token in chiaro. Senza, non cambia nulla: il file resta
+in chiaro e il server lo dice una volta nel log.
+
+- **Accenderla.** Un file in chiaro trovato insieme a una chiave viene cifrato
+  all'avvio. La copia in chiaro resta da parte finché quella cifrata non è stata
+  riletta e combacia, poi viene rimossa.
+- **Ruotarla.** Sposta la chiave vecchia in `SECRETS_KEY_PREVIOUS`, metti la
+  nuova in `SECRETS_KEY`, avvia una volta: il file viene cifrato di nuovo con la
+  chiave nuova e il log dice che `SECRETS_KEY_PREVIOUS` si può togliere.
+- **Una chiave sbagliata o assente** è un errore all'avvio che dice quale, mai un
+  archivio vuoto: partire senza credenziali zittirebbe ogni canale, e il
+  salvataggio successivo le sovrascriverebbe. Se la chiave è persa, sposta
+  altrove `secrets.env` e reimposta le credenziali da Impostazioni.
+- La chiave va tenuta fuori dal volume dati: un secret di Compose o Swarm, una
+  variabile del tuo gestore di segreti. Una chiave accanto al file che apre non
+  protegge nulla.
+- I backup non hanno mai incluso `secrets.env`, cifrato o no.
 
 **Segreti da file** (roadmap 9.4). Docker Swarm, i `secrets:` di Compose e
 Kubernetes consegnano un segreto come file montato, non come variabile. Ogni

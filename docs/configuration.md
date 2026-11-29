@@ -685,6 +685,8 @@ notification (roadmap 4.5).
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Where to read `config.yml`. |
 | `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
+| `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |
+| `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | The key being rotated out. A file it opens is re-encrypted with `SECRETS_KEY` at startup; remove it after that start. |
 | `API_TOKEN` | UI | ✓ | — | A read-only bearer token ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — leaves every route open, which is right for an instance bound to `127.0.0.1`. Set it and a request carrying it may `GET` from any host; writes stay local-only. |
 | `ISITDOWN_URL` | CLI | | `http://localhost:3000` | The instance `isitdown status` asks ([CLI §10.8](cli.md#108-isitdown-status)). `--url` wins. |
 | `ISITDOWN_TOKEN` | CLI | ✓ | — | The token `isitdown status` sends; falls back to `API_TOKEN`. `--token` wins. |
@@ -759,6 +761,27 @@ knowing:
 
 The dashboard therefore accepts a credential, as the design prototype drew, but
 only one way: in.
+
+**Encrypted at rest** (roadmap 9.8). Set `SECRETS_KEY` (or `SECRETS_KEY_FILE`) to
+a passphrase of at least 16 characters and `secrets.env` is stored encrypted
+with AES-256-GCM, the key derived with scrypt — a copy of the data volume then
+no longer carries the tokens in clear. Without it nothing changes: the file
+stays plain, and the server says so once in the log.
+
+- **Turning it on.** A plain file found beside a key is encrypted at startup.
+  The plain copy is kept aside until the encrypted one has been read back and
+  matches, then removed.
+- **Rotating.** Move the old key to `SECRETS_KEY_PREVIOUS`, put the new one in
+  `SECRETS_KEY`, start once: the file is re-encrypted with the new key and the
+  log says `SECRETS_KEY_PREVIOUS` can go.
+- **A wrong or missing key** is a startup error that says which, never an empty
+  store: starting without the credentials would silence every channel, and the
+  next save would overwrite them. If the key is lost, move `secrets.env` aside
+  and set the credentials again from Settings.
+- The key itself belongs outside the data volume — a Compose or Swarm secret, a
+  variable from your secret manager. A key sitting next to the file it opens
+  protects nothing.
+- Backups never carried `secrets.env`, encrypted or not.
 
 **Secrets from files** (roadmap 9.4). Docker Swarm, Compose `secrets:` and
 Kubernetes hand a secret over as a mounted file, not a variable. Every variable

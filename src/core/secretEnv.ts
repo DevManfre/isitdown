@@ -74,6 +74,9 @@ export const SECRET_ENV_VARS = [
   "AI_API_KEY",
   "CLAUDE_CODE_OAUTH_TOKEN",
   "PROMETHEUS_TOKEN",
+  // At rest (roadmap 9.8)
+  "SECRETS_KEY",
+  "SECRETS_KEY_PREVIOUS",
 ] as const;
 
 /**
