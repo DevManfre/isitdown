@@ -297,6 +297,16 @@ describe("Overview edit mode", () => {
     expect(screen.getByRole("list", { name: t("dashboard.edit.list-label") })).toBeInTheDocument();
   });
 
+  it("leaves the Overview, draft and all, once the operator confirms leaving", async () => {
+    await openEditor();
+    fireEvent.click(screen.getByRole("button", { name: t("dashboard.remove", { widget: name("geo-map") }) }));
+    fireEvent.click(screen.getByRole("button", { name: t("action.history-90d") }));
+    const dialog = await screen.findByRole("dialog", { name: t("dashboard.leave.title") });
+    fireEvent.click(within(dialog).getByRole("button", { name: t("dashboard.leave.confirm") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("list", { name: t("dashboard.edit.list-label") })).toBeNull());
+  });
+
   it("hands focus to the first widget on the way in, back to the menu it came from on the way out, and says it is editing", async () => {
     await openEditor();
     await waitFor(() =>
@@ -380,5 +390,138 @@ describe("Overview edit mode", () => {
     expect(screen.getByText(t("dashboard.announce.provider", { widget: name("provider-tile"), provider: "AWS" }))).toBeInTheDocument();
     fireEvent.click(within(picker).getByRole("radio", { name: t("dashboard.provider.worst") }));
     expect(within(picker).getByRole("radio", { name: t("dashboard.provider.worst") })).toHaveAttribute("aria-checked", "true");
+  });
+
+  describe("the rest of the editor", () => {
+    const grip = (type: string) => screen.getByRole("button", { name: t("dashboard.move", { widget: name(type) }) });
+
+    it("moves a widget by key — down, right, left, to the start — and ignores any other key", async () => {
+      const list = await openEditor();
+      fireEvent.keyDown(grip("fleet-rings"), { key: "ArrowDown" });
+      expect(order(list).slice(0, 2)).toEqual(["geo-map", "fleet-rings"]);
+      fireEvent.keyDown(grip("fleet-rings"), { key: "ArrowRight" });
+      expect(order(list).slice(1, 3)).toEqual(["shared-failure", "fleet-rings"]);
+      fireEvent.keyDown(grip("fleet-rings"), { key: "ArrowLeft" });
+      expect(order(list).slice(1, 3)).toEqual(["fleet-rings", "shared-failure"]);
+      fireEvent.keyDown(grip("fleet-rings"), { key: "Home" });
+      expect(order(list)[0]).toBe("fleet-rings");
+      const before = order(list);
+      fireEvent.keyDown(grip("geo-map"), { key: "x" });
+      expect(order(list)).toEqual(before);
+    });
+
+    it("moves a widget with the up and down buttons, which stop at the ends", async () => {
+      const list = await openEditor();
+      expect(screen.getByRole("button", { name: t("dashboard.move-up", { widget: name("fleet-rings") }) })).toBeDisabled();
+      expect(screen.getByRole("button", { name: t("dashboard.move-down", { widget: name("fleet-list") }) })).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.move-down", { widget: name("fleet-rings") }) }));
+      expect(order(list).slice(0, 2)).toEqual(["geo-map", "fleet-rings"]);
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.move-up", { widget: name("fleet-rings") }) }));
+      expect(order(list).slice(0, 2)).toEqual(["fleet-rings", "geo-map"]);
+    });
+
+    it("warns before the tab is closed with unsaved changes, and not otherwise", async () => {
+      await openEditor();
+      const clean = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(clean);
+      expect(clean.defaultPrevented).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.remove", { widget: name("geo-map") }) }));
+      const dirty = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(dirty);
+      expect(dirty.defaultPrevented).toBe(true);
+    });
+
+    it("keeps my copy when someone else saved first: saves again against their version", async () => {
+      await openEditor();
+      const theirs: DashboardLayout = { version: 1, widgets: [FIVE.widgets[4]!] };
+      let first = true;
+      const calls = stubWrites((call) => {
+        if (first) {
+          first = false;
+          return { status: 409, body: { error: { message: "saved elsewhere" }, current: dashboard(theirs, "2026-10-22T10:30:00.000Z") } };
+        }
+        return { status: 200, body: dashboard((call.body as { layout: DashboardLayout }).layout, "2026-10-22T11:00:00.000Z") };
+      });
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.remove", { widget: name("geo-map") }) }));
+      fireEvent.click(screen.getByRole("button", { name: t("action.save") }));
+      fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: t("dashboard.conflict.mine") }));
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(calls[1]?.body).toMatchObject({ updatedAt: "2026-10-22T10:30:00.000Z" });
+      expect((calls[1]!.body as { layout: DashboardLayout }).layout.widgets).toHaveLength(4);
+      await waitFor(() => expect(screen.queryByRole("list", { name: t("dashboard.edit.list-label") })).toBeNull());
+    });
+
+    it("says why a reset failed and stays in the editor", async () => {
+      await openEditor({ version: 1, widgets: [FIVE.widgets[4]!] });
+      stubWrites(() => ({ status: 500, body: { error: { message: "locked" } } }));
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.reset") }));
+      const dialog = await screen.findByRole("dialog", { name: t("dashboard.reset.title") });
+      fireEvent.click(within(dialog).getByRole("button", { name: t("dashboard.reset.confirm") }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(t("dashboard.save-failed", { error: "locked" }));
+      expect(screen.getByRole("list", { name: t("dashboard.edit.list-label") })).toBeInTheDocument();
+    });
+
+    it("lets a filter chip be turned on and off again, and closes the panel from its button", async () => {
+      await openEditor();
+      const button = screen.getByRole("button", { name: t("dashboard.filter.button", { widget: name("fleet-list") }) });
+      fireEvent.click(button);
+      const providers = screen.getByRole("toolbar", { name: t("dashboard.filter.providers") });
+      fireEvent.click(within(providers).getByRole("button", { name: "GitHub" }));
+      expect(within(providers).getByRole("button", { name: "GitHub" })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(within(providers).getByRole("button", { name: "GitHub" }));
+      expect(within(providers).getByRole("button", { name: "GitHub" })).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(button);
+      expect(button).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("says when there are no groups to filter by", async () => {
+      renderWithProviders(
+        withMenu,
+        { status: { ...status, groups: [] }, history, dashboard: dashboard() },
+        "/",
+      );
+      await userEvent.click(await screen.findByRole("button", { name: t("dashboards.menu", { name: "Overview" }) }));
+      const item = await screen.findByRole("menuitem", { name: t("dashboard.customise") });
+      await waitFor(() => expect(item).not.toHaveAttribute("aria-disabled"));
+      await userEvent.click(item);
+      await screen.findByRole("list", { name: t("dashboard.edit.list-label") });
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.filter.button", { widget: name("fleet-list") }) }));
+      expect(await screen.findByText(t("dashboard.filter.no-groups"))).toBeInTheDocument();
+    });
+
+    it("strikes through a provider the tile names that the fleet no longer has", async () => {
+      await openEditor({ version: 1, widgets: [{ id: "tile", type: "provider-tile", width: "half", props: { provider: "heroku" } }] });
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.provider.button", { widget: name("provider-tile") }) }));
+      const picker = screen.getByRole("radiogroup", { name: t("dashboard.provider.label") });
+      const gone = within(picker).getByRole("radio", { name: t("dashboard.filter.removed", { name: "heroku" }) });
+      expect(gone.className).toContain("line-through");
+      expect(gone).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("closes a widget's filter panel when that widget is removed", async () => {
+      await openEditor();
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.filter.button", { widget: name("fleet-list") }) }));
+      expect(screen.getByRole("toolbar", { name: t("dashboard.filter.providers") })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: t("dashboard.remove", { widget: name("fleet-list") }) }));
+      await waitFor(() => expect(screen.queryByRole("toolbar", { name: t("dashboard.filter.providers") })).toBeNull());
+    });
+
+    it("on an empty dashboard, hands focus to the button that adds a widget", async () => {
+      renderWithProviders(withMenu, { status, history, dashboard: dashboard({ version: 1, widgets: [] }) }, "/");
+      await userEvent.click(await screen.findByRole("button", { name: t("dashboards.menu", { name: "Overview" }) }));
+      const item = await screen.findByRole("menuitem", { name: t("dashboard.customise") });
+      await waitFor(() => expect(item).not.toHaveAttribute("aria-disabled"));
+      await userEvent.click(item);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: t("dashboard.add") })));
+    });
+
+    it("says when the saved layout was unreadable and the default is being edited", async () => {
+      renderWithProviders(withMenu, { status, history, dashboard: { ...dashboard(), layoutInvalid: true } }, "/");
+      await userEvent.click(await screen.findByRole("button", { name: t("dashboards.menu", { name: "Overview" }) }));
+      const item = await screen.findByRole("menuitem", { name: t("dashboard.customise") });
+      await waitFor(() => expect(item).not.toHaveAttribute("aria-disabled"));
+      await userEvent.click(item);
+      expect(await screen.findByText(t("dashboard.invalid"))).toBeInTheDocument();
+    });
   });
 });
