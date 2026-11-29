@@ -235,8 +235,20 @@ const ASSETS = "dist/ui/public/assets";
  * catalogs (each scope's label, help line and "can no longer…" phrase, the
  * create, shown-once and revoke dialogs); the rest is the section itself.
  * No dependency was added.
+ *
+ * Roadmap 8.4 (ALE-104) split it in two. Every view but the Overview and every
+ * catalog but English became its own chunk, loaded on first use, so the figure
+ * a reader waits for is no longer the whole build: `jsFirstLoad` is the entry
+ * script plus every chunk `index.html` preloads with it, and `js` stays the
+ * sum of everything emitted. Measured on the same tree: 799.2 kB first load
+ * before (one chunk, so first load and total were the same thing), 517.6 kB
+ * after — 35% less. The total moved 820,000 -> 880,000 (800.8 -> 859.4 kB):
+ * 844.5 kB measured, ~45 kB more than one file, which is what gzip loses when
+ * the six catalogs and ten views no longer share one compression window.
+ * Nobody downloads all of it — that is the point of the split — so the total
+ * is the regression net and `jsFirstLoad` the figure to keep low.
  */
-export const BUDGET = { js: 820_000, css: 23_500 };
+export const BUDGET = { js: 880_000, jsFirstLoad: 540_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];
@@ -258,7 +270,7 @@ export function measure(files) {
  * @param {{ js: number, css: number }} budget
  * @returns {{ failed: boolean, kinds: { kind: string, gzipped: number, raw: number, budget: number, over: boolean }[] }}
  */
-export function checkBudget(assets, budget) {
+export function checkBudget(assets, budget, firstLoad) {
   const kinds = KINDS.map((kind) => {
     const own = assets.filter((asset) => asset.name.endsWith(`.${kind}`));
     const gzipped = own.reduce((total, asset) => total + asset.gzipped, 0);
@@ -271,7 +283,31 @@ export function checkBudget(assets, budget) {
       over: gzipped > limit,
     };
   });
+  if (firstLoad !== undefined) {
+    const own = assets.filter((asset) => asset.name.endsWith(".js") && firstLoad.has(asset.name));
+    const gzipped = own.reduce((total, asset) => total + asset.gzipped, 0);
+    const limit = budget.jsFirstLoad ?? 0;
+    kinds.push({
+      kind: "js (first load)",
+      gzipped,
+      raw: own.reduce((total, asset) => total + asset.raw, 0),
+      budget: limit,
+      over: gzipped > limit,
+    });
+  }
   return { failed: kinds.some((entry) => entry.over), kinds };
+}
+
+/**
+ * Roadmap 8.4. What a cold load fetches before anything renders: the entry
+ * script and every chunk Vite preloads beside it, as `index.html` names them.
+ * A lazy chunk is not in it — it arrives when its view or language is asked for.
+ *
+ * @param {string} html
+ * @returns {Set<string>}
+ */
+export function firstLoadAssets(html) {
+  return new Set([...html.matchAll(/(?:src|href)="\.?\/?assets\/([^"]+)"/g)].map((match) => match[1]));
 }
 
 /**
@@ -298,7 +334,12 @@ if (process.argv[1]?.endsWith("bundle-budget.mjs")) {
   const files = await Promise.all(
     names.map(async (name) => ({ name, contents: await readFile(join(dir, name)) })),
   );
-  const { failed: over, kinds } = checkBudget(measure(files), BUDGET);
+  const html = await readFile(join(dir, "..", "index.html"), "utf8").catch(() => undefined);
+  if (html === undefined) {
+    process.stdout.write(`${join(dir, "..", "index.html")} does not exist — run npm run build:ui first\n`);
+    process.exit(1);
+  }
+  const { failed: over, kinds } = checkBudget(measure(files), BUDGET, firstLoadAssets(html));
   const leaked = leakedCatalog(files);
   const failed = over || leaked.length > 0;
 

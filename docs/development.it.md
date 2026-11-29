@@ -358,7 +358,7 @@ npm run test:visual:stories # lo stesso per componente: ogni storia del catalogo
 npm run test:mutation    # mutation testing sul diff engine
 npm run test:load        # 200 provider sintetici, una settimana di storico, ogni lettura cronometrata
 npm run canary           # ogni pagina del catalogo, dal vivo, contro i fixture del suo adapter (1.9)
-npm run check:bundle     # la dashboard compilata contro il suo budget di dimensione gzip
+npm run check:bundle     # la dashboard compilata contro il suo budget di dimensione gzip: primo caricamento e totale
 npm run check:readme     # questo file contro ogni README.<lang>.md
 npm run check:i18n       # chiavi di catalogo che nessun codice usa (avviso) e chiavi usate che mancano (errore)
 npm run check:quarantine # test/quarantine.json: fallisce su una voce scaduta o malformata (13.6)
@@ -372,8 +372,13 @@ npm run build:catalog    # solo il catalogo dei componenti, in dist/catalog (13.
 ```
 
 Il budget del bundle (roadmap 5.16) pesa ciò che `build:ui` ha prodotto, in
-gzip, perché è quello che il browser scarica: `731,000` byte di JavaScript e `23,500` di
-CSS (`BUDGET` in `tools/bundle-budget.mjs`), entrambi poco sopra la build di oggi. È
+gzip, perché è quello che il browser scarica (`BUDGET` in `tools/bundle-budget.mjs`).
+Dalla roadmap 8.4 ogni vista tranne l'Overview e ogni lingua tranne l'inglese è
+un chunk a sé, quindi il JavaScript ha due tetti: **primo caricamento** — lo
+script d'ingresso e i chunk che `index.html` precarica con lui, ciò che una
+visita a freddo aspetta (`540,000` byte) — e **totale**, tutto ciò che viene
+prodotto (`880,000`). Il CSS è un file solo (`23,500`). Ognuno sta poco sopra la
+build di oggi. È
 un tetto, non un obiettivo — quando fallisce, prima si trova cosa è cresciuto; è stato
 alzato solo in un commit che nomina le righe di roadmap che l'hanno fatto crescere.
 Lo stesso controllo fallisce se un asset compilato contiene il marcatore del

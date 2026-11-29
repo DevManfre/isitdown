@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
 import { I18nextProvider } from "react-i18next";
-import i18n from "@/lib/i18n.ts";
+import i18n, { i18nReady } from "@/lib/i18n.ts";
 import { createQueryClient } from "@/lib/queryClient.ts";
 import { BusyProvider } from "@/hooks/useBusy.tsx";
 import { LiveProvider } from "@/hooks/useLive.tsx";
@@ -20,6 +20,11 @@ registerServiceWorker();
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("#root is missing from index.html");
+
+// Roadmap 8.4: a language other than English is a chunk of its own now, and
+// the first frame should already be in it. A catalog that fails to load leaves
+// i18next on the English fallback, which still renders every string.
+await i18nReady.catch(() => undefined);
 
 createRoot(root).render(
   <StrictMode>
