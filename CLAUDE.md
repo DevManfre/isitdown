@@ -136,8 +136,8 @@ the last step.
 npm test                 # unit tests: node:test (*.test.ts — adapters, diff engine, poller,
                           # scheduler, stores, API) and Vitest (*.test.tsx — dashboard
                           # components/hooks, since JSX needs a real transform)
-npm run coverage         # the same two suites under a coverage floor (server 95/88/93,
-                          # dashboard 85/75/80) — CI runs this instead of `npm test`
+npm run coverage         # the same two suites under a coverage floor (server 95/90/93,
+                          # dashboard 90 on all four) — CI runs this instead of `npm test`
 npm run test:integration # end to end: *.itest.ts — fake provider and webhook receiver
 npm run check:quarantine # test/quarantine.json: an expired entry fails CI (roadmap 13.6)
 npm run check:complexity # config keys, env vars, targets, adapters, channels against their

@@ -436,10 +436,12 @@ commit that makes the job slower, and say why.
 
 The coverage floor (roadmap 7.2) is a floor, not a target to game. Two of them,
 because the two suites cover different halves: the server and the engine must
-stay at 95% of lines, 88% of branches and 93% of functions, and the dashboard at
-85/75/80 — each a few points under where it stands today, so ordinary movement
-passes and a new subsystem landing with no test of its own drags the total under
-and fails CI. Raise a floor when the suite has genuinely climbed; never lower one
+stay at 95% of lines, 90% of branches and 93% of functions, and the dashboard at
+90% of lines, statements, branches and functions — each under where it stands
+today (server branches ~92%, dashboard 92–97%), so ordinary movement passes and
+a new subsystem landing with no test of its own drags the total under and fails
+CI. The dashboard leaves out `src/ui/web/__catalog/**`, the development-only
+component catalog that never ships. Raise a floor when the suite has genuinely climbed; never lower one
 to make a red run green.
 
 The **diff engine's property test** (roadmap 13.1,

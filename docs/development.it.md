@@ -442,10 +442,13 @@ rende il job più lento, spiegando perché.
 
 La soglia di copertura (roadmap 7.2) è un minimo garantito, non un obiettivo da
 rincorrere. Sono due, perché le due suite coprono metà diverse: il server e il
-core devono restare al 95% delle righe, all'88% dei rami e al 93% delle
-funzioni, e la dashboard a 85/75/80 — ciascuna qualche punto sotto il valore
-attuale, così il movimento ordinario passa e un sottosistema nuovo che arriva
-senza test propri trascina il totale sotto la soglia e fa fallire la CI. Alza una
+core devono restare al 95% delle righe, al 90% dei rami e al 93% delle
+funzioni, e la dashboard al 90% di righe, istruzioni, rami e funzioni — ciascuna
+sotto il valore attuale (rami del server ~92%, dashboard 92–97%), così il
+movimento ordinario passa e un sottosistema nuovo che arriva senza test propri
+trascina il totale sotto la soglia e fa fallire la CI. La dashboard esclude
+`src/ui/web/__catalog/**`, il catalogo dei componenti solo di sviluppo che non
+viene mai distribuito. Alza una
 soglia quando la suite è davvero salita; non abbassarne mai una per far tornare
 verde una run rossa.
 

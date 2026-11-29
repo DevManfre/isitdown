@@ -85,8 +85,11 @@ export default defineConfig(({ mode }) => ({
       provider: "v8",
       reporter: ["text-summary"],
       include: ["**/*.ts", "**/*.tsx"],
-      exclude: ["**/*.test.ts", "**/*.test.tsx", "vitest.setup.ts", "test/**"],
-      thresholds: { lines: 85, branches: 75, functions: 80, statements: 85 },
+      // `__catalog/**` is the development-only component catalog (roadmap
+      // 13.9): it never ships — check:bundle fails if it leaks into the build —
+      // so its coverage says nothing about what an operator runs.
+      exclude: ["**/*.test.ts", "**/*.test.tsx", "vitest.setup.ts", "test/**", "__catalog/**"],
+      thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
   },
 }));
