@@ -51,4 +51,13 @@ describe("the incident summary (roadmap 6.10)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 502");
     expect(screen.getByRole("button", { name: i18n.t("action.retry") })).toBeInTheDocument();
   });
+
+  it("says it is writing while the model works, with the button out of the way", async () => {
+    mount({ ai: aiOn, summary: () => new Promise(() => {}) });
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("incident.summary.action") }));
+    expect(await screen.findByText(i18n.t("incident.summary.loading"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: i18n.t("incident.summary.action") })).not.toBeInTheDocument();
+    expect(screen.queryByText(i18n.t("incident.summary.hint"))).not.toBeInTheDocument();
+  });
 });
+

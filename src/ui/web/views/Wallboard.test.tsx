@@ -199,4 +199,67 @@ describe("the wallboard", () => {
       expect(container.querySelector('[data-slot="qr-code"]')).toBeNull();
     });
   });
+
+  it("goes full screen on the button, and shrugs when the browser refuses", async () => {
+    status.mockReturnValue(answer([provider("github")]));
+    const refuse = vi.fn(() => Promise.reject(new Error("no gesture")));
+    Object.defineProperty(document.documentElement, "requestFullscreen", { configurable: true, value: refuse });
+    try {
+      show();
+      screen.getByLabelText(i18n.t("wallboard.fullscreen")).click();
+      expect(refuse).toHaveBeenCalledTimes(1);
+      // The refusal is swallowed: the board is still there.
+      await act(async () => undefined);
+      expect(screen.getByText("github")).toBeInTheDocument();
+    } finally {
+      delete (document.documentElement as unknown as Record<string, unknown>).requestFullscreen;
+    }
+  });
+
+  it("does nothing on the full screen button in a browser that has no such call", () => {
+    status.mockReturnValue(answer([provider("github")]));
+    show();
+    expect(() => screen.getByLabelText(i18n.t("wallboard.fullscreen")).click()).not.toThrow();
+  });
+
+  it("says nothing has been polled yet when no poll has landed", () => {
+    status.mockReturnValue({ data: { ...answer([provider("github")]).data, lastPollAt: null } });
+    show();
+    expect(screen.getByText(i18n.t("meta.never-polled"))).toBeInTheDocument();
+  });
+
+  it("draws the header before the first answer, with no provider and no fleet claim", () => {
+    status.mockReturnValue({ data: undefined });
+    show();
+    expect(screen.getByText(i18n.t("providers.empty"))).toBeInTheDocument();
+  });
+
+  it("goes back to the first page when the fleet shrinks under the page it was on", () => {
+    vi.useFakeTimers();
+    status.mockReturnValue(answer(Array.from({ length: 10 }, (_, index) => provider(`p${index}`))));
+    const view = show();
+    act(() => void vi.advanceTimersByTime(15_000));
+    expect(screen.queryByText("p0")).toBeNull();
+    status.mockReturnValue(answer([provider("only")]));
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <Wallboard />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    expect(screen.getByText("only")).toBeInTheDocument();
+  });
+
+  it("names the worse of two providers in trouble for the QR link, and keeps the first when they tie", () => {
+    status.mockReturnValue(
+      answer([
+        provider("a", { overallStatus: "degraded" }),
+        provider("b", { overallStatus: "degraded" }),
+        provider("c", { overallStatus: "major_outage" }),
+      ]),
+    );
+    show();
+    expect(screen.getByText("c")).toBeInTheDocument();
+  });
 });

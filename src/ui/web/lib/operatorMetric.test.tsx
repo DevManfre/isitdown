@@ -34,3 +34,18 @@ describe("the operator metric (roadmap 6.11)", () => {
     expect(metricConclusion(points, [{ ...incident, endMs: Date.parse("2026-11-01T11:30:00Z") }])?.during).toBeNull();
   });
 });
+
+describe("the operator metric at its edges", () => {
+  it("keeps a flat series on the floor and a one-instant window from dividing by zero", () => {
+    const flat = metricLine([{ at: "2026-11-01T00:00:00Z", value: 0 }], from, from);
+    expect(flat.points).toBe("0.0,100.0");
+    expect(flat.max).toBe(0);
+  });
+
+  it("keeps the first of two equal peaks", () => {
+    const first = { at: "2026-11-01T01:00:00Z", value: 5 };
+    const conclusion = metricConclusion([first, { at: "2026-11-01T02:00:00Z", value: 5 }], []);
+    expect(conclusion?.peak).toBe(first);
+    expect(conclusion?.during).toBeNull();
+  });
+});

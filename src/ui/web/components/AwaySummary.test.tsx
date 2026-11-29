@@ -126,4 +126,59 @@ describe("AwaySummary", () => {
     expect(patches()).toHaveLength(0);
     expect(screen.queryByRole("region", { name: i18n.t("away.title") })).toBeNull();
   });
+
+  it("lists maintenance windows that ran, naming an untitled one and a provider it no longer knows", async () => {
+    const win = (id: string, name: string, providerId: string, startsAt: string) => ({
+      id, name, providerId, status: "completed", startsAt, endsAt: ago(1), componentIds: [], firstSeenAt: startsAt, lastSeenAt: startsAt,
+    });
+    renderWithProviders(<AwaySummary />, {
+      ...base,
+      preferences: prefs(ago(30)),
+      incidents: page([]),
+      maintenances: {
+        maintenances: [win("m1", "DB upgrade", "github", ago(4)), win("m2", "", "gone", ago(5)), win("m0", "Before", "github", ago(100))],
+      },
+    });
+    expect(await screen.findByText(/DB upgrade/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`gone · ${i18n.t("away.maintenance-untitled")}`))).toBeInTheDocument();
+    expect(screen.queryByText(/Before/)).toBeNull();
+  });
+
+  it("points to the rest when more than three incidents resolved", async () => {
+    renderWithProviders(<AwaySummary />, {
+      ...base,
+      preferences: prefs(ago(30)),
+      incidents: page([1, 2, 3, 4].map((n) => incident(`r${n}`, 10, 9, `Fixed ${n}`))),
+    });
+    const more = await screen.findByRole("link", { name: i18n.t("away.more", { count: 1 }) });
+    expect(more).toHaveAttribute("href", expect.stringContaining("resolved"));
+    expect(screen.queryByText(/Fixed 4/)).toBeNull();
+  });
+
+  it("copes with a browser that will not store the collapsed choice", async () => {
+    const user = userEvent.setup();
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      renderWithProviders(<AwaySummary />, { ...base, preferences: prefs(ago(20)), incidents: page([incident("i1", 5, null, "API errors")]) });
+      await user.click(await screen.findByRole("button", { name: i18n.t("away.collapse") }));
+      expect(screen.getByRole("button", { name: i18n.t("away.expand") })).toBeInTheDocument();
+    } finally {
+      set.mockRestore();
+    }
+  });
+
+  it("opens expanded when the browser will not say what was stored", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      renderWithProviders(<AwaySummary />, { ...base, preferences: prefs(ago(20)), incidents: page([incident("i1", 5, null, "API errors")]) });
+      expect(await screen.findByRole("button", { name: i18n.t("away.collapse") })).toBeInTheDocument();
+    } finally {
+      get.mockRestore();
+    }
+  });
 });
+

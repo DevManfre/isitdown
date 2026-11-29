@@ -66,4 +66,45 @@ describe("BreakTogetherCard", () => {
       expect(JSON.parse(String(call?.[1]?.body))).toEqual({ dependsOn: ["aws", "github"] });
     });
   });
+
+  it("says why declaring failed, and keeps the pair on offer", async () => {
+    mount([pair()]);
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) =>
+        init?.method === "PATCH" ? new Response(JSON.stringify({ error: "nope" }), { status: 500 }) : real(input, init),
+      ),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("coincidence.declare") }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: i18n.t("coincidence.declare") })).toBeInTheDocument();
+  });
+
+  it("starts a dependency list from scratch for a provider that declares none", async () => {
+    mount([pair()], [service("other")]);
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("coincidence.declare") }));
+    await waitFor(() => {
+      const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit?][];
+      const call = calls.find(([, init]) => init?.method === "PATCH");
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ dependsOn: ["github"] });
+    });
+  });
+
+  it("ignores a dismissed list that is not a list of strings, and hides what was dismissed before", () => {
+    window.localStorage.setItem("isitdown.coincidence.dismissed", JSON.stringify({ not: "a list" }));
+    const first = mount([pair()]);
+    expect(screen.getByText(i18n.t("coincidence.hint"))).toBeInTheDocument();
+    first.unmount();
+    window.localStorage.setItem("isitdown.coincidence.dismissed", JSON.stringify(["npm|github", 7]));
+    const { container } = mount([pair()]);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows everything again when the stored list cannot be parsed", () => {
+    window.localStorage.setItem("isitdown.coincidence.dismissed", "{broken");
+    mount([pair()]);
+    expect(screen.getByText(i18n.t("coincidence.hint"))).toBeInTheDocument();
+  });
 });
+

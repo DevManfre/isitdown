@@ -124,4 +124,41 @@ describe("ComponentPicker", () => {
     expect(screen.getByText(i18n.t("components.empty"))).toBeInTheDocument();
     expect(screen.queryByText(i18n.t("components.unsupported"))).toBeNull();
   });
+
+  it("removes a component when it is unchecked", async () => {
+    const onChange = vi.fn();
+    mount(onChange, [
+      { id: "a", name: "Actions" },
+      { id: "b", name: "API Requests" },
+    ]);
+    await userEvent.click(screen.getByLabelText("Actions"));
+    expect(onChange).toHaveBeenCalledWith([{ id: "b", name: "API Requests" }]);
+  });
+
+  it("does nothing on select-all when the search leaves nothing to select", async () => {
+    const onChange = vi.fn();
+    mount(onChange);
+    await userEvent.type(screen.getByRole("searchbox"), "zzzz");
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("components.select-all") }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("offers the scope switch only when asked to, off until something is selected", async () => {
+    const onScopeChange = vi.fn();
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ComponentPicker available={all} supported value={[]} onChange={vi.fn()} loading={false} onScopeChange={onScopeChange} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("switch")).toBeDisabled();
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <ComponentPicker available={all} supported value={[{ id: "a", name: "Actions" }]} onChange={vi.fn()} loading={false} scopeToComponents onScopeChange={onScopeChange} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("switch")).toBeChecked();
+    await userEvent.click(screen.getByRole("switch"));
+    expect(onScopeChange).toHaveBeenCalledWith(false);
+  });
 });
+

@@ -98,4 +98,53 @@ describe("MobileNav", () => {
     expect(dark).toHaveAttribute("aria-pressed", "true");
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
+
+  it("closes the sheet and goes to Settings from its row", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole("button", { name: i18n.t("nav.more") }));
+    await user.click(await screen.findByRole("button", { name: i18n.t("nav.settings") }));
+    expect(window.location.hash).toBe("#/settings");
+    await vi.waitFor(() => expect(screen.queryByText(i18n.t("nav.theme"))).not.toBeInTheDocument());
+  });
+
+  it("goes to the delivery log from its row", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole("button", { name: i18n.t("nav.more") }));
+    await user.click(await screen.findByRole("button", { name: i18n.t("nav.delivery-log") }));
+    expect(window.location.hash).toBe("#/delivery-log");
+  });
+
+  it("asks the palette to open, and closes the sheet behind it", async () => {
+    const user = userEvent.setup();
+    const asked = vi.fn();
+    window.addEventListener("isitdown:open-palette", asked);
+    try {
+      mount();
+      await user.click(await screen.findByRole("button", { name: i18n.t("nav.more") }));
+      await user.click(await screen.findByRole("button", { name: new RegExp(i18n.t("palette.open")) }));
+      expect(asked).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(screen.queryByText(i18n.t("nav.theme"))).not.toBeInTheDocument());
+    } finally {
+      window.removeEventListener("isitdown:open-palette", asked);
+    }
+  });
+
+  it("marks More as the current place while Settings is open", async () => {
+    mount("/settings");
+    expect(await screen.findByRole("button", { name: i18n.t("nav.more") })).toHaveClass("text-primary");
+  });
+
+  it("names the command key in the sheet's search row on a Mac", async () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    try {
+      const user = userEvent.setup();
+      mount();
+      await user.click(await screen.findByRole("button", { name: i18n.t("nav.more") }));
+      expect(await screen.findByText(i18n.t("palette.shortcut-mac"))).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 });

@@ -49,7 +49,7 @@ describe("StatusAnnouncer", () => {
   it("says nothing about the first read: there is no before to compare with", async () => {
     renderWithProviders(<Page />, { status: fleet({ github: "major_outage" }) });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(region()).toHaveTextContent("");
+    expect(region().textContent).toBe("");
   });
 
   it("names a provider whose status changed between two reads", async () => {
@@ -87,4 +87,39 @@ describe("StatusAnnouncer", () => {
     expect(region()).toHaveTextContent("a");
     expect(region()).not.toHaveTextContent(/\be is now\b/);
   });
+
+  it("stays quiet when a re-read finds nothing changed", async () => {
+    let reads = 0;
+    renderWithProviders(<Page />, {
+      status: () => {
+        reads += 1;
+        return fleet({ github: "operational" });
+      },
+    });
+    await waitFor(() => expect(reads).toBe(1));
+    await userEvent.click(await screen.findByRole("button", { name: "re-read" }));
+    await waitFor(() => expect(reads).toBe(2));
+    expect(region().textContent).toBe("");
+  });
+
+  it("clears the sentence after it has been read, so the same one can be spoken again", async () => {
+    let reads = 0;
+    renderWithProviders(<Page />, {
+      status: () => {
+        reads += 1;
+        return fleet({ github: reads === 1 ? "operational" : "major_outage" });
+      },
+    });
+    await waitFor(() => expect(reads).toBe(1));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await userEvent.click(await screen.findByRole("button", { name: "re-read" }), { advanceTimers: vi.advanceTimersByTime });
+      await waitFor(() => expect(region()).toHaveTextContent("github"));
+      await vi.advanceTimersByTimeAsync(6_500);
+      await waitFor(() => expect(region().textContent).toBe(""));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+
