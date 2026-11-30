@@ -84,7 +84,11 @@ self.addEventListener("notificationclick", (event) => {
 // Bumped when the caching rules themselves change. The asset names are content
 // hashed by Vite, so a new build does not need a new cache name — it simply
 // stops asking for the old entries, which `activate` then sweeps.
-const CACHE = "isitdown-shell-v1";
+// v2 (roadmap 9.10): a worker keeps the Content-Security-Policy its script was
+// installed with, and for a short while this one was served with a policy that
+// refused its own fetches. Changing a byte makes every browser install it again
+// under the policy the server sends now.
+const CACHE = "isitdown-shell-v2";
 
 /**
  * Everything else is API. Listed as prefixes rather than inferred, because

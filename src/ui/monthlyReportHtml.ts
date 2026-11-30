@@ -122,6 +122,9 @@ const STYLE = `
   .strips td { border: 0; padding: 3px 8px 3px 0; }
   .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-top: 8px; }
   .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; background: var(--swatch); vertical-align: -1px; }
+${Object.entries(FILL)
+  .map(([status, fill]) => `  .legend .swatch-${status} { --swatch: ${fill}; }`)
+  .join("\n")}
   footer { margin-top: 40px; font-size: 12px; color: #59636e; }
   svg { display: block; max-width: 100%; height: auto; }
   @media print {
@@ -140,7 +143,7 @@ export function renderMonthlyReportHtml(report: MonthlyReport, names: ProviderNa
   const title = `Uptime report — ${monthTitle(report.month)}`;
 
   const legend = (["operational", "degraded", "partial_outage", "major_outage", "none"] as const)
-    .map((status) => `<span style="--swatch: ${FILL[status]}">${status === "none" ? "no reading" : status.replace("_", " ")}</span>`)
+    .map((status) => `<span class="swatch-${status}">${status === "none" ? "no reading" : status.replace("_", " ")}</span>`)
     .join("");
 
   const providerRows = providers

@@ -89,6 +89,21 @@ quindi un client non si compra un bucket nuovo scrivendo l'header. Il limitatore
 gira prima del controllo del token API, quindi indovinare un token consuma lo
 stesso bucket. Sta in memoria: un riavvio riempie di nuovo ogni bucket.
 
+**Header per il browser** (roadmap 9.10). Ogni risposta porta
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e una
+`Permissions-Policy` che spegne fotocamera, microfono, geolocalizzazione e le
+altre funzioni potenti. La sua Content-Security-Policy dipende da cos'è:
+
+| Risposta | Policy |
+|---|---|
+| La dashboard (`/`) | Script e stili dall'istanza stessa, più un nonce nuovo a ogni risposta per lo script del tema prima del paint e per i tag `<style>` che le librerie scrivono a runtime; Google Fonts; immagini da qualunque origine `https:` (le favicon dei provider); connessioni solo verso l'istanza. Mai in un frame: `frame-ancestors 'none'`. |
+| `/public` | Il suo `<style>`, ammesso per hash, e nient'altro. Incorporabile ovunque: è pubblica e in sola lettura. |
+| Il report mensile | Il suo `<style>` per hash, nient'altro, mai in un frame. |
+| Tutto il resto (JSON, SVG, CSV, file) | `default-src 'none'`: non carica niente, non esegue niente, mai in un frame. |
+
+Nessuna ammette `unsafe-inline` o `unsafe-eval`. Un `<style>` o uno `<script>`
+infilato nella pagina come markup non ha il nonce, quindi il browser lo rifiuta.
+
 ### 11.5 Cosa può fare ciascun attaccante
 
 **Sulla LAN, con la dashboard pubblicata oltre il loopback e senza token.**

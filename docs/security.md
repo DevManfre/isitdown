@@ -86,6 +86,21 @@ client cannot buy a fresh bucket by writing the header. The limiter runs before
 the API token check, so guessing a token spends the same bucket. It is in
 memory: a restart refills every bucket.
 
+**Browser headers** (roadmap 9.10). Every response carries
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a
+`Permissions-Policy` that turns off camera, microphone, geolocation and the
+other powerful features. Its Content-Security-Policy depends on what it is:
+
+| Response | Policy |
+|---|---|
+| The dashboard (`/`) | Scripts and styles from the instance itself, plus a nonce fresh on every response for the pre-paint theme script and the `<style>` tags libraries write at runtime; Google Fonts; images from any `https:` origin (provider favicons); connections to the instance only. Never framed: `frame-ancestors 'none'`. |
+| `/public` | Its own `<style>`, allowed by hash, and nothing else. Framable anywhere: it is public and read-only. |
+| The monthly report | Its own `<style>` by hash, nothing else, never framed. |
+| Everything else (JSON, SVG, CSV, files) | `default-src 'none'`: loads nothing, runs nothing, never framed. |
+
+None of them allows `unsafe-inline` or `unsafe-eval`. A `<style>` or `<script>`
+smuggled into the page as markup has no nonce, so the browser refuses it.
+
 ### 11.5 What each attacker can do
 
 **On the LAN, with the dashboard published beyond the loopback and no token.**
