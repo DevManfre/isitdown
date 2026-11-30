@@ -32,4 +32,17 @@ describe("the star on a provider (roadmap 5.14)", () => {
 
     await waitFor(() => expect(patches()).toEqual([{ favorite: false }]));
   });
+
+  it("says inline when the star could not be saved", async () => {
+    renderWithProviders(<FavoriteStar providerId="github" name="GitHub" favorite={false} />, { errors: { config: 500 } });
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) =>
+        init?.method === "PATCH" ? new Response(JSON.stringify({ error: "denied" }), { status: 500 }) : real(input, init),
+      ),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Favorite: GitHub" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
 });

@@ -29,4 +29,18 @@ describe("StaleBadge", () => {
     const [text] = await screen.findAllByText(/Unchanged since/);
     expect(text?.textContent).not.toMatch(/[{}]/);
   });
+
+  it("explains a shrunk reading that carried no counts, with zeros rather than blanks", async () => {
+    renderWithProviders(<StaleBadge stale={{ reason: "shrunk", since: "2026-08-19T14:00:00.000Z" }} />);
+    await userEvent.tab();
+    const [text] = await screen.findAllByText(/Reads 0.*0 components/);
+    expect(text?.textContent).not.toMatch(/[{}]/);
+  });
+
+  it("explains an unchanged reading that carried no usual duration", async () => {
+    renderWithProviders(<StaleBadge stale={{ reason: "unchanged", since: "2026-08-01T00:00:00.000Z" }} />);
+    await userEvent.tab();
+    const [text] = await screen.findAllByText(/Unchanged since/);
+    expect(text?.textContent).not.toMatch(/[{}]|NaN/);
+  });
 });

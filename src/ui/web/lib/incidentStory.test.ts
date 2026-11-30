@@ -134,3 +134,39 @@ describe("buildEvents", () => {
     expect(opened).toMatchObject({ type: "opened", declaredAt: at(-3), firstSeenAt: at(0) });
   });
 });
+
+describe("incident story edges", () => {
+  it("ignores polls outside the incident and statuses it has no reading for, and keeps the worse of two in one slice", () => {
+    const line = lifeline({
+      incident: incident({ resolvedAt: at(60), status: "resolved" }),
+      polls: [
+        poll(-5, "major_outage"),
+        poll(90, "major_outage"),
+        poll(10, "unknown"),
+        poll(1, "degraded"),
+        poll(2, "major_outage"),
+        poll(3, "degraded"),
+      ],
+      actionLog: [], notes: [], nowMs: START + 999 * MIN, buckets: 3,
+    });
+    expect(line.segments).toEqual(["down", "none", "none"]);
+  });
+
+  it("stamps a burst with its newest send, and observations without a status are left out", () => {
+    const [burst] = groupSends([send(1), send(2)]);
+    expect(burst?.at).toBe(at(2));
+    const events = buildEvents({
+      incident: incident(),
+      timeline: [{ at: at(5), label: "observed" } as never],
+      actionLog: [], notes: [], revisions: [],
+    });
+    expect(events).toEqual([]);
+  });
+
+  it("runs an incident resolved without a timestamp on to its own start", () => {
+    const line = lifeline({
+      incident: incident({ resolvedAt: null }), polls: [], actionLog: [], notes: [], nowMs: START - 5 * MIN, buckets: 2,
+    });
+    expect(Date.parse(line.toIso)).toBe(START + MIN);
+  });
+});

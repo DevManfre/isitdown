@@ -67,4 +67,22 @@ describe("Header", () => {
     }
     expect(new Set(glyphs).size).toBe(3);
   });
+
+  it("shows the command-key hint on a Mac and falls back to the overview title for an unknown view", async () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    renderWithProviders(<Header view="somewhere-new" />, {
+      status: { providers: [], pollIntervalMinutes: 5, lastPollAt: null, nextPollAt: null },
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: i18n.t("nav.overview") })).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("palette.shortcut-mac"))).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("says how long ago the last poll was once there has been one", async () => {
+    renderWithProviders(<Header view="history" />, {
+      status: { providers: [], pollIntervalMinutes: 5, lastPollAt: new Date(Date.now() - 120_000).toISOString(), nextPollAt: null },
+    });
+    await waitFor(() => expect(document.querySelector(".header-meta")?.textContent).toMatch(/·/));
+    expect(screen.getByRole("heading", { level: 1, name: i18n.t("nav.history") })).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createHashRouter, RouterProvider } from "react-router";
 import { I18nextProvider } from "react-i18next";
@@ -177,5 +178,52 @@ describe("Rail", () => {
     const mark = container.querySelector('[data-slot="brand-mark"]');
     expect(mark).not.toBeNull();
     expect(mark).toHaveAttribute("aria-hidden", "true");
+  });
+
+  const summary = (id: string, name: string, home = false) => ({ id, name, home, isDefault: id === "default", updatedAt: "2026-08-21T00:00:00Z" });
+
+  it("asks to create a dashboard, copying the open one when on the Overview", async () => {
+    dashboards = [summary("default", "Overview", true), summary("ops", "Ops")];
+    const asked: unknown[] = [];
+    const listen = (event: Event) => asked.push((event as CustomEvent).detail);
+    window.addEventListener("isitdown:dashboard-command", listen);
+    try {
+      mount("/overview/ops");
+      const list = await screen.findByRole("list", { name: i18n.t("dashboards.rail-label") });
+      await userEvent.click(within(list).getByRole("button", { name: i18n.t("dashboards.new") }));
+      expect(asked).toEqual([{ kind: "create", from: "ops" }]);
+    } finally {
+      window.removeEventListener("isitdown:dashboard-command", listen);
+      dashboards = [summary("default", "Overview", true)];
+    }
+  });
+
+  it("asks for a blank dashboard from anywhere but the Overview", async () => {
+    dashboards = [summary("default", "Overview", true), summary("ops", "Ops")];
+    const asked: unknown[] = [];
+    const listen = (event: Event) => asked.push((event as CustomEvent).detail);
+    window.addEventListener("isitdown:dashboard-command", listen);
+    try {
+      mount("/history");
+      const list = await screen.findByRole("list", { name: i18n.t("dashboards.rail-label") });
+      await userEvent.click(within(list).getByRole("button", { name: i18n.t("dashboards.new") }));
+      expect(asked).toEqual([{ kind: "create", from: undefined }]);
+    } finally {
+      window.removeEventListener("isitdown:dashboard-command", listen);
+      dashboards = [summary("default", "Overview", true)];
+    }
+  });
+
+  it("stops offering new dashboards at the limit, and says why", async () => {
+    dashboards = Array.from({ length: 20 }, (_, i) => summary(i === 0 ? "default" : `d${i}`, `Board ${i}`, i === 0));
+    try {
+      mount("/overview");
+      const list = await screen.findByRole("list", { name: i18n.t("dashboards.rail-label") });
+      const add = within(list).getByRole("button", { name: i18n.t("dashboards.new") });
+      expect(add).toBeDisabled();
+      expect(add).toHaveAttribute("title", i18n.t("dashboards.full", { max: 20 }));
+    } finally {
+      dashboards = [summary("default", "Overview", true)];
+    }
   });
 });

@@ -507,3 +507,143 @@ describe("RoutingRules", () => {
     });
   });
 });
+
+describe("RoutingRules editing", () => {
+  const base: RoutingRule[] = [
+    { provider: "github", classes: ["status", "incident"], minSeverity: "any", channels: ["telegram"] },
+    { provider: "*", classes: ["status"], minSeverity: "any", channels: ["slack"] },
+  ];
+  const fleet = [
+    { id: "github", name: "GitHub", group: "dev", tags: ["critical"], components: [{ id: "api", name: "API Requests" }] },
+    { id: "sentry", name: "Sentry", group: "dev", tags: ["critical", "obs"] },
+    { id: "plain", name: "Plain", group: "" },
+  ];
+  const setup = (rules = base, extra: Partial<React.ComponentProps<typeof RoutingRules>> = {}) => {
+    const save = vi.fn();
+    mount(<RoutingRules routing={{ rules, invalidRules: 0 }} channels={channels} services={fleet} onSave={save} {...extra} />);
+    return save;
+  };
+
+  it("counts the rules it could not read", () => {
+    mount(<RoutingRules routing={{ rules: base, invalidRules: 3 }} channels={channels} services={fleet} />);
+    expect(screen.getByText(i18n.t("routing.invalid", { count: 3 }))).toBeInTheDocument();
+  });
+
+  it("appends a catch-all rule that routes every class to every channel", async () => {
+    const save = setup();
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("routing.add") }));
+    expect(save).toHaveBeenCalledWith([
+      ...base,
+      { provider: "*", classes: ["status", "incident", "maintenance", "monitoring"], minSeverity: "any", channels: ["*"] },
+    ]);
+  });
+
+  it("moves a rule down, and offers no move past either end", async () => {
+    const save = setup();
+    const ups = screen.getAllByRole("button", { name: i18n.t("routing.move-up") });
+    const downs = screen.getAllByRole("button", { name: i18n.t("routing.move-down") });
+    expect(ups[0]).toBeDisabled();
+    expect(downs[1]).toBeDisabled();
+    await userEvent.click(downs[0]!);
+    expect(save).toHaveBeenCalledWith([base[1], base[0]]);
+  });
+
+  it("changes which provider, group, tag or component a rule is for", async () => {
+    const save = setup();
+    await userEvent.click(screen.getAllByRole("combobox", { name: i18n.t("routing.column.provider") })[1]!);
+    expect(await screen.findByRole("option", { name: i18n.t("routing.provider.group", { group: "dev" }) })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: i18n.t("routing.provider.tag", { tag: "obs" }) })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: i18n.t("routing.provider.component", { service: "GitHub", component: "API Requests" }) }));
+    expect(save).toHaveBeenCalledWith([base[0], { ...base[1], provider: "github#api" }]);
+  });
+
+  it("changes the severity floor, the event classes and the channels of a rule", async () => {
+    const save = setup();
+    await userEvent.click(screen.getAllByRole("combobox")[1]!);
+    const options = await screen.findAllByRole("option");
+    await userEvent.click(options[options.length - 1]!);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]![0][0].minSeverity).not.toBe("any");
+
+    save.mockClear();
+    const cards = screen.getAllByTestId("routing-rule");
+    await userEvent.click(within(cards[0]!).getByRole("button", { name: i18n.t("routing.class.maintenance") }));
+    expect(save.mock.calls[0]![0][0].classes).toEqual(["status", "incident", "maintenance"]);
+
+    save.mockClear();
+    await userEvent.click(within(cards[0]!).getByRole("button", { name: i18n.t("routing.channels.all") }));
+    expect(save.mock.calls[0]![0][0].channels).toEqual(["telegram", "*"]);
+  });
+
+  it("flags a rule left with no channels as muted", async () => {
+    const save = setup();
+    const cards = screen.getAllByTestId("routing-rule");
+    await userEvent.click(within(cards[0]!).getByRole("button", { name: i18n.t("channel.name.telegram") }));
+    expect(save.mock.calls[0]![0][0].channels).toEqual([]);
+  });
+
+  it("removes the rule it was asked about even after the list reorders under the question", async () => {
+    const save = setup();
+    await userEvent.click(screen.getAllByRole("button", { name: i18n.t("action.remove") })[1]!);
+    const dialog = await screen.findByRole("dialog", { name: i18n.t("routing.remove.title") });
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("action.remove") }));
+    expect(save).toHaveBeenCalledWith([base[0]]);
+  });
+
+  describe("dry run verdicts", () => {
+    const run = (rules: RoutingRule[], extra: Partial<React.ComponentProps<typeof RoutingRules>> = {}) =>
+      mount(<RoutingRules routing={{ rules, invalidRules: 0 }} channels={channels} services={fleet} {...extra} />);
+    const verdict = () => screen.getByTestId("routing-dryrun-verdict");
+
+    it("says a rule with no channels mutes the event", () => {
+      run([{ provider: "*", classes: ["status"], minSeverity: "any", channels: [] }]);
+      expect(verdict()).toHaveTextContent(i18n.t("routing.dryrun.muted", { rule: 1 }));
+    });
+
+    it("says nobody receives it when the rule only names a disabled channel", () => {
+      run([{ provider: "*", classes: ["status"], minSeverity: "any", channels: ["webhook"] }]);
+      expect(verdict()).toHaveTextContent(i18n.t("routing.dryrun.nobody"));
+    });
+
+    it("says quiet hours took the delivery away, and notes it once", () => {
+      run([{ provider: "*", classes: ["status"], minSeverity: "any", channels: ["*"] }], {
+        quietHours: { enabled: true, start: "00:00", end: "23:59", timeZone: "UTC", minSeverity: "major_outage" },
+      });
+      // Whether the window is open depends on the wall clock; the note is said either way.
+      expect(screen.getByText(i18n.t("routing.dryrun.quiet-note"))).toBeInTheDocument();
+    });
+
+    it("explains why each earlier rule was skipped", async () => {
+      run([
+        { provider: "sentry", classes: ["status"], minSeverity: "any", channels: ["slack"] },
+        { provider: "*", classes: ["maintenance"], minSeverity: "any", channels: ["slack"] },
+        { provider: "*", classes: ["status"], minSeverity: "any", channels: ["*"] },
+      ]);
+      expect(screen.getByText(i18n.t("routing.dryrun.skipped.provider"))).toBeInTheDocument();
+      expect(screen.getByText(i18n.t("routing.dryrun.skipped.class"))).toBeInTheDocument();
+    });
+
+    it("previews another provider, canned event and the whole provider again", async () => {
+      run([
+        { provider: "group:dev", classes: ["status"], minSeverity: "any", channels: ["slack"] },
+        { provider: "tag:obs", classes: ["maintenance"], minSeverity: "any", channels: ["telegram"] },
+      ]);
+      await userEvent.click(screen.getByRole("button", { name: "API Requests" }));
+      await userEvent.click(screen.getByRole("button", { name: i18n.t("routing.dryrun.component.whole") }));
+      await userEvent.click(screen.getByRole("button", { name: "Sentry" }));
+      expect(verdict()).toHaveTextContent(/slack/i);
+      await userEvent.click(screen.getAllByRole("button", { name: i18n.t("routing.dryrun.event.maintenance") }).at(-1)!);
+      expect(verdict()).toHaveTextContent(/telegram/i);
+      await userEvent.click(screen.getByRole("button", { name: i18n.t("routing.dryrun.event.degraded") }));
+      expect(verdict()).toHaveTextContent(/slack/i);
+      await userEvent.click(screen.getByRole("button", { name: "Plain" }));
+      expect(verdict()).toHaveTextContent(/slack|nobody|no rule/i);
+    });
+
+    it("renders no dry run for an empty fleet", () => {
+      mount(<RoutingRules routing={{ rules: base, invalidRules: 0 }} channels={channels} services={[]} />);
+      expect(screen.queryByTestId("routing-dryrun-verdict")).not.toBeInTheDocument();
+    });
+  });
+});
+

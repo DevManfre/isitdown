@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import i18n from "@/lib/i18n.ts";
 import { TrustCard } from "./TrustCard.tsx";
@@ -113,5 +114,53 @@ describe("the status-page accuracy card", () => {
       expect(screen.getByRole("button", { name: window })).toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "90d" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("asks for another window when one is picked", async () => {
+    show([card()]);
+    await userEvent.click(screen.getByRole("button", { name: "30d" }));
+    expect(trust).toHaveBeenLastCalledWith(30);
+  });
+
+  it("says so, rather than printing zeros, when delay and coverage were not measured", () => {
+    show([card({ delay: null, coverage: null })]);
+    expect(screen.getByText(i18n.t("trust.delay.none-detail"))).toBeInTheDocument();
+    // Delay, coverage and revisions each print a dash rather than a number.
+    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument();
+  });
+
+  it("copes with a card the server sent with every optional field left out", () => {
+    show([
+      {
+        key: "acme-probe->acme",
+        pair: { probeId: "acme-probe", pageId: "acme", componentId: "" },
+        days: 90,
+        counted: 12,
+      },
+    ]);
+    expect(screen.getByText(i18n.t("trust.never.value", { never: 0, counted: 12 }))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("trust.excluded", { count: 0, maintenance: 0, blind: 0 }))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("trust.revisions.none"))).toBeInTheDocument();
+  });
+
+  it("falls back to the standard windows when the response names none", () => {
+    trust.mockReturnValue({ data: { days: 90, cards: [card()] } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TrustCard providerId="acme" />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("button", { name: "365d" })).toBeInTheDocument();
+  });
+
+  it("renders nothing while the trust data is still loading", () => {
+    trust.mockReturnValue({ data: undefined });
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <TrustCard providerId="acme" />
+      </I18nextProvider>,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

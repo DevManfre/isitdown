@@ -69,4 +69,31 @@ describe("silencing a component from its row (roadmap 5.13)", () => {
     await screen.findByText("Actions");
     expect(screen.queryByRole("button", { name: /silenc/i })).not.toBeInTheDocument();
   });
+
+  it("shows the 7-day and the 30-day figure for those windows", async () => {
+    const history = {
+      ...componentHistory,
+      components: [{ ...componentHistory.components[0]!, uptime7: 91, uptime30: 92, uptime90: 93 }],
+    };
+    const { unmount } = renderWithProviders(<ComponentRows providerId="github" days={7} current={[]} />, { componentHistory: history });
+    expect(await screen.findByText("91.00%")).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<ComponentRows providerId="github" days={30} current={[]} />, { componentHistory: history });
+    expect(await screen.findByText("92.00%")).toBeInTheDocument();
+  });
+
+  it("says inline when the silence could not be saved", async () => {
+    rowsFor([catchAll]);
+    const button = await screen.findByRole("button", { name: "Silence Actions" });
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) =>
+        init?.method === "PUT" ? new Response(JSON.stringify({ error: "denied" }), { status: 500 }) : real(input, init),
+      ),
+    );
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
 });
+

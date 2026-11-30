@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tokenRgb } from "./tokenRgb.ts";
+import { tokenHex, tokenRgb } from "./tokenRgb.ts";
 
 describe("tokenRgb", () => {
   it("parses an rgb() token into unit floats", () => {
@@ -28,5 +28,31 @@ describe("tokenRgb", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     expect(tokenRgb("--nope", host)).toEqual([0.5, 0.5, 0.5]);
+  });
+});
+
+describe("tokenRgb shorthand and tokenHex", () => {
+  const withToken = (value: string): HTMLElement => {
+    const host = document.createElement("div");
+    host.style.setProperty("--probe", value);
+    document.body.appendChild(host);
+    return host;
+  };
+
+  it("expands a three-digit hex token", () => {
+    const [r, g, b] = tokenRgb("--probe", withToken("#" + "f80"));
+    expect(r).toBeCloseTo(1, 2);
+    expect(g).toBeCloseTo(0x88 / 255, 2);
+    expect(b).toBeCloseTo(0, 2);
+  });
+
+  it("falls back to grey for a colour it does not parse", () => {
+    expect(tokenRgb("--probe", withToken("oklch(0.5 0.1 200)"))).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it("returns a plain six-digit hex lower-cased, and null for anything else", () => {
+    expect(tokenHex("--probe", withToken("#" + "AABBCC"))).toBe("#" + "aabbcc");
+    expect(tokenHex("--probe", withToken("rgb(1, 2, 3)"))).toBeNull();
+    expect(tokenHex("--missing", withToken("#" + "aabbcc"))).toBeNull();
   });
 });

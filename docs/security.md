@@ -40,7 +40,7 @@ refused with `403`), a `Host` that is not `localhost`, an IP address or a name i
 
 | What | Where | At rest |
 |---|---|---|
-| Channel credentials, `AI_API_KEY` (UI) | `secrets.env` beside the database, mode `0600` | Plain text, protected by file mode and the volume |
+| Channel credentials, `AI_API_KEY` (UI) | `secrets.env` beside the database, mode `0600` | AES-256-GCM with `SECRETS_KEY` set (roadmap 9.8); otherwise plain text, protected by file mode and the volume |
 | Channel credentials (Light) | The container's environment; `config.yml` holds only `${VAR}` references | Wherever the environment comes from (`.env`, `env_file`) |
 | Configuration, history, incidents, notes, delivery log (UI) | SQLite in the data volume | Plain text. Holds variable *names*, never credential values |
 | Web-push key pair (UI) | Two rows in the database | Plain text |
@@ -48,8 +48,10 @@ refused with `403`), a `Host` that is not `localhost`, an IP address or a name i
 | Downloaded and scheduled backups | Wherever they are saved or uploaded | A copy of the database, with `secrets.env` and the web-push key pair left out |
 | Backup upload credentials | `BACKUP_WEBDAV_URL`, `BACKUP_S3_URL`, in the environment | As above for environment variables |
 
-Nothing is encrypted by IsItDown itself: disk encryption, if wanted, is the
-host's. No API response, page, log line or error message contains a resolved
+IsItDown encrypts one thing itself: the saved credentials, when `SECRETS_KEY`
+is set ([configuration §3.4](configuration.md#34-how-secrets-are-handled)) —
+the key must live outside the data volume, or a copy of the volume still opens
+them. Everything else is left to the host's disk encryption. No API response, page, log line or error message contains a resolved
 secret, and tests assert it; the dashboard can *set* a credential but never read
 one back ([configuration §3.4](configuration.md#34-how-secrets-are-handled)).
 
@@ -124,6 +126,8 @@ timestamp, so a forged or replayed request can be told apart
   authentication of its own; putting it on a public address without an
   authenticating reverse proxy in front is outside what this model covers.
 - **A compromised host or container runtime.** Whoever has it has the data
-  volume, `secrets.env` included.
-- **Encryption at rest.** Left to the host's disk encryption.
+  volume and the running process's environment — `SECRETS_KEY` included, so an
+  encrypted `secrets.env` does not hold against it.
+- **Encryption at rest beyond the saved credentials.** The database and state
+  file are left to the host's disk encryption.
 - **Status pages behind a login.** Only public status pages are read.

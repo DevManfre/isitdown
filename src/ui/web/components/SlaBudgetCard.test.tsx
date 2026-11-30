@@ -96,4 +96,21 @@ describe("the error budget card", () => {
     const { container } = show();
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("draws an empty bar, not NaN, for a target that leaves no minutes to spend", () => {
+    sla.mockReturnValue({
+      data: { month: "2026-08", providers: [budget({ budgetMinutes: 0, spentMinutes: 0, projectedUptime: null, willMiss: false })] },
+    });
+    show();
+    expect(screen.getByRole("img", { name: i18n.t("sla.bar-label", { spent: 0, allowed: 0 }) }).firstElementChild).toHaveStyle({ width: "0%" });
+    expect(screen.getByText(new RegExp(i18n.t("sla.on-track", { projected: "0.00%" })))).toBeInTheDocument();
+  });
+
+  it("falls back to zero when a missing month has no projection to quote", () => {
+    sla.mockReturnValue({
+      data: { month: "2026-08", providers: [budget({ uptime: 90, projectedUptime: null, willMiss: true, burnRate: null })] },
+    });
+    show();
+    expect(screen.getByText(new RegExp(i18n.t("sla.will-miss", { projected: "0.00%" })))).toBeInTheDocument();
+  });
 });

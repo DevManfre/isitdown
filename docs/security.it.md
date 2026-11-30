@@ -41,7 +41,7 @@ indirizzo IP o un nome in `ALLOWED_HOSTS`.
 
 | Cosa | Dove | A riposo |
 |---|---|---|
-| Credenziali dei canali, `AI_API_KEY` (UI) | `secrets.env` accanto al database, modo `0600` | In chiaro, protetto dai permessi del file e dal volume |
+| Credenziali dei canali, `AI_API_KEY` (UI) | `secrets.env` accanto al database, modo `0600` | AES-256-GCM con `SECRETS_KEY` impostata (roadmap 9.8); altrimenti in chiaro, protetto dai permessi del file e dal volume |
 | Credenziali dei canali (Light) | L'ambiente del container; `config.yml` contiene solo riferimenti `${VAR}` | Ovunque arrivi l'ambiente (`.env`, `env_file`) |
 | Configurazione, storico, incidenti, note, log delle consegne (UI) | SQLite nel volume dei dati | In chiaro. Contiene i *nomi* delle variabili, mai i valori delle credenziali |
 | Coppia di chiavi web-push (UI) | Due righe nel database | In chiaro |
@@ -49,7 +49,10 @@ indirizzo IP o un nome in `ALLOWED_HOSTS`.
 | Backup scaricati e programmati | Dove vengono salvati o caricati | Una copia del database, senza `secrets.env` né la coppia di chiavi web-push |
 | Credenziali di upload dei backup | `BACKUP_WEBDAV_URL`, `BACKUP_S3_URL`, nell'ambiente | Come sopra per le variabili d'ambiente |
 
-IsItDown non cifra niente da sé: la cifratura del disco, se serve, è dell'host.
+IsItDown cifra da sé una sola cosa: le credenziali salvate, quando `SECRETS_KEY`
+è impostata ([configurazione §3.4](configuration.it.md#34-come-vengono-gestiti-i-segreti)) —
+la chiave deve stare fuori dal volume dati, altrimenti una copia del volume le
+apre comunque. Tutto il resto è lasciato alla cifratura del disco dell'host.
 Nessuna risposta dell'API, pagina, riga di log o messaggio d'errore contiene un
 segreto risolto, e i test lo verificano; la dashboard può *impostare* una
 credenziale ma non rileggerla mai ([configurazione §3.4](configuration.it.md#34-come-vengono-gestiti-i-segreti)).
@@ -128,6 +131,8 @@ timestamp, così una richiesta falsificata o ripetuta si riconosce
   propria; metterla su un indirizzo pubblico senza un reverse proxy che
   autentica davanti è fuori da quel che questo modello copre.
 - **Un host o un runtime dei container compromesso.** Chi li ha ha il volume dei
-  dati, `secrets.env` compreso.
-- **Cifratura a riposo.** Lasciata alla cifratura del disco dell'host.
+  dati e l'ambiente del processo in esecuzione — `SECRETS_KEY` compresa, quindi
+  un `secrets.env` cifrato non regge contro di lui.
+- **Cifratura a riposo oltre le credenziali salvate.** Database e file di stato
+  sono lasciati alla cifratura del disco dell'host.
 - **Status page dietro login.** Si leggono solo status page pubbliche.

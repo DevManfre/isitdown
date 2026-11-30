@@ -1,4 +1,6 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { LiveProvider } from "@/hooks/useLive.tsx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/lib/i18n.ts";
 import { renderWithProviders } from "@/test/harness.tsx";
@@ -134,6 +136,74 @@ describe("PollIndicator", () => {
       expect(cta()).toBeEnabled();
       expect(cta()).not.toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText(i18n.t("meta.polling"))).not.toBeInTheDocument();
+    });
+  });
+
+  describe("beside the live stream and the poll button", () => {
+    class FakeEventSource {
+      static last: FakeEventSource | undefined;
+      readonly listeners = new Map<string, (() => void)[]>();
+      constructor(readonly url: string) {
+        FakeEventSource.last = this;
+      }
+      addEventListener(type: string, listener: () => void): void {
+        this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+      }
+      close(): void {}
+      emit(type: string): void {
+        for (const listener of this.listeners.get(type) ?? []) listener();
+      }
+    }
+    const soon = {
+      providers: [],
+      pollIntervalMinutes: 3,
+      lastPollAt: null,
+      nextPollAt: new Date(Date.now() + 40_000).toISOString(),
+    };
+
+    it("counts down in bare seconds under a minute", async () => {
+      renderWithProviders(<PollIndicator />, { status: soon });
+      expect(await screen.findByText(/^\d+s$/)).toBeInTheDocument();
+    });
+
+    it("starts a poll when asked, and tells screen readers the stream is live", async () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      renderWithProviders(
+        <LiveProvider>
+          <PollIndicator />
+        </LiveProvider>,
+        { status: soon },
+      );
+      await screen.findByText(/^\d+s$/);
+      expect(screen.queryByText(i18n.t("meta.live"))).not.toBeInTheDocument();
+      act(() => FakeEventSource.last!.emit("hello"));
+      expect(await screen.findByText(i18n.t("meta.live"))).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: i18n.t("action.poll-now") }));
+      const polled = vi.mocked(fetch).mock.calls.some(([path, init]) => String(path).includes("poll") && (init as RequestInit | undefined)?.method === "POST");
+      expect(polled).toBe(true);
+    });
+
+    it("greys the ring once the stream has been down for a while", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.stubGlobal("EventSource", FakeEventSource);
+      try {
+        const { container } = renderWithProviders(
+          <LiveProvider>
+            <PollIndicator />
+          </LiveProvider>,
+          { status: soon },
+        );
+        await screen.findByText(/^\d+s$/);
+        expect(container.querySelector("circle.stroke-primary")).not.toBeNull();
+        act(() => FakeEventSource.last!.emit("error"));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(16_000);
+        });
+        expect(container.querySelector("circle.stroke-muted-foreground")).not.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

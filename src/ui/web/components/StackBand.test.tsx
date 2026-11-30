@@ -94,4 +94,17 @@ describe("the stack band", () => {
     expect(await screen.findAllByText("GitHub")).not.toHaveLength(0);
     expect(screen.queryByRole("region", { name: i18n.t("stack.title") })).toBeNull();
   });
+
+  it("falls back to a member's id when the fleet no longer lists it by name", async () => {
+    renderWithProviders(<Overview />, {
+      ...base,
+      status: {
+        ...base.status,
+        groups: [{ id: "deploy-path", providers: ["github", "ghost"], status: "partial_outage", affected: ["ghost"] }],
+      },
+    });
+    const band = within(await screen.findByRole("region", { name: i18n.t("stack.title") }));
+    expect(band.getByText(i18n.t("stack.affected", { count: 1, names: "ghost", total: 2 }))).toBeInTheDocument();
+  });
 });
+

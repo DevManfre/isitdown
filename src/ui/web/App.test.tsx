@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { viewKey } from "./App.tsx";
+import { currentView, viewKey } from "./App.tsx";
 
 describe("viewKey", () => {
   it("changes when the view changes", () => {
@@ -21,5 +21,18 @@ describe("viewKey", () => {
 
   it("is stable for the same view, params, locale and theme", () => {
     expect(viewKey("overview", "", "en", "dark")).toBe(viewKey("overview", "", "en", "dark"));
+  });
+});
+
+describe("currentView", () => {
+  it("names the view by its first path segment, and the home page overview", () => {
+    expect(currentView("/", false)).toBe("overview");
+    expect(currentView("/history", false)).toBe("history");
+    expect(currentView("/providers/github", true)).toBe("providers");
+  });
+
+  it("tells an incident's own page from the incident list", () => {
+    expect(currentView("/incidents", false)).toBe("incidents");
+    expect(currentView("/incidents/github/i1", true)).toBe("incident");
   });
 });

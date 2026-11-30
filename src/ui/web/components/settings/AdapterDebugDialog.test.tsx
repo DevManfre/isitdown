@@ -237,4 +237,76 @@ describe("AdapterDebugDialog — why this status", () => {
     expect(await within(dialog).findByText(i18n.t("adapter.explain.reading-none"))).toBeTruthy();
     expect(within(dialog).getByText(i18n.t("adapter.explain.told-none"))).toBeTruthy();
   });
+
+  describe("why the provider shows the status it shows", () => {
+    const explain = (over: Record<string, unknown>) => ({
+      id: "acme",
+      reading: { fetchedAt: "2026-09-08T12:00:00.000Z", overallStatus: "operational", activeIncidents: 0 },
+      components: [{ id: "a", name: "API", status: "operational" }],
+      rule: "overall",
+      told: "operational",
+      damping: { confirmSamples: 1, count: 0, held: false },
+      ...over,
+    });
+
+    it("says every component is fine, the provider's own figure decides, and damping is off", async () => {
+      const dialog = await open({ adapterDebug, adapterExplain: explain({}) });
+      const chain = await within(dialog).findByRole("list", { name: i18n.t("adapter.explain.title") });
+      expect(within(chain).getByText(i18n.t("adapter.explain.components-ok", { count: 1 }))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.rule-overall"))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.told", { status: i18n.t("status.operational") }))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.damping-off"))).toBeTruthy();
+    });
+
+    it("lists the components that are not operational, says the selection decides, and that damping is holding a change", async () => {
+      const dialog = await open({
+        adapterDebug,
+        adapterExplain: explain({
+          components: [
+            { id: "a", name: "API", status: "major_outage" },
+            { id: "b", name: "Web", status: "operational" },
+          ],
+          rule: "scoped",
+          damping: { confirmSamples: 3, count: 1, held: true },
+        }),
+      });
+      const chain = await within(dialog).findByRole("list", { name: i18n.t("adapter.explain.title") });
+      expect(
+        within(chain).getByText(
+          i18n.t("adapter.explain.components-bad", { count: 1, total: 2, list: `API (${i18n.t("status.major-outage")})` }),
+        ),
+      ).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.rule-scoped"))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.damping-held", { count: 1, required: 3 }))).toBeTruthy();
+    });
+
+    it("says nothing has been read, no components, nobody told yet, and damping waiting", async () => {
+      const dialog = await open({
+        adapterDebug,
+        adapterExplain: explain({ reading: null, components: [], told: null, damping: { confirmSamples: 2, count: 0, held: false } }),
+      });
+      const chain = await within(dialog).findByRole("list", { name: i18n.t("adapter.explain.title") });
+      expect(within(chain).getByText(i18n.t("adapter.explain.reading-none"))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.components-none"))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.told-none"))).toBeTruthy();
+      expect(within(chain).getByText(i18n.t("adapter.explain.damping-idle", { required: 2 }))).toBeTruthy();
+    });
+  });
+
+  it("shows a failed on-demand read with the adapter's own error", async () => {
+    const dialog = await open({ adapterDebug });
+    const base = globalThis.fetch as typeof fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (String(input) === "/debug/adapters/acme/probe") {
+          return { ok: true, status: 200, text: async () => JSON.stringify({ ok: false, durationMs: 5, error: "selector matched nothing" }) };
+        }
+        return base(input, init);
+      }),
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("adapter.debug.probe") }));
+    const result = await screen.findByTestId("adapter-probe-result");
+    await waitFor(() => expect(result.textContent).toContain(i18n.t("adapter.debug.probe-failed", { error: "selector matched nothing" })));
+  });
 });

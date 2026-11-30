@@ -1,3 +1,4 @@
+import { Suspense, useEffect } from "react";
 import { useStatusFeedback } from "@/hooks/useStatusFeedback.ts";
 import { Outlet, useLocation, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,9 @@ import { Rail } from "@/components/Rail.tsx";
 import { ConnectionBanner } from "@/components/ConnectionBanner.tsx";
 import { Header } from "@/components/Header.tsx";
 import { MobileNav } from "@/components/MobileNav.tsx";
-import { ViewFrame } from "@/components/ViewFrame.tsx";
+import { VIEW_GUTTERS, ViewFrame } from "@/components/ViewFrame.tsx";
+import { ViewSkeleton } from "@/components/ViewSkeleton.tsx";
+import { prefetchOnIntent } from "@/lazyViews.ts";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar.tsx";
 import { useTheme } from "@/hooks/useTheme.tsx";
 import { useDocumentStatus } from "@/hooks/useDocumentStatus.tsx";
@@ -81,6 +84,9 @@ export function App() {
   // every remount to replay the cascade, and the chrome, which does not
   // remount, must not blank itself again each time the operator changes view.
   const ready = useViewReady(!seeded);
+  // Roadmap 8.4: a view's chunk starts loading when a link to it is hovered
+  // or focused, so by the click it is usually already here.
+  useEffect(() => prefetchOnIntent(), []);
 
   // `dashboardId` is in the key so moving between named dashboards (roadmap
   // 4.2) remounts the Overview: an edit open on one must not carry to another.
@@ -120,17 +126,30 @@ export function App() {
       <SidebarInset className="min-w-0 bg-transparent">
         <ConnectionBanner />
           <Header view={view} />
-        <ViewFrame
-          // The zone is in the key for the same reason the locale is: the
-          // formatters read it at render time from a module-level value, so a
-          // changed zone only reaches the timestamps already on screen if the
-          // view remounts.
-          key={viewKey(view, paramString, i18n.language, mode, preferences?.timeZone ?? "auto")}
-          view={view}
-          hold={!seeded}
+        {/* Roadmap 8.4. Outside the frame, not inside it: a view still
+            arriving as a chunk must not start the frame's readiness gate,
+            which would find no queries on the wire, call the view ready and
+            let its data land in waves again. The fallback is the frame's own
+            gutters around the loading skeleton — never an empty state. */}
+        <Suspense
+          fallback={
+            <div className={VIEW_GUTTERS}>
+              <ViewSkeleton hero={view === "overview"} />
+            </div>
+          }
         >
-          <Outlet />
-        </ViewFrame>
+          <ViewFrame
+            // The zone is in the key for the same reason the locale is: the
+            // formatters read it at render time from a module-level value, so a
+            // changed zone only reaches the timestamps already on screen if the
+            // view remounts.
+            key={viewKey(view, paramString, i18n.language, mode, preferences?.timeZone ?? "auto")}
+            view={view}
+            hold={!seeded}
+          >
+            <Outlet />
+          </ViewFrame>
+        </Suspense>
       </SidebarInset>
     </SidebarProvider>
   );

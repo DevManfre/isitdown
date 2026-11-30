@@ -4,7 +4,35 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.54.0 — 2026-11-30
+
+### COVERAGE
+
+- 🔧 raise the floors to 90%
+
+### UI
+
+- ✅ cover the dashboard to over 90% on every metric
+- 🐛 leave an unsaved dashboard edit when the operator confirms leaving
+- ⚡️ split the dashboard per view and per language (ALE-104)
+
+### TESTS
+
+- ✅ cover the server's adapters, poller, config audit and routes to 92% of branches
+
+### SECRETS
+
+- ✨ encrypt saved credentials at rest with SECRETS_KEY (ALE-98)
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling to 55 for secrets encryption
+
 ## v2.53.0 — 2026-11-29
+
+### RELEASE
+
+- 🔖 bump the version to 2.53.0
 
 ### UI
 

@@ -114,3 +114,61 @@ describe("service worker registration", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("the installed window and the service worker", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("counts the window as installed when the display mode says standalone", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+    const pwa = await loadPwa();
+    expect(pwa.isStandalone()).toBe(true);
+  });
+
+  it("counts Safari's own standalone flag, and a plain tab as not installed", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    const pwa = await loadPwa();
+    expect(pwa.isStandalone()).toBe(false);
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+    try {
+      expect(pwa.isStandalone()).toBe(true);
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).standalone;
+    }
+  });
+
+  it("registers the worker once the page has loaded, and shrugs when the browser refuses", async () => {
+    const register = vi.fn(() => Promise.reject(new Error("private browsing")));
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { register } });
+    try {
+      const pwa = await loadPwa();
+      pwa.registerServiceWorker();
+      expect(register).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event("load"));
+      expect(register).toHaveBeenCalledWith("/sw.js");
+      await Promise.resolve();
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).serviceWorker;
+    }
+  });
+
+  it("does nothing in a browser with no service workers", async () => {
+    const pwa = await loadPwa();
+    expect(() => pwa.registerServiceWorker()).not.toThrow();
+  });
+
+  it("forgets the parked offer when the app gets installed", async () => {
+    const pwa = await loadPwa();
+    window.dispatchEvent(installPromptEvent("accepted"));
+    expect(pwa.canInstall()).toBe(true);
+    window.dispatchEvent(new Event("appinstalled"));
+    expect(pwa.canInstall()).toBe(false);
+  });
+
+  it("stops telling a subscriber who unsubscribed", async () => {
+    const pwa = await loadPwa();
+    const listener = vi.fn();
+    pwa.onInstallabilityChange(listener)();
+    window.dispatchEvent(installPromptEvent("accepted"));
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

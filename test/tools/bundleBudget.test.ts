@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUDGET, checkBudget, leakedCatalog, measure } from "../../tools/bundle-budget.mjs";
+import { BUDGET, checkBudget, firstLoadAssets, leakedCatalog, measure } from "../../tools/bundle-budget.mjs";
 import { CATALOG_MARKER } from "../../src/ui/web/__catalog/marker.ts";
 
 const asset = (name: string, gzipped: number) => ({ name, gzipped, raw: gzipped * 3 });
@@ -69,4 +69,25 @@ test("a production asset carrying the component catalog's marker is named as a l
 
 test("a bundle without the catalog leaks nothing", () => {
   assert.deepEqual(leakedCatalog([{ name: "index-a1.js", contents: Buffer.from("render()") }]), []);
+});
+
+test("first load counts only the scripts index.html loads up front, against its own ceiling (roadmap 8.4)", () => {
+  const html = `<script type="module" src="./assets/index-a1.js"></script>
+    <link rel="modulepreload" href="./assets/shared-b2.js">
+    <link rel="stylesheet" href="./assets/index-c3.css">`;
+  const totals = checkBudget(
+    [asset("index-a1.js", 100), asset("shared-b2.js", 50), asset("History-d4.js", 400), asset("index-c3.css", 20)],
+    { js: 600, jsFirstLoad: 120, css: 30 },
+    firstLoadAssets(html),
+  );
+
+  const first = totals.kinds.find((entry) => entry.kind === "js (first load)");
+  assert.equal(first?.gzipped, 150);
+  assert.equal(first?.over, true);
+  assert.equal(totals.kinds.find((entry) => entry.kind === "js")?.gzipped, 550);
+  assert.equal(totals.failed, true);
+});
+
+test("the first-load ceiling sits under the total one: splitting is the point of it", () => {
+  assert.ok(BUDGET.jsFirstLoad < BUDGET.js);
 });

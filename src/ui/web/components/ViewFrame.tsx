@@ -2,6 +2,15 @@ import type { ReactNode } from "react";
 import { useViewReady } from "@/hooks/useViewReady.ts";
 
 /**
+ * 16px gutters on a phone, 32 from `md` up, and room at the bottom for the tab
+ * bar that floats over this region below 768px — without it the last row of
+ * every view sits under five tabs. Shared with the skeleton `App`
+ * shows while a view's chunk is on its way (roadmap 8.4), so nothing shifts
+ * when the view takes its place.
+ */
+export const VIEW_GUTTERS = "min-w-0 flex-1 px-4 pt-6 pb-24 md:px-10 md:pt-10 md:pb-12";
+
+/**
  * The page's one animated region, and the gate that decides when it enters.
  *
  * `data-animate` is what every entry animation in motion.css hangs off, so
@@ -30,10 +39,7 @@ export function ViewFrame({
     <div
       id="view"
       data-animate={ready ? view : undefined}
-      // 16px gutters on a phone, 32 from `md` up, and room at the bottom for
-      // the tab bar that floats over this region below 768px — without it the
-      // last row of every view sits under five tabs.
-      className="min-w-0 flex-1 px-4 pt-6 pb-24 md:px-10 md:pt-10 md:pb-12"
+      className={VIEW_GUTTERS}
     >
       {children}
     </div>

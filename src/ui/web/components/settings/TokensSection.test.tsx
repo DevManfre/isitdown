@@ -6,6 +6,7 @@ import * as api from "@/lib/api.ts";
 import { renderWithProviders } from "@/test/harness.tsx";
 import type { ApiToken, ApiTokenList } from "@/lib/types.ts";
 import { TokensSection } from "./TokensSection.tsx";
+import { SettingsToastsProvider } from "./SettingsToasts.tsx";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -129,5 +130,115 @@ describe("Settings → API tokens (roadmap 9.11)", () => {
     await userEvent.type(within(dialog).getByLabelText(i18n.t("tokens.dialog.name")), "half");
     await userEvent.keyboard("{Escape}");
     expect(await screen.findByText(i18n.t("dialog.discard.title"))).toBeInTheDocument();
+  });
+});
+
+const mount = (fixtures: Parameters<typeof renderWithProviders>[1]) =>
+  renderWithProviders(
+    <SettingsToastsProvider>
+      <TokensSection />
+    </SettingsToastsProvider>,
+    fixtures,
+  );
+
+const openForm = async (): Promise<HTMLElement> => {
+  await userEvent.click(await screen.findByRole("button", { name: i18n.t("tokens.create") }));
+  return screen.findByRole("dialog");
+};
+
+describe("Settings → API tokens: rows and the create dialog, edge by edge", () => {
+  it("shows a revoked token without a revoke button, saying when it was revoked", async () => {
+    const revokedAt = new Date(Date.now() - 3_600_000).toISOString();
+    mount({ apiTokens: list({ tokens: [token({ revokedAt, lastUsedAt: revokedAt })] }) });
+    const row = (await screen.findByText("GitHub Actions — deploys")).closest("tr") as HTMLElement;
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(row.textContent).toMatch(/ago|hour|1h|revoked/i);
+    expect(within(row).queryByText(i18n.t("tokens.never"))).toBeNull();
+  });
+
+  it("lists every ability in the revoke prompt for an admin token", async () => {
+    mount({ apiTokens: list({ tokens: [token({ name: "root", scopes: ["admin"] })] }) });
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("tokens.revoke.label", { name: "root" }) }));
+    const dialog = await screen.findByRole("dialog");
+    for (const key of ["tokens.can.read", "tokens.can.annotations", "tokens.can.push", "tokens.can.mute", "tokens.can.admin"]) {
+      expect(dialog.textContent).toContain(i18n.t(key));
+    }
+  });
+
+  it("cancelling the revoke prompt calls nothing", async () => {
+    const revoke = vi.spyOn(api, "revokeApiToken").mockResolvedValue(undefined);
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("tokens.revoke.label", { name: "GitHub Actions — deploys" }) }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
+  it("confirms a revoke with a receipt, and reports one the server refused", async () => {
+    vi.spyOn(api, "revokeApiToken").mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("in use"));
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    const revoke = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: i18n.t("tokens.revoke.label", { name: "GitHub Actions — deploys" }) }));
+      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: i18n.t("tokens.revoke.confirm") }));
+    };
+    await revoke();
+    expect(await screen.findByText(i18n.t("tokens.revoke.done", { name: "GitHub Actions — deploys" }))).toBeInTheDocument();
+    await revoke();
+    expect(await screen.findByText(i18n.t("toast.failed", { error: "in use" }))).toBeInTheDocument();
+  });
+
+  it("refuses a token with no access chosen, naming the field, and sends nothing", async () => {
+    const create = vi.spyOn(api, "createApiToken");
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    const dialog = await openForm();
+    await userEvent.type(within(dialog).getByLabelText(i18n.t("tokens.dialog.name")), "none");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: new RegExp(i18n.t("tokens.scope.read")) }));
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("tokens.dialog.submit") }));
+    expect(within(dialog).getByText(i18n.t("tokens.dialog.scope-required"))).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("shows why creation failed and stays on the form", async () => {
+    vi.spyOn(api, "createApiToken").mockRejectedValue(new Error("name taken"));
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    const dialog = await openForm();
+    await userEvent.type(within(dialog).getByLabelText(i18n.t("tokens.dialog.name")), "dup");
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("tokens.dialog.submit") }));
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("name taken");
+    expect(within(dialog).getByLabelText(i18n.t("tokens.dialog.name"))).toBeInTheDocument();
+  });
+
+  it("copies the shown token and says Copied until the label resets", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, "createApiToken").mockResolvedValue({ ...token({ id: 3, name: "ci" }), token: "iid_copy-me" });
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    const dialog = await openForm();
+    await user.type(within(dialog).getByLabelText(i18n.t("tokens.dialog.name")), "ci");
+    await user.click(within(dialog).getByRole("button", { name: i18n.t("tokens.dialog.submit") }));
+    await user.click(await screen.findByRole("button", { name: i18n.t("tokens.shown.copy") }));
+    expect(await navigator.clipboard.readText()).toBe("iid_copy-me");
+    expect(await screen.findByRole("button", { name: i18n.t("tokens.shown.copied") })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: i18n.t("tokens.shown.copy") }, { timeout: 3500 })).toBeInTheDocument();
+  });
+
+  it("Cancel on a clean form closes it; on a dirty one it asks, and 'keep editing' keeps the input", async () => {
+    mount({ apiTokens: list({ tokens: [token()] }) });
+    let dialog = await openForm();
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("action.cancel") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    dialog = await openForm();
+    await userEvent.type(within(dialog).getByLabelText(i18n.t("tokens.dialog.name")), "draft");
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("action.cancel") }));
+    const confirm = await screen.findByRole("dialog", { name: i18n.t("dialog.discard.title") });
+    await userEvent.click(within(confirm).getByRole("button", { name: i18n.t("action.keep-editing") }));
+    expect(screen.getByLabelText(i18n.t("tokens.dialog.name"))).toHaveValue("draft");
+
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("action.cancel") }));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: i18n.t("dialog.discard.title") })).getByRole("button", { name: i18n.t("action.discard") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Reopened, the form is empty again.
+    dialog = await openForm();
+    expect(within(dialog).getByLabelText(i18n.t("tokens.dialog.name"))).toHaveValue("");
   });
 });

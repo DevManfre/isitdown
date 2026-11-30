@@ -73,4 +73,17 @@ describe("IncidentWordsCard", () => {
     fireEvent.click(screen.getByRole("button", { name: i18n.t("action.retry") }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
+
+  it("states only the component when the incidents left no words to quote", () => {
+    show({ data: { ...words, phrases: [], words: [] } });
+    open();
+    expect(screen.getByText(i18n.t("words.conclusion-component", { component: "Actions", provider: "GITHUB", count: 6 }), { exact: false })).toBeInTheDocument();
+  });
+
+  it("states only the words when no component went red", () => {
+    show({ data: { ...words, components: [] } });
+    open();
+    expect(screen.getByText(new RegExp(i18n.t("words.conclusion-term", { term: "elevated error rates", count: 5, total: 8 })))).toBeInTheDocument();
+    expect(screen.queryByText(/Actions/)).toBeNull();
+  });
 });
