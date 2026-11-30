@@ -72,6 +72,20 @@ A token in a URL (`/push`, `/heartbeat`) ends up in the provider's settings and
 in any proxy's access log: treat it as a credential and rotate it by changing the
 variable.
 
+**Rate limits** (roadmap 9.9). A leaked push URL, or anything else that can
+reach the dashboard, cannot hammer it: every request but a read draws from a
+per-client token bucket, and over the limit the answer is `429` with
+`Retry-After`, counted in `isitdown_rate_limited_total`. Three buckets, per
+minute by default — `push` 120 (`/push/:id`, `/heartbeat/:id`, any method),
+`outbound` 10 (the writes that make IsItDown read someone else's server: manual
+poll, channel test, adapter probe, detection and previews, incident summary),
+`write` 120 (everything else). `RATE_LIMITS` changes them
+([configuration §3.3](configuration.md#33-environment-variables)). The client is
+the socket's address; `X-Forwarded-For` counts only from a `TRUSTED_PROXY`, so a
+client cannot buy a fresh bucket by writing the header. The limiter runs before
+the API token check, so guessing a token spends the same bucket. It is in
+memory: a restart refills every bucket.
+
 ### 11.5 What each attacker can do
 
 **On the LAN, with the dashboard published beyond the loopback and no token.**

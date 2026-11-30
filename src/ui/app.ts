@@ -1,6 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { apiToken } from "./apiToken.ts";
 import { originGuard } from "./originGuard.ts";
+import { createRateLimiter, rateLimit, readRateLimits } from "./rateLimit.ts";
 import { proxyIdentity, readProxyTrust } from "./trustedProxy.ts";
 import { badgeRoutes } from "./routes/badge.routes.ts";
 import { configRoutes } from "./routes/config.routes.ts";
@@ -53,6 +54,15 @@ export function createApp(runtime: UiRuntimeCore): Express {
     runtime.logger.warn("AUDIT_ACTOR_HEADER is deprecated: use IDENTITY_HEADER, read only from TRUSTED_PROXY");
   }
   app.use(proxyIdentity(proxy.trust));
+  // Roadmap 9.9: before the token check, so guessing a token costs a write.
+  const rateLimits = readRateLimits(runtime.env);
+  for (const entry of rateLimits.unusable) {
+    runtime.logger.warn(`RATE_LIMITS entry "${entry}" is not kind=perMinute with kind push, outbound or write; it is ignored`);
+  }
+  if (rateLimits.limits !== null) {
+    const limiter = createRateLimiter(rateLimits.limits);
+    app.use(rateLimit(limiter, proxy.trust, (kind) => runtime.metrics.recordRateLimited(kind)));
+  }
   // Then, before the body parsers: a request this instance will not answer
   // should be refused before 512 MB of it has been read (roadmap 4.15). Does
   // nothing at all unless `API_TOKEN` is set.

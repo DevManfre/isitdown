@@ -74,6 +74,21 @@ Un token in un URL (`/push`, `/heartbeat`) finisce nelle impostazioni del provid
 e nel log d'accesso di qualunque proxy: trattalo come una credenziale e ruotalo
 cambiando la variabile.
 
+**Limiti di frequenza** (roadmap 9.9). Un URL di push trapelato, o qualunque
+altra cosa raggiunga la dashboard, non può martellarla: ogni richiesta che non è
+una lettura pesca da un token bucket per client, e oltre il limite la risposta è
+`429` con `Retry-After`, contata in `isitdown_rate_limited_total`. Tre bucket,
+al minuto per default — `push` 120 (`/push/:id`, `/heartbeat/:id`, qualunque
+metodo), `outbound` 10 (le scritture che fanno leggere a IsItDown il server di
+qualcun altro: poll manuale, test di un canale, sonda di un adapter, rilevamento
+e anteprime, riassunto di un incidente), `write` 120 (tutto il resto).
+`RATE_LIMITS` li cambia
+([configurazione §3.3](configuration.it.md#33-variabili-dambiente)). Il client è
+l'indirizzo del socket; `X-Forwarded-For` conta solo da un `TRUSTED_PROXY`,
+quindi un client non si compra un bucket nuovo scrivendo l'header. Il limitatore
+gira prima del controllo del token API, quindi indovinare un token consuma lo
+stesso bucket. Sta in memoria: un riavvio riempie di nuovo ogni bucket.
+
 ### 11.5 Cosa può fare ciascun attaccante
 
 **Sulla LAN, con la dashboard pubblicata oltre il loopback e senza token.**

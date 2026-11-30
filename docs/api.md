@@ -274,6 +274,7 @@ will ever refresh them, and an alert on a frozen gauge is worse than no series.
 | `isitdown_poll_duration_seconds` | gauge | `provider` | How long its last poll took, retries included. |
 | `isitdown_polls_total` | counter | `provider`, `outcome` | Polls attempted since start, `outcome` being `success` or `failure`. |
 | `isitdown_notifications_total` | counter | `channel`, `outcome` | Delivery attempts since start, `outcome` being `sent` or `failed`. |
+| `isitdown_rate_limited_total` | counter | `kind` | Requests refused with `429` since start, by bucket: `push`, `outbound` or `write` (roadmap 9.9, `RATE_LIMITS`). Every bucket is exported from zero. |
 | `isitdown_last_cycle_timestamp_seconds` | gauge | — | When the last cycle finished. Absent until this process has run one. |
 
 The counters are per process, not per database: they start at zero on restart —

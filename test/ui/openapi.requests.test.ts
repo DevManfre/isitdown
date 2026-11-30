@@ -115,7 +115,9 @@ test("a body the spec rules out is refused with 400, for every operation that ta
   // the token given, the body is what decides the answer.
   const runtime = await buildUiRuntime({
     dbPath: join(dir, "isitdown.db"),
-    env: { PUSH_TOKEN: "contract" },
+    // Dozens of bad bodies in a row: this checks validation, not the rate
+    // limiter (roadmap 9.9), which would rightly start answering 429.
+    env: { PUSH_TOKEN: "contract", RATE_LIMITS: "off" },
     logger: silent,
   });
   const server: Server = runtime.app.listen(0, "127.0.0.1");
