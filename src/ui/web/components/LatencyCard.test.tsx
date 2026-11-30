@@ -68,4 +68,17 @@ describe("LatencyCard — roadmap 4.14", () => {
     const { container } = renderWithProviders(<LatencyCard providers={[]} />, {});
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("keeps the current range when it is clicked again, and changes it when another is", async () => {
+    renderWithProviders(<LatencyCard providers={providers} />, { latency: latency() });
+    const card = within(await region());
+    await card.findByText("182 ms");
+    const week = card.getByRole("radio", { name: i18n.t("latency.range.7d") });
+    await userEvent.click(week);
+    expect(week).toBeChecked();
+    await userEvent.click(week);
+    expect(week).toBeChecked();
+    await userEvent.click(card.getByRole("radio", { name: i18n.t("latency.range.30d") }));
+    expect(card.getByRole("radio", { name: i18n.t("latency.range.30d") })).toBeChecked();
+  });
 });

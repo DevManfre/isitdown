@@ -358,7 +358,7 @@ npm run test:visual:stories # the same per component: every catalog story (needs
 npm run test:mutation    # mutation testing on the diff engine
 npm run test:load        # 200 synthetic providers, a week of history, every read timed
 npm run canary           # every catalog page, live, against its adapter's fixtures (1.9)
-npm run check:bundle     # the built dashboard against its gzipped size budget
+npm run check:bundle     # the built dashboard against its gzipped size budget: first load and total
 npm run check:readme     # this file against every README.<lang>.md
 npm run check:i18n       # catalog keys no code uses (warning) and used keys a catalog lacks (error)
 npm run check:quarantine # test/quarantine.json: fails on an expired or malformed entry (13.6)
@@ -372,8 +372,12 @@ npm run build:catalog    # the component catalog alone, into dist/catalog (13.9)
 ```
 
 The bundle budget (roadmap 5.16) weighs what `build:ui` emitted, gzipped,
-because that is what the browser downloads: `731,000` bytes of JavaScript and `23,500` of
-CSS (`BUDGET` in `tools/bundle-budget.mjs`), both a little over today's build. It is
+because that is what the browser downloads (`BUDGET` in `tools/bundle-budget.mjs`).
+Since roadmap 8.4 every view but the Overview and every language but English is
+a chunk of its own, so JavaScript has two ceilings: **first load** — the entry
+script and the chunks `index.html` preloads with it, what a cold visit waits for
+(`540,000` bytes) — and **total**, everything emitted (`880,000`). CSS is one
+file (`23,500`). Each sits a little over today's build. It is
 a ceiling rather than a target — when it fails, find what grew first; it has only
 been raised in a commit that names the roadmap rows that grew it. The same check
 fails if any built asset carries the component catalog's marker
@@ -432,10 +436,12 @@ commit that makes the job slower, and say why.
 
 The coverage floor (roadmap 7.2) is a floor, not a target to game. Two of them,
 because the two suites cover different halves: the server and the engine must
-stay at 95% of lines, 88% of branches and 93% of functions, and the dashboard at
-85/75/80 — each a few points under where it stands today, so ordinary movement
-passes and a new subsystem landing with no test of its own drags the total under
-and fails CI. Raise a floor when the suite has genuinely climbed; never lower one
+stay at 95% of lines, 90% of branches and 93% of functions, and the dashboard at
+90% of lines, statements, branches and functions — each under where it stands
+today (server branches ~92%, dashboard 92–97%), so ordinary movement passes and
+a new subsystem landing with no test of its own drags the total under and fails
+CI. The dashboard leaves out `src/ui/web/__catalog/**`, the development-only
+component catalog that never ships. Raise a floor when the suite has genuinely climbed; never lower one
 to make a red run green.
 
 The **diff engine's property test** (roadmap 13.1,

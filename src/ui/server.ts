@@ -11,6 +11,7 @@ import { readBindHost } from "./bindHost.ts";
 import { DatabaseCorruptError } from "./db/open.ts";
 import { NewerDatabaseError, preUpgradeBackupName } from "./db/migrate.ts";
 import { runMigrateDown } from "./migrateDownCommand.ts";
+import { MIN_KEY_LENGTH, SecretsLockedError } from "./secretsFile.ts";
 import { SOURCE_LOCALE, t } from "../core/i18n/index.ts";
 
 const DB_PATH = process.env["DB_PATH"] ?? "/app/data/isitdown.db";
@@ -70,6 +71,12 @@ try {
         backup: join(dirname(DB_PATH), "backups", preUpgradeBackupName(error.found)),
       })}\n`,
     );
+  }
+  // Roadmap 9.8. Encrypted credentials the key cannot open: which key is
+  // missing or wrong, and how to get going again without losing them.
+  if (error instanceof SecretsLockedError) {
+    const problem = t(SOURCE_LOCALE, `ui.startup.secretsLocked.${error.reason}`, { min: MIN_KEY_LENGTH });
+    process.stderr.write(`${t(SOURCE_LOCALE, "ui.startup.secretsLocked", { path: error.path, problem })}\n`);
   }
   logger.error("isitdown ui failed to start", {
     error: error instanceof Error ? error.message : String(error),

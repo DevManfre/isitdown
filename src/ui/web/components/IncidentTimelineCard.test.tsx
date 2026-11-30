@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/lib/i18n.ts";
 import { renderWithProviders } from "@/test/harness.tsx";
@@ -85,6 +86,27 @@ describe("IncidentTimelineCard — roadmap 4.12", () => {
   });
 });
 
+describe("IncidentTimelineCard controls", () => {
+  it("asks for another window when a range is picked, and keeps the current one when it is clicked again", async () => {
+    renderWithProviders(<IncidentTimelineCard providers={providers} />, {});
+    await screen.findByText(i18n.t("timeline.empty", { days: 30 }));
+    await userEvent.click(screen.getByRole("radio", { name: i18n.t("timeline.range", { days: 90 }) }));
+    expect(await screen.findByText(i18n.t("timeline.empty", { days: 90 }))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: i18n.t("timeline.range", { days: 90 }) }));
+    expect(screen.getByText(i18n.t("timeline.empty", { days: 90 }))).toBeInTheDocument();
+  });
+
+  it("draws the operator's markers that fall inside the window and none from outside it", async () => {
+    const mk = (id: number, at: string) => ({ id, at, label: `m${id}`, colour: "accent", providerId: null, createdAt: at, createdBy: null });
+    const { container } = renderWithProviders(<IncidentTimelineCard providers={providers} />, {
+      timeline: { days: 30, incidents: [row("github", "a", 30, 20)] },
+      annotations: { annotations: [mk(1, hoursAgo(50)), mk(2, hoursAgo(24 * 90))] },
+    });
+    await within(await region()).findByText("GitHub");
+    await vi.waitFor(() => expect(container.querySelectorAll(".border-dashed")).toHaveLength(1));
+  });
+});
+
 describe("the operator's metric under the timeline — roadmap 6.11", () => {
   const errors = { id: 1, name: "API 5xx rate", unit: "%", source: "prometheus", url: "http://p", query: "up", points: 0, createdAt: hoursAgo(100) };
 
@@ -127,4 +149,50 @@ describe("the operator's metric under the timeline — roadmap 6.11", () => {
     expect(screen.getByRole("button", { name: i18n.t("action.retry") })).toBeInTheDocument();
     expect(screen.getByText("Cloudflare")).toBeInTheDocument();
   });
+
+  it("lets the operator turn the metric lane off", async () => {
+    renderWithProviders(<IncidentTimelineCard providers={providers} />, {
+      timeline: { days: 30, incidents: [row("cloudflare", "b", 30, 20)] },
+      operatorSeries: { series: [errors] },
+      seriesReading: { series: errors, from: hoursAgo(720), to: hoursAgo(0), points: [{ at: hoursAgo(5), value: 2.1 }] },
+    });
+    await userEvent.click(await screen.findByRole("combobox", { name: i18n.t("series.picker") }));
+    await userEvent.click(await screen.findByRole("option", { name: i18n.t("series.picker.none") }));
+    await vi.waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("series.lane", { name: errors.name }) })).toBeNull());
+  });
+
+  it("says a unitless CSV series had no data in the window, and shows the lane even with no incident", async () => {
+    const csv = { ...errors, unit: "", source: "csv" };
+    renderWithProviders(<IncidentTimelineCard providers={providers} />, {
+      timeline: { days: 30, incidents: [] },
+      operatorSeries: { series: [csv] },
+      seriesReading: { series: csv, from: hoursAgo(720), to: hoursAgo(0), points: [] },
+    });
+    expect(await screen.findByText(i18n.t("series.empty"))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("series.source.csv"))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("timeline.empty", { days: 30 }))).toBeInTheDocument();
+  });
+
+  it("retries a failed reading when asked", async () => {
+    renderWithProviders(<IncidentTimelineCard providers={providers} />, {
+      timeline: { days: 30, incidents: [row("cloudflare", "b", 30, 20)] },
+      operatorSeries: { series: [errors] },
+      errors: { seriesReading: 502 },
+    });
+    await screen.findByRole("alert");
+    const before = vi.mocked(fetch).mock.calls.filter(([p]) => String(p).startsWith("/series/")).length;
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("action.retry") }));
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.filter(([p]) => String(p).startsWith("/series/")).length).toBeGreaterThan(before));
+  });
+
+  it("prints a unitless metric's extremes as bare numbers", async () => {
+    const bare = { ...errors, unit: "" };
+    renderWithProviders(<IncidentTimelineCard providers={providers} />, {
+      timeline: { days: 30, incidents: [row("cloudflare", "b", 30, 20)] },
+      operatorSeries: { series: [bare] },
+      seriesReading: { series: bare, from: hoursAgo(720), to: hoursAgo(0), points: [{ at: hoursAgo(40), value: 1.25 }, { at: hoursAgo(25), value: 7.5 }] },
+    });
+    expect(await screen.findByText("7.5")).toBeInTheDocument();
+  });
 });
+

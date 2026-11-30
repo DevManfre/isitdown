@@ -59,4 +59,11 @@ describe("DependsOnField", () => {
     render(<Harness initial={Array.from({ length: MAX_DEPENDS_ON }, (_, i) => `p${i}`)} />);
     expect(screen.getByLabelText(i18n.t("field.depends-on"))).toBeDisabled();
   });
+
+  it("refuses to make a provider depend on itself, even typed in full", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText(i18n.t("field.depends-on")), "vercel{Enter}");
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

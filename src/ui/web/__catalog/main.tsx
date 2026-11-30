@@ -6,7 +6,12 @@ import { CatalogIndex } from "./CatalogIndex.tsx";
 import { CATALOG_MARKER } from "./marker.ts";
 import { StoryFrame } from "./StoryFrame.tsx";
 import { stories } from "./stories.tsx";
+import { i18nReady } from "@/lib/i18n.ts";
 import "../css/base.css";
+
+// Roadmap 8.4: a story in another language waits for that catalog, as the
+// dashboard does, so its frame never shows English first.
+await i18nReady.catch(() => undefined);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("#root is missing from index.html");

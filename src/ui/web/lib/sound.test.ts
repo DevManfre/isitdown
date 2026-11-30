@@ -69,3 +69,91 @@ describe("playAlert", () => {
     expect(await playAlert({ enabled: true, volume: 50, minSeverity: "degraded" }, 3)).toBe(false);
   });
 });
+
+describe("playAlert with a working AudioContext", () => {
+  interface FakeNode { connect: ReturnType<typeof vi.fn>; start?: ReturnType<typeof vi.fn>; stop?: ReturnType<typeof vi.fn>; frequency?: { value: number }; gain?: Record<string, ReturnType<typeof vi.fn>>; type?: string }
+
+  /** A context that is `state` and records every oscillator it was asked to build. */
+  const stubAudio = (state: "running" | "suspended" | "closed", resumesTo: "running" | "suspended" = "running") => {
+    const oscillators: FakeNode[] = [];
+    class FakeContext {
+      state = state;
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn(async () => {
+        this.state = resumesTo;
+      });
+      createGain = () => ({ connect: vi.fn(), gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() } });
+      createOscillator = () => {
+        const node: FakeNode = { connect: vi.fn(), start: vi.fn(), stop: vi.fn(), frequency: { value: 0 } };
+        oscillators.push(node);
+        return node;
+      };
+    }
+    vi.stubGlobal("AudioContext", FakeContext);
+    return oscillators;
+  };
+  const prefs = { enabled: true, volume: 50, minSeverity: "degraded" as const };
+
+  it("sounds one note per step of the severity, lower for worse", async () => {
+    // Module state keeps the context, so each case loads a fresh copy of the module.
+    vi.resetModules();
+    const fresh = await import("./sound.ts");
+    const oscillators = stubAudio("running");
+    expect(await fresh.playAlert(prefs, 3)).toBe(true);
+    expect(oscillators.map((node) => node.frequency?.value)).toEqual([660, 523, 392]);
+  });
+
+  it("clamps a rank outside one to three to the nearest tone", async () => {
+    vi.resetModules();
+    const fresh = await import("./sound.ts");
+    const oscillators = stubAudio("running");
+    expect(await fresh.playAlert(prefs, 99)).toBe(true);
+    expect(oscillators).toHaveLength(3);
+  });
+
+  it("wakes a suspended context and sounds once it runs", async () => {
+    vi.resetModules();
+    const fresh = await import("./sound.ts");
+    const oscillators = stubAudio("suspended", "running");
+    expect(await fresh.playAlert(prefs, 1)).toBe(true);
+    expect(oscillators).toHaveLength(1);
+  });
+
+  it("stays silent, and says so, when the browser keeps the context suspended", async () => {
+    vi.resetModules();
+    const fresh = await import("./sound.ts");
+    const oscillators = stubAudio("suspended", "suspended");
+    expect(await fresh.playAlert(prefs, 2)).toBe(false);
+    expect(oscillators).toHaveLength(0);
+  });
+
+  it("reports silence when the audio engine throws", async () => {
+    vi.resetModules();
+    const fresh = await import("./sound.ts");
+    vi.stubGlobal("AudioContext", class {
+      constructor() {
+        throw new Error("no audio device");
+      }
+    });
+    expect(await fresh.playAlert(prefs, 2)).toBe(false);
+  });
+});
+
+describe("useSoundPrefs", () => {
+  it("follows a write made elsewhere, and stops following once unmounted", async () => {
+    const { renderHook, act } = await import("@testing-library/react");
+    // Earlier cases reset the module registry, so write through this very copy.
+    const { useSoundPrefs, writeSound: writeHere, DEFAULT_SOUND: fallback } = await import("./sound.ts");
+    const view = renderHook(() => useSoundPrefs());
+    expect(view.result.current.enabled).toBe(false);
+    act(() => writeHere({ enabled: true, volume: 100, minSeverity: "major_outage" }));
+    expect(view.result.current).toEqual({ enabled: true, volume: 100, minSeverity: "major_outage" });
+    view.unmount();
+    expect(() => writeHere(fallback)).not.toThrow();
+  });
+
+  it("falls back to the default volume when the stored one is not a number", () => {
+    expect(parseSound(JSON.stringify({ enabled: true, volume: "loud", minSeverity: "degraded" })).volume).toBe(DEFAULT_SOUND.volume);
+  });
+});

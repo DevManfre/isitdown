@@ -1,19 +1,14 @@
-import i18next from "i18next";
+import i18next, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
-import de from "@/locales/de.json";
 import en from "@/locales/en.json";
-import es from "@/locales/es.json";
-import fr from "@/locales/fr.json";
-import it from "@/locales/it.json";
-import pt from "@/locales/pt.json";
 
 /**
  * Dashboard i18n. `en` is the source catalog and the fallback for a missing key
  * and for an unknown language, so nothing ever renders a raw key.
  *
- * The catalogs are imported, not fetched: adding a language is one JSON file
- * plus one line in this registry, and no request can ask the server for a
- * catalog path any more.
+ * The catalogs are bundled, not fetched from an API: adding a language is one
+ * JSON file plus one line in this registry, and no request can ask the server
+ * for a catalog path any more.
  */
 // Roadmap 5.14. Ordered the way the picker lists them: the source language
 // first, then alphabetically by code.
@@ -21,6 +16,41 @@ const SUPPORTED = ["en", "de", "es", "fr", "it", "pt"] as const;
 export type SupportedLocale = (typeof SUPPORTED)[number];
 
 export const supportedLocales = SUPPORTED;
+
+/**
+ * Roadmap 8.4. Only `en` is in the entry chunk — it is the fallback, so it has
+ * to be there before anything renders. Each other catalog is its own chunk,
+ * fetched the first time its language is asked for: an operator reading
+ * Italian downloads Italian and English, not all six.
+ */
+const CATALOGS: Record<Exclude<SupportedLocale, "en">, () => Promise<{ default: ResourceKey }>> = {
+  de: () => import("@/locales/de.json"),
+  es: () => import("@/locales/es.json"),
+  fr: () => import("@/locales/fr.json"),
+  it: () => import("@/locales/it.json"),
+  pt: () => import("@/locales/pt.json"),
+};
+
+/**
+ * A backend rather than a load in `switchLocale`, so every way into a language
+ * — `changeLanguage` called directly included — waits for its catalog instead
+ * of quietly painting English.
+ */
+const bundledCatalogs: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, _namespace, callback) {
+    const load = CATALOGS[language as keyof typeof CATALOGS];
+    if (load === undefined) {
+      callback(null, {});
+      return;
+    }
+    load().then(
+      (catalog) => callback(null, catalog.default),
+      (error: unknown) => callback(error instanceof Error ? error : new Error(String(error)), false),
+    );
+  },
+};
 
 const LOCALE_KEY = "isitdown.uiLocale";
 
@@ -34,28 +64,32 @@ const stored = (): string | undefined => {
   }
 };
 
-void i18next.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    de: { translation: de },
-    es: { translation: es },
-    fr: { translation: fr },
-    it: { translation: it },
-    pt: { translation: pt },
-  },
-  lng: resolve(stored()),
-  fallbackLng: "en",
-  // "overview.title.down" is one key, not a path; a ":" inside a value is text.
-  keySeparator: false,
-  nsSeparator: false,
-  interpolation: {
-    prefix: "{",
-    suffix: "}",
-    // React escapes on render; escaping here would double-encode "A & B".
-    escapeValue: false,
-  },
-  returnNull: false,
-});
+/**
+ * Settles once the starting language's catalog is in. The entry awaits it
+ * before the first render, so a remembered Italian paints Italian from the
+ * first frame rather than English and then a remount.
+ */
+export const i18nReady = i18next
+  .use(bundledCatalogs)
+  .use(initReactI18next)
+  .init({
+    resources: { en: { translation: en } },
+    // `en` is bundled and the rest come from the backend above.
+    partialBundledLanguages: true,
+    lng: resolve(stored()),
+    fallbackLng: "en",
+    // "overview.title.down" is one key, not a path; a ":" inside a value is text.
+    keySeparator: false,
+    nsSeparator: false,
+    interpolation: {
+      prefix: "{",
+      suffix: "}",
+      // React escapes on render; escaping here would double-encode "A & B".
+      escapeValue: false,
+    },
+    returnNull: false,
+  })
+  .then(() => undefined);
 
 /**
  * What a language calls itself — "Deutsch", not "German" — so a reader who does

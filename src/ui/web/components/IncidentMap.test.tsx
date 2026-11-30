@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/lib/i18n.ts";
 import { renderWithProviders } from "@/test/harness.tsx";
@@ -72,4 +73,20 @@ describe("IncidentMap", () => {
       await screen.findByText(i18n.t("map.footnote", { count: 1, unplaced: 12 })),
     ).toBeInTheDocument();
   });
+
+  it("says the map could not be read instead of drawing an empty one", async () => {
+    renderWithProviders(<IncidentMap providerId="github" providerName="GitHub" delay="0ms" className="" />, {
+      errors: { map: 500 },
+      preferences: { theme: "dark", uiLocale: "en", notificationLocale: "en", mapView: "map", density: "comfortable" } satisfies Preferences,
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18n.t("map.error"));
+  });
+
+  it("goes to the providers list when its marker is chosen", async () => {
+    mount("map");
+    const world = await screen.findByRole("group", { name: i18n.t("map.aria.world") });
+    await userEvent.click(within(world).getByRole("button"));
+    expect(window.location.hash).toBe("#/providers");
+  });
 });
+

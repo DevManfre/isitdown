@@ -38,3 +38,11 @@ describe("rowSpan", () => {
     expect(rowSpan([], 0, 500, 3)).toEqual({ start: 0, end: 0, before: 0, after: 0 });
   });
 });
+
+describe("rowSpan with a ragged list", () => {
+  it("treats a missing height as zero rather than looping", () => {
+    const sparse = [50, undefined, 50] as unknown as number[];
+    expect(rowSpan(sparse, 0, 500, 0)).toEqual({ start: 0, end: 3, before: 0, after: 0 });
+    expect(rowSpan(sparse, -80, 500, 0).start).toBe(2);
+  });
+});

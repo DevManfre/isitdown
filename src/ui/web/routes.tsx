@@ -2,16 +2,20 @@ import { createHashRouter, Navigate } from "react-router";
 import { ROUTE_PATHS } from "../routePaths.ts";
 import { App } from "./App.tsx";
 import { ViewError } from "./components/ViewError.tsx";
-import { Components } from "./views/Components.tsx";
-import { DeliveryLog } from "./views/DeliveryLog.tsx";
-import { History } from "./views/History.tsx";
-import { IncidentDetail } from "./views/IncidentDetail.tsx";
-import { Incidents } from "./views/Incidents.tsx";
+import { Suspense } from "react";
+import { ViewSkeleton } from "./components/ViewSkeleton.tsx";
+import {
+  Components,
+  DeliveryLog,
+  History,
+  IncidentDetail,
+  Incidents,
+  ProviderDetail,
+  Providers,
+  Settings,
+  Wallboard,
+} from "./lazyViews.ts";
 import { Overview } from "./views/Overview.tsx";
-import { ProviderDetail } from "./views/ProviderDetail.tsx";
-import { Providers } from "./views/Providers.tsx";
-import { Settings } from "./views/Settings.tsx";
-import { Wallboard } from "./views/Wallboard.tsx";
 
 export const router = createHashRouter([
   {
@@ -19,7 +23,13 @@ export const router = createHashRouter([
     // whole premise is that there is no rail and no header, and a view nested
     // under `App` renders inside both.
     path: ROUTE_PATHS.wallboard,
-    element: <Wallboard />,
+    // Roadmap 8.4: a lazy chunk with no shell around it, so it brings its own
+    // boundary; the views inside the shell share App's.
+    element: (
+      <Suspense fallback={<ViewSkeleton hero />}>
+        <Wallboard.Component />
+      </Suspense>
+    ),
     errorElement: <ViewError />,
   },
   {
@@ -47,15 +57,15 @@ export const router = createHashRouter([
         children: [
           { path: ROUTE_PATHS.overview, element: <Overview /> },
           { path: ROUTE_PATHS.overviewDashboard, element: <Overview /> },
-          { path: ROUTE_PATHS.providers, element: <Providers /> },
-          { path: ROUTE_PATHS.providerDetail, element: <ProviderDetail /> },
-          { path: ROUTE_PATHS.components, element: <Components /> },
-          { path: ROUTE_PATHS.incidents, element: <Incidents /> },
-          { path: ROUTE_PATHS.incidentDetail, element: <IncidentDetail /> },
-          { path: ROUTE_PATHS.history, element: <History /> },
-          { path: ROUTE_PATHS.deliveryLog, element: <DeliveryLog /> },
-          { path: ROUTE_PATHS.settings, element: <Settings /> },
-          { path: ROUTE_PATHS.settingsSection, element: <Settings /> },
+          { path: ROUTE_PATHS.providers, element: <Providers.Component /> },
+          { path: ROUTE_PATHS.providerDetail, element: <ProviderDetail.Component /> },
+          { path: ROUTE_PATHS.components, element: <Components.Component /> },
+          { path: ROUTE_PATHS.incidents, element: <Incidents.Component /> },
+          { path: ROUTE_PATHS.incidentDetail, element: <IncidentDetail.Component /> },
+          { path: ROUTE_PATHS.history, element: <History.Component /> },
+          { path: ROUTE_PATHS.deliveryLog, element: <DeliveryLog.Component /> },
+          { path: ROUTE_PATHS.settings, element: <Settings.Component /> },
+          { path: ROUTE_PATHS.settingsSection, element: <Settings.Component /> },
         ],
       },
     ],

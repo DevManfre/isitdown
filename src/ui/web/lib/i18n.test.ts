@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import i18n, { switchLocale } from "./i18n.ts";
+import i18n, { localeName, switchLocale } from "./i18n.ts";
 
 beforeAll(async () => {
   await i18n.init();
@@ -91,5 +91,17 @@ describe("dashboard i18n", () => {
       expect(one).toBe("1 attivo su 3");
       expect(many).toBe("2 attivi su 3");
     });
+  });
+});
+
+describe("localeName", () => {
+  it("names a language in its own words, capitalised", () => {
+    expect(localeName("it")).toBe("Italiano");
+    expect(localeName("fr")).toBe("Français");
+  });
+
+  it("falls back to the upper-cased code when the browser has no name for it", () => {
+    expect(localeName("zz-not-a-locale")).toBe("ZZ-NOT-A-LOCALE");
+    expect(localeName("xx")).toBe("XX");
   });
 });

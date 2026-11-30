@@ -408,3 +408,46 @@ describe("following an incident", () => {
     expect(screen.queryByRole("button", { name: i18n.t("incident.follow") })).toBeNull();
   });
 });
+
+describe("copying the payload", () => {
+  const copyIt = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("incident.menu.label") }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: i18n.t("action.copy-payload") }));
+  };
+
+  it("puts the whole detail on the clipboard and says so, twice in a row", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    mount();
+    await copyIt();
+    expect(await screen.findByText(i18n.t("incident.payload-copied"))).toBeInTheDocument();
+    expect(JSON.parse((writeText.mock.calls[0] as unknown as [string])[0]).incident.incidentId).toBe("i1");
+    // Copying again restarts the confirmation rather than stacking a second timer.
+    await copyIt();
+    expect(writeText).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a resolved incident and a failed follow", () => {
+  it("lists when it was resolved instead of its status", async () => {
+    mountWith({ incident: { ...detail.incident, resolvedAt: "2026-08-21T10:00:00Z", status: "resolved" } });
+    expect(await screen.findByText(i18n.t("incident.facts.resolved"))).toBeInTheDocument();
+  });
+
+  it("names the provider by its id when status does not know it", async () => {
+    mountWith({ incident: { ...detail.incident, providerId: "ghost" } });
+    expect((await screen.findAllByText(/ghost/)).length).toBeGreaterThan(0);
+  });
+
+  it("does not add a note that is only whitespace", async () => {
+    mount();
+    const box = await screen.findByPlaceholderText(i18n.t("incident.notes.placeholder"));
+    await userEvent.type(box, "   ");
+    const add = screen.getByRole("button", { name: i18n.t("incident.notes.add") });
+    const writes = () =>
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST");
+    await userEvent.click(add);
+    expect(writes()).toHaveLength(0);
+  });
+});
+

@@ -1,9 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/lib/i18n.ts";
 import { providerFixture, renderWithProviders } from "@/test/harness.tsx";
 import { WIDGETS } from "@/widgets/registry.tsx";
-import { DashboardGrid } from "./DashboardGrid.tsx";
+import { DashboardGrid, filterLabel, type GridEditing } from "./DashboardGrid.tsx";
 import type { DashboardLayout } from "../../dashboardLayout.ts";
 
 afterEach(() => {
@@ -127,5 +127,105 @@ describe("DashboardGrid", () => {
     expect(await screen.findByText(i18n.t("dashboard.widget-error", { error: "boom" }))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: i18n.t("action.retry") })).toBeInTheDocument();
     expect(await screen.findByText("GitHub")).toBeInTheDocument();
+  });
+
+  it("retries a widget that failed once the cause is gone, and names a non-Error throw", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let broken = true;
+    vi.spyOn(WIDGETS["stack-band"], "Component").mockImplementation(() => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      if (broken) throw "plain string";
+      return <p>stack recovered</p>;
+    });
+    const layout: DashboardLayout = {
+      version: 1,
+      widgets: [{ id: "stack", type: "stack-band", width: "full", props: { filter: none } }],
+    };
+    renderWithProviders(<DashboardGrid layout={layout} />, { status, history });
+    expect(await screen.findByText(i18n.t("dashboard.widget-error", { error: "plain string" }))).toBeInTheDocument();
+    broken = false;
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("action.retry") }));
+    expect(await screen.findByText("stack recovered")).toBeInTheDocument();
+  });
+
+  it("renders header and footer around the widgets and uses a caller's own ref", async () => {
+    const layout: DashboardLayout = {
+      version: 1,
+      widgets: [{ id: "fleet", type: "fleet-list", width: "full", props: { filter: none } }],
+    };
+    const ref = { current: null as HTMLDivElement | null };
+    const { container } = renderWithProviders(
+      <DashboardGrid layout={layout} header={<p>top rule</p>} footer={<p>bottom line</p>} className="extra" gridRef={ref} />,
+      { status, history },
+    );
+    await screen.findByText("GitHub");
+    expect(screen.getByText("top rule")).toBeInTheDocument();
+    expect(screen.getByText("bottom line")).toBeInTheDocument();
+    expect(ref.current).toBe(container.querySelector(".extra"));
+    expect(container.querySelector("[role=list]")).toBeNull();
+  });
+
+  describe("edit mode", () => {
+    const layout: DashboardLayout = {
+      version: 1,
+      widgets: [
+        { id: "shared", type: "shared-failure", width: "full", props: {} },
+        { id: "fleet", type: "fleet-list", width: "full", props: { filter: { groups: ["cloud"], providers: [] } } },
+      ],
+    };
+    const editing = (over: Partial<GridEditing> = {}): GridEditing => ({
+      revision: 0,
+      closing: false,
+      entering: null,
+      arrived: null,
+      label: "Dashboard widgets",
+      onDragTo: vi.fn(),
+      renderChrome: ({ widget, index, total }) => (
+        <div data-testid={`chrome-${widget.id}`}>{`${index + 1} of ${total}`}</div>
+      ),
+      ...over,
+    });
+
+    it("labels the list, adds each widget's chrome and says why an empty widget is empty", async () => {
+      const { container } = renderWithProviders(<DashboardGrid layout={layout} edit={editing()} />, { status, history });
+      expect(await screen.findByRole("list", { name: "Dashboard widgets" })).toBeInTheDocument();
+      expect(screen.getAllByRole("listitem")).toHaveLength(2);
+      expect(await screen.findByTestId("chrome-shared")).toHaveTextContent("1 of 2");
+      expect(screen.getByTestId("chrome-fleet")).toHaveTextContent("2 of 2");
+      expect(container.querySelector("[data-slot=edit-grid]")).not.toBeNull();
+      expect(container.querySelectorAll("[data-slot=edit-frame]")).toHaveLength(2);
+      expect(screen.getAllByText(i18n.t(WIDGETS["shared-failure"].idleKey)).length).toBeGreaterThan(0);
+      // Edit mode owns the filter, so the view-mode caption is not drawn.
+      expect(container.querySelector("[data-slot=widget-caption]")).toBeNull();
+    });
+
+    it("marks the widget that just arrived, and drops the frames while closing", async () => {
+      const { container } = renderWithProviders(
+        <DashboardGrid layout={layout} edit={editing({ arrived: "fleet", closing: true, entering: "fleet" })} />,
+        { status, history },
+      );
+      await screen.findByTestId("chrome-fleet");
+      const arrivals = container.querySelectorAll("[data-slot=edit-arrival]");
+      expect(arrivals).toHaveLength(1);
+      expect(arrivals[0]?.closest("[data-widget]")?.getAttribute("data-widget")).toBe("fleet-list");
+      expect(container.querySelector("[data-slot=edit-frame]")).toBeNull();
+      expect(container.querySelector("[data-closing]")).not.toBeNull();
+    });
+  });
+});
+
+describe("filterLabel", () => {
+  const t = i18n.t.bind(i18n);
+  it("names groups and providers, flags what the fleet no longer has, and says whole fleet for none", () => {
+    expect(filterLabel(none, undefined, t)).toBe(t("dashboard.filter.all"));
+    expect(filterLabel({ groups: ["cloud", "gone"], providers: ["stripe", "zzz"] }, status as never, t)).toBe(
+      ["cloud", t("dashboard.filter.removed", { name: "gone" }), "Stripe", t("dashboard.filter.removed", { name: "zzz" })].join(" · "),
+    );
+  });
+
+  it("treats a fleet that has not loaded as having nothing", () => {
+    expect(filterLabel({ groups: ["cloud"], providers: ["aws"] }, undefined, t)).toBe(
+      [t("dashboard.filter.removed", { name: "cloud" }), t("dashboard.filter.removed", { name: "aws" })].join(" · "),
+    );
   });
 });

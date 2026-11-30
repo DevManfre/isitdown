@@ -255,4 +255,25 @@ describe("GeoCard", () => {
       expect(localStorage.getItem("isitdown.widget-open.geo-map")).toBe("1");
     });
   });
+
+  it("goes to the providers list when a marker is chosen", () => {
+    preferences.mockReturnValue(prefs("map"));
+    getMap.mockReturnValue({
+      data: { points: [point(52.31, 4.76)], unlocated: [], generatedAt: null } satisfies MapResponse,
+      isError: false,
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={["/overview"]}>
+          <Routes>
+            <Route path="/providers" element={<p>the providers list</p>} />
+            <Route path="*" element={<GeoCard />} />
+          </Routes>
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    fireEvent.click(markers()[0]!);
+    expect(screen.getByText("the providers list")).toBeInTheDocument();
+  });
 });
+

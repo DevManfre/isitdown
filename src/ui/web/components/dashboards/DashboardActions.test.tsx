@@ -16,6 +16,9 @@ const full = (id: string, name: string, home = false) => ({ ...summary(id, name,
 
 let list = [summary("default", "Overview", true), summary("il-mio-stack", "Il mio stack")];
 let calls: { method: string; path: string; body: unknown }[] = [];
+/** When set, every write is refused with this message. */
+let refuse: string | null = null;
+let providers: { id: string }[] = [];
 
 /** Answers by method and path, and records every write, so a test can say what was sent. */
 function stub(): void {
@@ -26,6 +29,7 @@ function stub(): void {
       const body = init?.body === undefined ? undefined : (JSON.parse(String(init.body)) as unknown);
       if (method !== "GET") calls.push({ method, path, body });
       const answer = (status: number, payload: unknown) => ({ ok: status < 400, status, text: async () => JSON.stringify(payload) });
+      if (method !== "GET" && refuse !== null) return answer(500, { error: { message: refuse } });
       if (path === "/dashboards" && method === "GET") return answer(200, list);
       if (path === "/dashboards" && method === "POST") {
         const name = (body as { name: string }).name;
@@ -36,7 +40,7 @@ function stub(): void {
         return answer(200, { id: "il-mio-stack", name: "Il mio stack", layout: null, position: 1, home: false });
       }
       if (path.startsWith("/dashboards/")) return answer(200, full("default", "Overview", true));
-      return answer(200, { providers: [], pollIntervalMinutes: 5, lastPollAt: null, nextPollAt: null });
+      return answer(200, { providers, pollIntervalMinutes: 5, lastPollAt: null, nextPollAt: null });
     }),
   );
 }
@@ -67,6 +71,8 @@ async function ready(): Promise<void> {
 beforeEach(() => {
   list = [summary("default", "Overview", true), summary("il-mio-stack", "Il mio stack")];
   calls = [];
+  refuse = null;
+  providers = [];
   stub();
 });
 
@@ -158,5 +164,210 @@ describe("DashboardActions", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("dashboards.import.confirm") }));
     await waitFor(() => expect(calls).toEqual([{ method: "POST", path: "/dashboards/import", body: exported }]));
+  });
+});
+
+describe("DashboardActions — the other paths", () => {
+  const exported = (over: Record<string, unknown> = {}) => ({ format: "isitdown.dashboard", version: 1, name: "Imported", layout: { version: 1, widgets: [] }, ...over });
+  const pick = async (body: string, name = "x.json") => {
+    act(() => dashboardCommand({ kind: "import" }));
+    fireEvent.change(await screen.findByLabelText(t("dashboards.import.file")), { target: { files: [new File([body], name)] } });
+  };
+
+  it("creates a copy of the one it was asked from, reading its layout first", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "create", from: "il-mio-stack" }));
+    fireEvent.change(await screen.findByLabelText(t("dashboards.name")), { target: { value: "Ops" } });
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(t("dashboards.start.copy", { name: "Il mio stack" })) }));
+    fireEvent.click(screen.getByRole("button", { name: t("dashboards.create.confirm") }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/dashboards", body: { name: "Ops", layout: DEFAULT_LAYOUT } });
+  });
+
+  it("creates from the defaults, sending no layout", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "create" }));
+    fireEvent.change(await screen.findByLabelText(t("dashboards.name")), { target: { value: "Plain" } });
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(t("dashboards.start.default")) }));
+    fireEvent.click(screen.getByRole("button", { name: t("dashboards.create.confirm") }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect((calls[0]?.body as { layout?: unknown }).layout).toBeUndefined();
+  });
+
+  it("shows the server's reason in the dialog when a create is refused, and clears it on typing", async () => {
+    refuse = "too many";
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "create" }));
+    fireEvent.change(await screen.findByLabelText(t("dashboards.name")), { target: { value: "Plain" } });
+    fireEvent.click(screen.getByRole("button", { name: t("dashboards.create.confirm") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("too many");
+    fireEvent.change(screen.getByLabelText(t("dashboards.name")), { target: { value: "Plain 2" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("switches to the import dialog from the create one, and cancels out of it", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "create" }));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.action.import") }));
+    expect(await screen.findByText(t("dashboards.import.title"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t("action.cancel") }));
+    await waitFor(() => expect(screen.queryByText(t("dashboards.import.title"))).toBeNull());
+  });
+
+  it("renames, refuses a taken name, and reports the new name", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "rename", id: "il-mio-stack" }));
+    const input = await screen.findByLabelText(t("dashboards.name"));
+    expect(input).toHaveValue("Il mio stack");
+    fireEvent.change(input, { target: { value: "overview" } });
+    fireEvent.click(screen.getByRole("button", { name: t("action.save") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("dashboards.name-taken", { name: "overview" }));
+    expect(calls).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText(t("dashboards.name")), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByRole("button", { name: t("action.save") }));
+    await waitFor(() => expect(calls).toEqual([{ method: "PATCH", path: "/dashboards/il-mio-stack", body: { name: "Renamed" } }]));
+  });
+
+  it("shows why a rename or delete was refused, and keeps the dialog", async () => {
+    refuse = "locked";
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "rename", id: "il-mio-stack" }));
+    fireEvent.change(await screen.findByLabelText(t("dashboards.name")), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByRole("button", { name: t("action.save") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("locked");
+    fireEvent.click(screen.getByRole("button", { name: t("action.cancel") }));
+    await waitFor(() => expect(screen.queryByLabelText(t("dashboards.name"))).toBeNull());
+
+    act(() => dashboardCommand({ kind: "delete", id: "il-mio-stack" }));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.delete.confirm") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("locked");
+  });
+
+  it("duplicates with a free copy name and opens the copy", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "duplicate", id: "il-mio-stack" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/dashboards", body: { name: t("dashboards.copy-name", { name: "Il mio stack" }), layout: DEFAULT_LAYOUT } });
+    await waitFor(() => expect(window.location.hash).toBe("#/overview/vendor-che-pago"));
+    expect(screen.getByRole("status")).toHaveTextContent(t("dashboards.done.duplicated", { name: t("dashboards.copy-name", { name: "Il mio stack" }) }));
+  });
+
+  it("says a duplicate failed, and ignores a duplicate of something that is gone", async () => {
+    refuse = "full";
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "duplicate", id: "nope" }));
+    expect(calls).toEqual([]);
+    act(() => dashboardCommand({ kind: "duplicate", id: "il-mio-stack" }));
+    expect(await screen.findByText(t("dashboards.failed", { error: "full" }))).toBeInTheDocument();
+  });
+
+  it("makes a dashboard the home", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "home", id: "il-mio-stack" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ method: "PATCH", body: { home: true } });
+    expect(await screen.findByRole("status")).toHaveTextContent(t("dashboards.done.home", { name: "Overview" }));
+  });
+
+  it("says making a home failed", async () => {
+    refuse = "denied";
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "home", id: "il-mio-stack" }));
+    expect(await screen.findByText(t("dashboards.failed", { error: "denied" }))).toBeInTheDocument();
+  });
+
+  it("says a file that is not JSON cannot be read", async () => {
+    mount();
+    await ready();
+    await pick("{nope", "broken.json");
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("dashboards.import.unreadable", { file: "broken.json" }));
+  });
+
+  it("names the providers an import refers to that this install does not watch", async () => {
+    providers = [{ id: "github" }];
+    mount();
+    await ready();
+    await pick(
+      JSON.stringify(
+        exported({
+          layout: {
+            version: 1,
+            widgets: [
+              { id: "a", type: "fleet-list", width: "full", props: { filter: { groups: [], providers: ["github", "stripe"] } } },
+              { id: "b", type: "provider-timeline", width: "full", props: { provider: "aws" } },
+              { id: "c", type: "provider-timeline", width: "full", props: { provider: null } },
+            ],
+          },
+        }),
+      ),
+    );
+    expect(await screen.findByText(t("dashboards.import.missing", { count: 2, providers: "stripe and aws" }))).toBeInTheDocument();
+    expect(screen.queryByText(/dashboards.import.renamed/)).toBeNull();
+  });
+
+  it("imports and says what arrived", async () => {
+    mount();
+    await ready();
+    await pick(JSON.stringify(exported()));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.import.confirm") }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(await screen.findByText(t("dashboards.done.imported", { name: "Overview" }))).toBeInTheDocument();
+  });
+
+  it("shows the reason an import was refused", async () => {
+    refuse = "bad layout";
+    mount();
+    await ready();
+    await pick(JSON.stringify(exported()));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.import.confirm") }));
+    expect(await screen.findAllByRole("alert")).not.toHaveLength(0);
+    expect(screen.getByText("bad layout")).toBeInTheDocument();
+  });
+
+  it("stops taking imports at the dashboard ceiling", async () => {
+    list = Array.from({ length: 20 }, (_, i) => summary(`d${i}`, `Dash ${i}`, i === 0));
+    mount();
+    await ready();
+    await pick(JSON.stringify(exported()));
+    expect(await screen.findByText(t("dashboards.full", { max: 20 }))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("dashboards.import.confirm") })).toBeDisabled();
+  });
+
+  it("says restoring a deleted dashboard failed", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "delete", id: "il-mio-stack" }));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.delete.confirm") }));
+    const undo = await screen.findByRole("button", { name: t("dashboards.undo") });
+    refuse = "gone for good";
+    fireEvent.click(undo);
+    expect(await screen.findByText(t("dashboards.failed", { error: "gone for good" }))).toBeInTheDocument();
+  });
+
+  it("drops its notice after a few seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mount();
+      await ready();
+      act(() => dashboardCommand({ kind: "home", id: "il-mio-stack" }));
+      expect(await screen.findByText(t("dashboards.done.home", { name: "Overview" }))).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8100);
+      });
+      expect(screen.queryByText(t("dashboards.done.home", { name: "Overview" }))).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

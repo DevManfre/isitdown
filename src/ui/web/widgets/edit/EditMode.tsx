@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { motion } from "motion/react";
@@ -40,6 +40,7 @@ export default function EditMode({ editor, dashboard }: { editor: LayoutEditor; 
   useEffect(() => setOpened(true), []);
   const count = editor.draft.layout.widgets.length;
 
+  const confirmedLeave = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
@@ -203,12 +204,25 @@ export default function EditMode({ editor, dashboard }: { editor: LayoutEditor; 
       />
       <ConfirmDialog
         open={blocker.state === "blocked"}
-        onOpenChange={(open) => !open && blocker.state === "blocked" && blocker.reset()}
+        // Staying resets the blocker; leaving proceeds it. ConfirmDialog closes
+        // *before* it confirms, so the reset waits a microtask and is skipped
+        // when a confirm followed: resetting the blocker the confirm is about
+        // to proceed throws and strands the navigation.
+        onOpenChange={(open) => {
+          if (open) return;
+          queueMicrotask(() => {
+            if (!confirmedLeave.current && blocker.state === "blocked") blocker.reset();
+          });
+        }}
         title={t("dashboard.leave.title")}
         description={t("dashboard.leave.body")}
         confirmLabel={t("dashboard.leave.confirm")}
         cancelLabel={t("dashboard.leave.stay")}
-        onConfirm={() => blocker.state === "blocked" && blocker.proceed()}
+        onConfirm={() => {
+          if (blocker.state !== "blocked") return;
+          confirmedLeave.current = true;
+          blocker.proceed();
+        }}
       />
     </>
   );

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/lib/i18n.ts";
@@ -102,5 +102,31 @@ describe("Components", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     expect(screen.getByRole("status", { busy: true })).toBeInTheDocument();
     expect(screen.queryByText(i18n.t("components.none.title"))).not.toBeInTheDocument();
+  });
+
+  it("narrows by status from the pills, and ignores a status or search the address cannot carry", async () => {
+    renderWithProviders(<Components />, { status }, "/components", `/components?status=bogus&q=${"x".repeat(300)}`);
+    await screen.findByRole("table");
+    expect(names()).toHaveLength(4);
+    await userEvent.click(screen.getByRole("radio", { name: (name) => name.startsWith(i18n.t("components.filter.danger")) }));
+    expect(names()).toEqual(["Actions"]);
+    expect(window.location.hash).toContain("status=danger");
+  });
+
+  it("follows the address when it names a search the box does not hold", async () => {
+    renderWithProviders(<Components />, { status }, "/components", "/components?q=aws");
+    await screen.findByRole("table");
+    expect(screen.getByRole("searchbox")).toHaveValue("aws");
+    expect(names()).toEqual(["EC2 eu-west-1", "S3 us-east-1"]);
+  });
+
+  it("draws the first-run card, not an empty table, when nothing is configured", async () => {
+    renderWithProviders(
+      <Components />,
+      { status: { ...status, providers: [] } },
+      "/components",
+    );
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+    expect(await screen.findByText(i18n.t("providers.empty-title"))).toBeInTheDocument();
   });
 });

@@ -82,4 +82,27 @@ describe("ProviderPushCard", () => {
     await userEvent.click(screen.getByRole("button", { name: i18n.t("push.guide.toggle") }));
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
   });
+
+  it("shows an address that carries no token exactly as it is", async () => {
+    mount(config({ providers: [row({ url: "https://isitdown.example.com/push/github" })] }));
+    await screen.findByTestId("provider-push");
+    expect(screen.getByLabelText(i18n.t("push.url"))).toHaveValue("https://isitdown.example.com/push/github");
+  });
+
+  it("turns the copy button back once the confirmation has been seen", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    mount(config());
+    const button = await screen.findByRole("button", { name: i18n.t("push.copy") });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await userEvent.click(button, { advanceTimers: vi.advanceTimersByTime });
+      expect(await screen.findByRole("button", { name: i18n.t("push.copied") })).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await screen.findByRole("button", { name: i18n.t("push.copy") })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+
