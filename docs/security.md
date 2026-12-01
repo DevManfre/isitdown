@@ -36,6 +36,13 @@ local or who made it — the identity header is removed before any route sees it
 refused with `403`), a `Host` that is not `localhost`, an IP address or a name in
 `ALLOWED_HOSTS`.
 
+**The container.** The image is distroless (no shell, no package manager) and
+runs as uid 1000. The shipped Compose file starts it with a read-only root
+filesystem, `/tmp` as tmpfs, every capability dropped and `no-new-privileges`
+([Docker §4.3](docker.md#43-volumes-healthchecks-users)); the Helm chart and
+`deploy/k8s/` do the same. A code-execution bug in a dependency therefore cannot
+persist a file outside the data volume or find a shell to use.
+
 ### 11.3 What is stored where
 
 | What | Where | At rest |

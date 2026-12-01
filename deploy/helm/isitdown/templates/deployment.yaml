@@ -97,6 +97,10 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            # The root filesystem is read-only; /tmp is where a backup or a
+            # restore stages its files.
+            - name: tmp
+              mountPath: /tmp
             {{- if eq .Values.edition "light" }}
             - name: config
               mountPath: /app/config/config.yml
@@ -109,6 +113,8 @@ spec:
               readOnly: true
             {{- end }}
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:

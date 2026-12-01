@@ -37,6 +37,14 @@ veda), un `Origin` del browser che non sia quello della dashboard
 (le scritture vengono rifiutate con `403`), un `Host` che non sia `localhost`, un
 indirizzo IP o un nome in `ALLOWED_HOSTS`.
 
+**Il container.** L'immagine è distroless (niente shell, niente package manager)
+e gira come uid 1000. Il file Compose distribuito la avvia con il filesystem
+root in sola lettura, `/tmp` come tmpfs, ogni capability rimossa e
+`no-new-privileges` ([Docker §4.3](docker.it.md#43-volumi-healthcheck-utenti));
+lo stesso fanno il chart Helm e `deploy/k8s/`. Un bug di esecuzione di codice in
+una dipendenza non può quindi lasciare un file fuori dal volume dati né trovare
+una shell da usare.
+
 ### 11.3 Cosa è salvato dove
 
 | Cosa | Dove | A riposo |

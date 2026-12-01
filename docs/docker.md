@@ -4,14 +4,15 @@
 
 ### 4.1 Images and build targets
 
-One `Dockerfile`, four stages. `builder` compiles everything once; `light` and
+One `Dockerfile`, four main stages (and a few small helper stages that only prepare files). `builder` compiles everything once; `light` and
 `ui` are the two shipped runtime images; `dev` exists only for
 [live development](development.md#93-live-development) and is never built by
 `docker compose --profile ui up`.
 
 ```
 builder  node:26-alpine   npm ci (incl. devDependencies), tsc, vite build, copy non-TS assets into dist
-light    node:26-alpine   prod deps + dist/{core,adapters,notifiers,light,outpost}
+light    distroless        prod deps + dist/{core,adapters,notifiers,light,outpost} + ping
+                      nodejs26-debian13 (no shell, no npm) · runs as uid 1000
                           VOLUME /app/config /app/data · no EXPOSE · no server
 dev      FROM builder     keeps devDependencies · vite build --watch + node --watch · tagged isitdown:dev only
 ui       FROM light       + dist/ui (dashboard and locales) · EXPOSE 3000
@@ -38,6 +39,31 @@ docker build --target ui    -t isitdown:ui    .
 ```
 
 Measured: 12 of the UI image's 14 layers are byte-identical to the Light image.
+
+**Why distroless (roadmap 9.5).** The two runtime images start from
+`gcr.io/distroless/nodejs26-debian13`, pinned by digest: Node and what Node
+links against, and nothing else — no shell, no package manager, no `npm`. A
+process that is compromised finds nothing to run, and the image is smaller
+(measured on the same tree, uncompressed: Light 360 MB → 299 MB, UI 379 MB →
+308 MB). Everything that needs a shell happens in throwaway stages (`prod-deps`,
+`tools`, `claude-code`) and arrives as plain files. Three consequences:
+
+- **The healthcheck is `node`**, in exec form, as it already was: the probe
+  scripts (`dist/light/healthcheck.js`, `dist/ui/healthcheck.js`) need no
+  `curl` and no `sh`. The base's own entrypoint is cleared and `node` put on
+  `PATH`, so a `command: ["node", "dist/outpost/index.js"]` or a Kubernetes
+  probe written for the earlier image keeps working.
+- **`ping` is copied in** (iputils-ping and its three libraries), so the `icmp`
+  adapter still works. `docker exec` into the container gives you no shell; use
+  `docker run --rm -it --entrypoint sh` on a debug image if you need one
+  (`gcr.io/distroless/nodejs26-debian13:debug` has busybox).
+- **The Local CLI provider** (`WITH_CLAUDE_CODE=true`) still builds: Claude
+  Code is a native executable, installed in its own stage and copied to
+  `/opt/claude-code`, with no `npm` in the final image.
+
+The user is still uid 1000 (`USER 1000:1000`), not the base's `nonroot`
+(65532), so a data volume created by an earlier image keeps working without a
+`chown`.
 
 Tag releases per edition rather than with a bare `latest`, which would not say
 which edition it is. `.github/workflows/release.yml` pushes four tags per
@@ -86,7 +112,8 @@ background as files change rather than requiring a fresh image — see
 | Ports | none | `127.0.0.1:3000:3000` |
 | Healthcheck | age of `state.json` — every cycle rewrites it, three intervals without a write is unhealthy | `GET /ready` |
 | Start period | 40s | 60s |
-| User | `node`, unprivileged | `node`, unprivileged |
+| User | uid 1000, unprivileged | uid 1000, unprivileged |
+| Root filesystem | read-only; writable: the data volume, `/tmp` (tmpfs) | same |
 
 The `ui` service publishes `:3000` on the host's loopback only: the dashboard has no
 login unless `API_TOKEN` is set, so by default only this machine can reach it. To
@@ -109,6 +136,33 @@ file, and it is what the container asks. Both are still there, so an
 orchestrator that wants the two probes apart can have them (`livenessProbe` on
 `/health`, `readinessProbe` on `/ready`). The longer start period is the cost:
 readiness stays 503 until the history backfill and the first cycle are done.
+
+**Read-only root, no capabilities (roadmap 9.5).** The services in
+`docker-compose.yml` run with:
+
+```yaml
+read_only: true
+tmpfs:
+  - /tmp
+cap_drop:
+  - ALL
+security_opt:
+  - no-new-privileges:true
+```
+
+The app writes in exactly two places: the data volume (`/app/data`: the SQLite
+database, `secrets.env`, the state file, the log file when `LOG_FILE` points
+there) and `/tmp` (a backup or restore stages its files there, and `claude -p`
+runs there). A `LOG_FILE` or `PLUGINS_DIR` outside those needs a volume of its
+own. No capability is needed: the `icmp` probe pings over an unprivileged ICMP
+socket, which a container allows by default (`net.ipv4.ping_group_range`). If a
+host's kernel does not (a rootless runtime, a locked-down node), the probe
+reports "no ping" rather than failing silently: widen the range on that service
+with `sysctls: { net.ipv4.ping_group_range: "0 2147483647" }`, which is still
+no capability. The Helm chart sets
+`readOnlyRootFilesystem: true` with an `emptyDir` on `/tmp`; `deploy/k8s/` does
+the same. CI starts the UI image this way and waits for `healthy` (job
+`image-smoke`).
 
 Both containers stop cleanly on `SIGTERM`: the scheduler stops, the in-flight cycle
 is awaited, the store is closed, exit 0.
