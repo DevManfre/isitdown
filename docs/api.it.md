@@ -477,6 +477,12 @@ Una voce per ogni provider pubblicato:
 `statusUrl` è `null` per gli adattatori `http`, `tcp`, `dns` e `uptimekuma`, il
 cui URL base è un host tuo e non la pagina pubblica di un fornitore.
 
+Un provider può essere nascosto, mostrato con un alias o limitato al solo stato
+(`publicPage` su `PATCH /config/services/:id`, vedi
+[3.18](configuration.it.md#318-la-pagina-di-stato-pubblica)); la risposta allora
+non ha quella voce, oppure ha un id `provider-N`, un alias al posto di `name` e
+nessun incidente, manutenzione o `statusUrl`.
+
 Entrambe le risposte sono in cache per un minuto. `summary.json` invia
 `access-control-allow-origin: *`, perché una proiezione pubblicata che non
 contiene nulla di privato è esattamente ciò che si vuole poter chiamare dalla

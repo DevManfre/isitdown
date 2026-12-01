@@ -467,6 +467,12 @@ One entry per published provider:
 `statusUrl` is `null` for the `http`, `tcp`, `dns` and `uptimekuma` adapters,
 whose base URL is your own host rather than a vendor's public page.
 
+A provider can be hidden, shown under an alias, or limited to its status
+(`publicPage` on `PATCH /config/services/:id`, see
+[3.18](configuration.md#318-the-public-status-page)); the response then simply
+has no such entry, or a `provider-N` id, an alias for `name`, and no incidents,
+maintenance or `statusUrl`.
+
 Both responses are cached for a minute. `summary.json` sends
 `access-control-allow-origin: *`, because a published projection with nothing
 private in it is exactly the thing someone wants to fetch from their own page.
