@@ -146,6 +146,32 @@ jobs:
       - name: Coverage floor over both shards (Vitest)
         run: npm run coverage:web:merge
 
+  # Roadmap 9.5. The shipped image, run the way docker-compose.yml runs it:
+  # read-only root, /tmp as tmpfs, every capability dropped. It must reach
+  # healthy (readiness: a first poll cycle done) — a write outside /app/data and
+  # /tmp, or a binary the distroless base lacks, fails here, not on an operator's host.
+  image-smoke:
+    name: Image smoke test (read-only root)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the UI image
+        run: docker build --target ui -t isitdown:smoke .
+      - name: Run it with a read-only root and wait for healthy
+        run: |
+          docker volume create smoke-data
+          docker run -d --name smoke --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            -v smoke-data:/app/data -p 127.0.0.1:3000:3000 isitdown:smoke
+          for i in $(seq 1 40); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' smoke)"
+            echo "health: ${status}"
+            [ "${status}" = "healthy" ] && break
+            sleep 5
+          done
+          if [ "${status}" != "healthy" ]; then docker logs smoke; exit 1; fi
+          curl -fsS http://127.0.0.1:3000/ | grep -q 'id="root"'
+
   build:
     name: Build, bundle budget, visual regression
     runs-on: ubuntu-latest
@@ -210,7 +236,7 @@ jobs:
   # failed or cancelled dependency still reports here as a failure rather than
   # as "skipped", which a required check would let through.
   verify:
-    needs: [static, server-tests, dashboard-tests, dashboard-coverage, build]
+    needs: [static, server-tests, dashboard-tests, dashboard-coverage, build, image-smoke]
     if: always()
     runs-on: ubuntu-latest
     # Reads this run's job timings for the time budget below.
