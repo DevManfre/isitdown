@@ -1,7 +1,11 @@
 import { formatUtc, t } from "../core/i18n/index.ts";
 import { isActive } from "../core/maintenance.ts";
 import type { MaintenanceWindow, OverallStatus } from "../core/types.ts";
+import type { ServiceDefinition } from "../core/configSource.interface.ts";
+import type { PUBLIC_DETAILS } from "../core/config.schema.ts";
 import type { UiRuntimeCore } from "./runtime.ts";
+
+type PublicDetail = (typeof PUBLIC_DETAILS)[number];
 
 /**
  * The public read-only status page — roadmap 5.1.
@@ -117,6 +121,22 @@ const STATUS_KEY: Record<OverallStatus, string> = {
 };
 
 /**
+ * What one provider's public-page setting means (roadmap 9.12), resolved to the
+ * two things the projection needs.
+ *
+ * An alias exists to keep the real name off the page. The provider's own
+ * incident titles, maintenance titles and status-page link all routinely
+ * contain that name ("Stripe API errors"), so an aliased provider is held to
+ * the `status` level whatever `detail` says: honouring both would publish
+ * exactly what the alias was set to hide.
+ */
+function privacyOf(service: ServiceDefinition): { alias: string | undefined; detail: PublicDetail } {
+  const setting = service.publicPage;
+  const alias = setting?.alias;
+  return { alias, detail: alias === undefined ? (setting?.detail ?? "full") : "status" };
+}
+
+/**
  * The published projection.
  *
  * Every field is written out by hand — see rule 2 above. Adding a field to the
@@ -133,10 +153,18 @@ export async function publicSummary(
   const services = runtime
     .listAllServices()
     .filter((service) => service.enabled)
-    .filter((service) => wanted.size === 0 || wanted.has(service.id));
+    .filter((service) => wanted.size === 0 || wanted.has(service.id))
+    // Roadmap 9.12: the operator's own per-provider choice, on top of the env
+    // list. Applied here, before anything is read about the provider, so a
+    // hidden one never reaches a field, a count or the banner.
+    .filter((service) => service.publicPage?.visible !== false);
 
+  const aliased = new Set(
+    services.filter((service) => privacyOf(service).alias !== undefined).map((service) => service.id),
+  );
   const providers = await Promise.all(
     services.map(async (service): Promise<PublicProvider> => {
+      const privacy = privacyOf(service);
       const state = await runtime.store.getState(service.id);
       const last = state.last;
       const history = await runtime.history
@@ -148,9 +176,12 @@ export async function publicSummary(
 
       return {
         id: service.id,
-        name: service.name,
+        name: privacy.alias ?? service.name,
         status: last?.overallStatus ?? "unknown",
-        statusUrl: PRIVATE_BASE_URL_ADAPTERS.has(service.adapter) ? null : service.baseUrl,
+        statusUrl:
+          privacy.detail !== "full" || PRIVATE_BASE_URL_ADAPTERS.has(service.adapter)
+            ? null
+            : service.baseUrl,
         uptime90: history === null || history.sampleCount === 0 ? null : history.uptime90,
         days:
           history === null
@@ -163,17 +194,28 @@ export async function publicSummary(
         // The provider's own published incident titles. Already public on the
         // vendor's status page, which is where they were read from — nothing
         // here is IsItDown's own observation about them.
-        openIncidents: (last?.activeIncidents ?? []).map((incident) => ({
-          title: incident.name,
-          status: incident.status,
-          updatedAt: incident.updatedAt,
-        })),
-        maintenance: running === undefined ? null : { title: running.name, endsAt: running.endsAt },
+        openIncidents:
+          privacy.detail === "status"
+            ? []
+            : (last?.activeIncidents ?? []).map((incident) => ({
+                title: incident.name,
+                status: incident.status,
+                updatedAt: incident.updatedAt,
+              })),
+        maintenance:
+          running === undefined || privacy.detail === "status"
+            ? null
+            : { title: running.name, endsAt: running.endsAt },
       };
     }),
   );
 
   providers.sort((left, right) => left.name.localeCompare(right.name));
+  // An aliased provider's id is the one place its real name would still travel
+  // (it is the slug, and the page's anchor): replaced by its position.
+  providers.forEach((provider, index) => {
+    if (aliased.has(provider.id)) provider.id = `provider-${index + 1}`;
+  });
   const overall = providers.reduce<OverallStatus>(
     (worst, provider) =>
       SEVERITY.indexOf(provider.status) > SEVERITY.indexOf(worst) ? provider.status : worst,
