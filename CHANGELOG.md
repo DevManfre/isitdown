@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.55.0 — 2026-12-01
+
+### UI
+
+- 🔒️ send a strict Content-Security-Policy and security headers
+
+### API
+
+- 🔒️ rate limit writes, push and heartbeat per client
+
+### COMPLEXITY
+
+- 🔧 raise the environment variable ceiling to 56 for RATE_LIMITS
+
 ## v2.54.0 — 2026-11-30
+
+### RELEASE
+
+- 🔖 bump the version to 2.54.0
 
 ### COVERAGE
 

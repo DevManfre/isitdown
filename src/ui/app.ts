@@ -1,6 +1,8 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { apiToken } from "./apiToken.ts";
 import { originGuard } from "./originGuard.ts";
+import { createRateLimiter, rateLimit, readRateLimits } from "./rateLimit.ts";
+import { dashboardPage, securityHeaders } from "./securityHeaders.ts";
 import { proxyIdentity, readProxyTrust } from "./trustedProxy.ts";
 import { badgeRoutes } from "./routes/badge.routes.ts";
 import { configRoutes } from "./routes/config.routes.ts";
@@ -43,6 +45,10 @@ const PUBLIC_DIR = process.env["WEB_DIR"] ?? new URL("./public/", import.meta.ur
 export function createApp(runtime: UiRuntimeCore): Express {
   const app = express();
   app.disable("x-powered-by");
+  // Roadmap 9.10: nosniff, no referrer, no powerful features, and a
+  // Content-Security-Policy that lets a non-page response load nothing. The
+  // three HTML pages set their own policy over it.
+  app.use(securityHeaders());
   // Roadmap 9.3: who the trusted proxy says the user is — and, from anywhere
   // else, the identity header removed before any route can read it.
   const proxy = readProxyTrust(runtime.env);
@@ -53,6 +59,15 @@ export function createApp(runtime: UiRuntimeCore): Express {
     runtime.logger.warn("AUDIT_ACTOR_HEADER is deprecated: use IDENTITY_HEADER, read only from TRUSTED_PROXY");
   }
   app.use(proxyIdentity(proxy.trust));
+  // Roadmap 9.9: before the token check, so guessing a token costs a write.
+  const rateLimits = readRateLimits(runtime.env);
+  for (const entry of rateLimits.unusable) {
+    runtime.logger.warn(`RATE_LIMITS entry "${entry}" is not kind=perMinute with kind push, outbound or write; it is ignored`);
+  }
+  if (rateLimits.limits !== null) {
+    const limiter = createRateLimiter(rateLimits.limits);
+    app.use(rateLimit(limiter, proxy.trust, (kind) => runtime.metrics.recordRateLimited(kind)));
+  }
   // Then, before the body parsers: a request this instance will not answer
   // should be refused before 512 MB of it has been read (roadmap 4.15). Does
   // nothing at all unless `API_TOKEN` is set.
@@ -101,6 +116,9 @@ export function createApp(runtime: UiRuntimeCore): Express {
   // Roadmap 5.1. Registers nothing at all unless `PUBLIC_PAGE=true`.
   app.use(publicRoutes(runtime));
 
+  // The dashboard's page itself, with a fresh CSP nonce (roadmap 9.10); its
+  // assets below, as files.
+  app.use(dashboardPage(PUBLIC_DIR));
   app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
 
   app.use((_req: Request, res: Response) => {

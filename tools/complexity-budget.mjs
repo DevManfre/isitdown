@@ -41,7 +41,10 @@ export const BUDGET = {
   // at rest, ALE-98 (roadmap 9.8). The key cannot live in the volume it protects,
   // so the environment is the only place for it; the previous key makes rotation
   // a restart rather than a re-entry of every credential.
-  envVars: 55,
+  // 55 -> 56 (+1: RATE_LIMITS): rate limiting of writes and of /push, ALE-97
+  // (roadmap 9.9). One variable for three buckets, with defaults that need no
+  // setting; `off` is there for a test rig or a proxy that limits already.
+  envVars: 56,
   subsystems: 9,
   targets: 13,
   adapters: 30,

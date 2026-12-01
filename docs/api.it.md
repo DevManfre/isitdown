@@ -279,6 +279,7 @@ database ma nessun ciclo le aggiornerà più, e un alert su una gauge congelata
 | `isitdown_poll_duration_seconds` | gauge | `provider` | Quanto è durato il suo ultimo poll, retry inclusi. |
 | `isitdown_polls_total` | counter | `provider`, `outcome` | Poll tentati dall'avvio, con `outcome` `success` o `failure`. |
 | `isitdown_notifications_total` | counter | `channel`, `outcome` | Tentativi di invio dall'avvio, con `outcome` `sent` o `failed`. |
+| `isitdown_rate_limited_total` | counter | `kind` | Richieste rifiutate con `429` dall'avvio, per bucket: `push`, `outbound` o `write` (roadmap 9.9, `RATE_LIMITS`). Ogni bucket è esportato da zero. |
 | `isitdown_last_cycle_timestamp_seconds` | gauge | — | Quando è finito l'ultimo ciclo. Assente finché questo processo non ne ha eseguito uno. |
 
 I counter sono per processo, non per database: ripartono da zero al riavvio —
