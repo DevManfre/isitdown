@@ -196,3 +196,16 @@ test("a setting that says nothing is stored as nothing", async () => {
     await app.close();
   }
 });
+
+test("GET /config says whether the public page is on, so the dialog can say where a setting applies", async () => {
+  for (const [env, enabled] of [[{ PUBLIC_PAGE: "true" }, true], [{}, false]] as const) {
+    const app = await api({ ...env });
+    try {
+      const config = await app.get("/config");
+      assert.equal(config.status, 200);
+      assert.deepEqual((JSON.parse(config.text) as { publicPage: unknown }).publicPage, { enabled });
+    } finally {
+      await app.close();
+    }
+  }
+});

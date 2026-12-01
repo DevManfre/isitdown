@@ -5,6 +5,7 @@ import { IncidentBand } from "@/components/IncidentBand.tsx";
 import { IncidentTimelineCard } from "@/components/IncidentTimelineCard.tsx";
 import { EngineSection } from "@/components/settings/EngineSection.tsx";
 import { TokensSection } from "@/components/settings/TokensSection.tsx";
+import { draftOf, PublicPageFields } from "@/components/service-dialog/PublicPageFields.tsx";
 import type { HistoryBucket, OverallStatus, ProviderStatus, RuntimeConfigResponse } from "@/lib/types.ts";
 import type { Fixtures } from "@/test/fakeApi.ts";
 import { ProviderTile } from "@/widgets/catalog/ProviderTile.tsx";
@@ -330,5 +331,21 @@ export function stories(): Story[] {
     story({ id: "settings-tokens--empty", component: TokensSection, props: {}, state: "empty", width: 880, fixtures: { apiTokens: { tokens: [], envToken: false } } }),
     story({ id: "settings-tokens--loading", component: TokensSection, props: {}, state: "loading", width: 880, fixtures: { apiTokens: pending } }),
     story({ id: "settings-tokens--error", component: TokensSection, props: {}, state: "error", width: 880, fixtures: { errors: { apiTokens: 503 } } }),
+
+    // Service dialog → Public page (roadmap 9.12): the four states of its prototype.
+    ...([
+      ["full", draftOf(undefined), true],
+      ["alias", draftOf({ alias: "AI assistant", detail: "status" }), true],
+      ["hidden", draftOf({ visible: false }), true],
+      ["page-off", draftOf(undefined), false],
+    ] as const).map(([variant, draft, enabled]) =>
+      story({
+        id: `public-page-fields--${variant}`,
+        component: PublicPageFields,
+        props: { draft, onChange: () => {}, enabled, realName: "Anthropic", fieldProps: { onFocus: () => {}, onBlur: () => {} } },
+        state: "populated",
+        width: 504,
+      }),
+    ),
   ];
 }

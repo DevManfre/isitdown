@@ -2731,6 +2731,11 @@ client-side filter. `null` on the patch removes the setting. The dashboard's own
 routes, the badge, `/widget` and the incident feeds are operator surfaces and do
 not read it.
 
+In the dashboard it is the **Public page** section of a provider's edit dialog:
+a switch, a public name and the three detail levels, with a line saying in words
+what a visitor will see. While `PUBLIC_PAGE` is off the section says so instead,
+since a setting there would apply nowhere.
+
 It is not authentication: anyone who can reach the port can read the page, which
 is the point of it. Set `API_TOKEN` and the page stays open while the dashboard
 does not — its readers are exactly the people who hold no token.

@@ -2839,6 +2839,12 @@ letto per loro, e niente di tutto questo è un filtro lato client. `null` nella
 patch toglie l'impostazione. Le rotte della dashboard, il badge, `/widget` e i
 feed degli incidenti sono superfici dell'operatore e non la leggono.
 
+Nella dashboard è la sezione **Pagina pubblica** del dialog di modifica di un
+provider: un interruttore, un nome pubblico e i tre livelli di dettaglio, con una
+riga che dice a parole cosa vedrà un visitatore. Finché `PUBLIC_PAGE` è spenta la
+sezione lo dice al posto dei controlli, perché un'impostazione lì non si
+applicherebbe a niente.
+
 Non è autenticazione: chiunque raggiunga la porta può leggere la pagina, ed è
 proprio il punto. Imposta `API_TOKEN` e la pagina resta aperta mentre la
 dashboard no — chi la legge è esattamente chi non ha nessun token.
