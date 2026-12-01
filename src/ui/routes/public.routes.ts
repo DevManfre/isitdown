@@ -5,6 +5,7 @@ import {
   renderPublicPage,
 } from "../publicPage.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
+import { pageCsp } from "../securityHeaders.ts";
 
 /**
  * The public status page's two routes — roadmap 5.1.
@@ -41,13 +42,17 @@ export function publicRoutes(runtime: UiRuntimeCore): Router {
   router.get("/public", async (_req, res) => {
     if (off(res)) return;
     const summary = await publicSummary(runtime, settings);
+    const html = renderPublicPage(summary, await locale());
     res
       .type("html")
+      // Roadmap 9.10: the page's own styles and nothing else; framable, since
+      // it is public and read-only.
+      .set("content-security-policy", pageCsp(html, true))
       // Half the poll interval would be ideal and is not knowable per request;
       // a minute is short enough that an outage shows up promptly and long
       // enough that a link doing the rounds does not become a load test.
       .set("cache-control", "public, max-age=60")
-      .send(renderPublicPage(summary, await locale()));
+      .send(html);
   });
 
   /**

@@ -6,6 +6,9 @@ import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+/** Must match CSP_NONCE_PLACEHOLDER in src/ui/securityHeaders.ts. */
+const CSP_NONCE_PLACEHOLDER = "__ISITDOWN_CSP_NONCE__";
+
 const API_PATHS = ["/status", "/config", "/history", "/incidents", "/notifications", "/poll", "/api", "/health", "/ready", "/map", "/events"];
 
 /**
@@ -33,6 +36,13 @@ export default defineConfig(({ mode }) => ({
   // staged at /next/ during the port and now that it is served from /.
   base: "./",
   plugins: [react(), tailwindcss(), catalogRoute],
+  // Roadmap 9.10. Vite stamps this placeholder as the `nonce` of every script
+  // and style tag it writes into index.html (the pre-paint theme script among
+  // them) and adds a `<meta property="csp-nonce">` carrying it. The server
+  // swaps in a fresh value per response, matching its Content-Security-Policy
+  // header (src/ui/securityHeaders.ts); lib/cspNonce.ts hands it to the few
+  // libraries that write a <style> at runtime.
+  html: { cspNonce: CSP_NONCE_PLACEHOLDER },
   resolve: {
     alias: { "@": new URL("./src/ui/web/", import.meta.url).pathname },
   },

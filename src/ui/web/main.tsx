@@ -8,9 +8,14 @@ import { createQueryClient } from "@/lib/queryClient.ts";
 import { BusyProvider } from "@/hooks/useBusy.tsx";
 import { LiveProvider } from "@/hooks/useLive.tsx";
 import { ThemeProvider } from "@/hooks/useTheme.tsx";
+import { stampStyleNonces } from "@/lib/cspNonce.ts";
 import { registerServiceWorker } from "@/lib/pwa.ts";
 import { router } from "@/routes.tsx";
 import "./css/base.css";
+
+// Roadmap 9.10: before anything renders, so the first <style> a library writes
+// already carries the nonce the page's Content-Security-Policy asks for.
+stampStyleNonces();
 
 const client = createQueryClient();
 

@@ -72,6 +72,35 @@ A token in a URL (`/push`, `/heartbeat`) ends up in the provider's settings and
 in any proxy's access log: treat it as a credential and rotate it by changing the
 variable.
 
+**Rate limits** (roadmap 9.9). A leaked push URL, or anything else that can
+reach the dashboard, cannot hammer it: every request but a read draws from a
+per-client token bucket, and over the limit the answer is `429` with
+`Retry-After`, counted in `isitdown_rate_limited_total`. Three buckets, per
+minute by default — `push` 120 (`/push/:id`, `/heartbeat/:id`, any method),
+`outbound` 10 (the writes that make IsItDown read someone else's server: manual
+poll, channel test, adapter probe, detection and previews, incident summary),
+`write` 120 (everything else). `RATE_LIMITS` changes them
+([configuration §3.3](configuration.md#33-environment-variables)). The client is
+the socket's address; `X-Forwarded-For` counts only from a `TRUSTED_PROXY`, so a
+client cannot buy a fresh bucket by writing the header. The limiter runs before
+the API token check, so guessing a token spends the same bucket. It is in
+memory: a restart refills every bucket.
+
+**Browser headers** (roadmap 9.10). Every response carries
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a
+`Permissions-Policy` that turns off camera, microphone, geolocation and the
+other powerful features. Its Content-Security-Policy depends on what it is:
+
+| Response | Policy |
+|---|---|
+| The dashboard (`/`) | Scripts and styles from the instance itself, plus a nonce fresh on every response for the pre-paint theme script and the `<style>` tags libraries write at runtime; Google Fonts; images from any `https:` origin (provider favicons); connections to the instance only. Never framed: `frame-ancestors 'none'`. |
+| `/public` | Its own `<style>`, allowed by hash, and nothing else. Framable anywhere: it is public and read-only. |
+| The monthly report | Its own `<style>` by hash, nothing else, never framed. |
+| Everything else (JSON, SVG, CSV, files) | `default-src 'none'`: loads nothing, runs nothing, never framed. |
+
+None of them allows `unsafe-inline` or `unsafe-eval`. A `<style>` or `<script>`
+smuggled into the page as markup has no nonce, so the browser refuses it.
+
 ### 11.5 What each attacker can do
 
 **On the LAN, with the dashboard published beyond the loopback and no token.**

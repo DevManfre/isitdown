@@ -10,6 +10,7 @@ import type { UiRuntimeCore } from "../runtime.ts";
 import { ALLOWED_DAYS, parseDays } from "./historyWindow.ts";
 import { readIncidentQuery } from "./incidentQuery.ts";
 import { DEPRECATED_EXPORTS } from "../deprecations.ts";
+import { pageCsp } from "../securityHeaders.ts";
 
 /**
  * CSV and JSON exports of what the dashboard already shows (roadmap 4.6).
@@ -183,8 +184,11 @@ export function exportRoutes(runtime: UiRuntimeCore): Router {
     // Roadmap 6.6: the same month as a page that prints to PDF. Served inline
     // rather than as an attachment — the point is to open it and print it, and
     // a browser saving it to disk first is one step in the way.
+    const html = renderMonthlyReportHtml(report, names, new Date().toISOString());
     res.setHeader("content-type", "text/html; charset=utf-8");
-    res.send(renderMonthlyReportHtml(report, names, new Date().toISOString()));
+    // Roadmap 9.10: its own styles by hash, nothing else, never framed.
+    res.setHeader("content-security-policy", pageCsp(html, false));
+    res.send(html);
   };
 
   /**

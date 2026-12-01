@@ -288,7 +288,7 @@ describe("service worker (sw.js)", () => {
 function fakeCaches(): { cache: FakeCache; deleted: string[]; names: string[]; api: unknown } {
   const entries = new Map<string, unknown>();
   const deleted: string[] = [];
-  const names = ["isitdown-shell-v1", "isitdown-shell-v0"];
+  const names = ["isitdown-shell-v2", "isitdown-shell-v1"];
   const cache: FakeCache = {
     entries,
     addAll: vi.fn(async (requests: { url?: string }[]) => {
@@ -359,7 +359,7 @@ describe("service worker caching (roadmap 5.21)", () => {
     dispatch("activate", { waitUntil });
     await settle();
 
-    expect(deleted).toEqual(["isitdown-shell-v0"]);
+    expect(deleted).toEqual(["isitdown-shell-v1"]);
   });
 
   it("never touches an API response — a cached status reading is the failure this avoids", async () => {

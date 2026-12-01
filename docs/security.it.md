@@ -74,6 +74,36 @@ Un token in un URL (`/push`, `/heartbeat`) finisce nelle impostazioni del provid
 e nel log d'accesso di qualunque proxy: trattalo come una credenziale e ruotalo
 cambiando la variabile.
 
+**Limiti di frequenza** (roadmap 9.9). Un URL di push trapelato, o qualunque
+altra cosa raggiunga la dashboard, non può martellarla: ogni richiesta che non è
+una lettura pesca da un token bucket per client, e oltre il limite la risposta è
+`429` con `Retry-After`, contata in `isitdown_rate_limited_total`. Tre bucket,
+al minuto per default — `push` 120 (`/push/:id`, `/heartbeat/:id`, qualunque
+metodo), `outbound` 10 (le scritture che fanno leggere a IsItDown il server di
+qualcun altro: poll manuale, test di un canale, sonda di un adapter, rilevamento
+e anteprime, riassunto di un incidente), `write` 120 (tutto il resto).
+`RATE_LIMITS` li cambia
+([configurazione §3.3](configuration.it.md#33-variabili-dambiente)). Il client è
+l'indirizzo del socket; `X-Forwarded-For` conta solo da un `TRUSTED_PROXY`,
+quindi un client non si compra un bucket nuovo scrivendo l'header. Il limitatore
+gira prima del controllo del token API, quindi indovinare un token consuma lo
+stesso bucket. Sta in memoria: un riavvio riempie di nuovo ogni bucket.
+
+**Header per il browser** (roadmap 9.10). Ogni risposta porta
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e una
+`Permissions-Policy` che spegne fotocamera, microfono, geolocalizzazione e le
+altre funzioni potenti. La sua Content-Security-Policy dipende da cos'è:
+
+| Risposta | Policy |
+|---|---|
+| La dashboard (`/`) | Script e stili dall'istanza stessa, più un nonce nuovo a ogni risposta per lo script del tema prima del paint e per i tag `<style>` che le librerie scrivono a runtime; Google Fonts; immagini da qualunque origine `https:` (le favicon dei provider); connessioni solo verso l'istanza. Mai in un frame: `frame-ancestors 'none'`. |
+| `/public` | Il suo `<style>`, ammesso per hash, e nient'altro. Incorporabile ovunque: è pubblica e in sola lettura. |
+| Il report mensile | Il suo `<style>` per hash, nient'altro, mai in un frame. |
+| Tutto il resto (JSON, SVG, CSV, file) | `default-src 'none'`: non carica niente, non esegue niente, mai in un frame. |
+
+Nessuna ammette `unsafe-inline` o `unsafe-eval`. Un `<style>` o uno `<script>`
+infilato nella pagina come markup non ha il nonce, quindi il browser lo rifiuta.
+
 ### 11.5 Cosa può fare ciascun attaccante
 
 **Sulla LAN, con la dashboard pubblicata oltre il loopback e senza token.**
