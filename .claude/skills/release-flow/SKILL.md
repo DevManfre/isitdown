@@ -5,7 +5,9 @@ description: Ship IsItDown from dev to a published release — push dev, wait fo
 
 # Release Flow
 
-One release = two CI waits, not four. CI runs once on `dev` *with the version already bumped*; `main` then receives the same tree, so its own CI run is a formality the Release workflow waits on by itself (its first step blocks until CI's `verify` check on the tagged commit is green and stops the release otherwise). The one extra wait is the pull request's own `verify` check in step 2, which the `main protection` ruleset requires before the PR can merge. Images and the GitHub release are public and effectively irreversible, so that gate is never skipped — it just isn't babysat by hand twice.
+One release = two CI waits, not four, and both are short. CI runs once on `dev` *with the version already bumped*; `main` then receives the same tree, so its own CI run is a formality the Release workflow waits on by itself (it publishes only once CI's `verify` check on the tagged commit is green, and stops the release otherwise). The one extra wait is the pull request's own `verify` check in step 2, which the `main protection` ruleset requires before the PR can merge. Images and the GitHub release are public and effectively irreversible, so that gate is never skipped — it just isn't babysat by hand twice.
+
+**Primary path: `scripts/release.sh X.Y.Z`.** It runs every step below in order, polls at 10 s, stops on the first failure with the phase named, and prints elapsed time per phase. Run it in the background and read its result — one agent turn instead of one per gate. The sections after "The script" are what each gate means and the manual fallback.
 
 Don't re-run locally what CI is about to run: no `npm run preversion`, no `npm ci && npm test` after the merge. Every check below that replaces a test run proves the code is *identical* to code CI already passed.
 
@@ -17,7 +19,36 @@ Branch model: `main` carries only the product, `dev` carries the product *plus* 
 - Never rewrite history that is already pushed (no amend, rebase or force-push of a pushed commit — the `main protection` ruleset blocks non-fast-forward on `main` anyway), and never change the author email in the middle of the work: a commit counts only under an email verified on the account.
 - Don't bypass the ruleset with `gh pr merge --admin`: the PR merge waits for its own `verify` check.
 
-## Preconditions
+## The script
+
+```bash
+scripts/release.sh --dry-run X.Y.Z    # prints the mutating commands, changes nothing
+scripts/release.sh X.Y.Z              # the release; run it with run_in_background
+```
+
+Decide the version first (commits since the last tag: new feature → minor, fixes only → patch). The script is dev-only (`scripts/` is in `.mergeexclude`) and does exactly the manual fallback's steps below, in this order:
+
+preconditions (on `dev`, clean tracked tree, `mergeclean` alias, `gh auth`, `X.Y.Z` greater than the current version, tag and `release/vX.Y.Z` absent) → nvm Node 26 on `PATH` → hand bump of `package.json` + `package-lock.json` → `npm run changelog -- --release X.Y.Z` → bump commit → push `dev` → CI run **for that exact SHA** (`gh run list --commit`, never "latest") watched with `--exit-status --interval 10` → `release/vX.Y.Z` from `main`, `git mergeclean dev`, message amend → the two tree checks → push the branch → PR → `gh pr merge --auto --merge --delete-branch` → wait for `MERGED` → `tag-release.yml` run for the merge commit watched to the end → verification of release, four image tags, binary and `.sha256` → back to `dev`.
+
+Read its output, not its exit code alone: the last lines are the per-phase timings and `vX.Y.Z is published`. On failure it names the phase, leaves the repository exactly where it stopped (it never rolls back, never resolves a conflict, never uses `--admin`) and exits non-zero. Then handle it per "When a gate fails" and the step it names; once fixed, either finish with the manual steps from that point or re-run the script if nothing was pushed yet.
+
+Expected timing: the CI run on `dev` is the long one. The release PR's `verify` and `main`'s CI are expected to finish in **under a minute** each, because a gate job in `ci.yml` recognises a tree that was already verified (another change adds it; this skill does not depend on how it decides) and `release.yml` now builds the images *while* waiting for CI on the tagged commit instead of after. If either takes many minutes, something is off — read the run rather than waiting.
+
+## When a gate fails
+
+- **CI on `dev` red**: fix on `dev`, push, then continue from step 1's wait with a new bump commit only if the version must change; the tag does not exist yet, nothing public happened.
+- **`git mergeclean` conflict**: stop. Report the paths and `git diff` of each; leave the merge in progress (`git merge --abort` only if the user says so).
+- **Tree check prints a path**: bad merge, never push the branch.
+- **PR check red / PR not merging**: read the failing check; never `--admin`, never switch to `--squash`/`--rebase`. If merge commits stop being allowed, stop and tell the user.
+- **Release workflow stops at "Wait for CI on the tagged commit"**: `main`'s CI failed, nothing was published but the tag is public. Fix on `dev`, then `git push --delete origin vX.Y.Z && git tag -d vX.Y.Z` before re-releasing.
+- **`tag-release` ended without a tag**: tag by hand (step 3).
+- **Binary asset missing**: read the `build:sea` step's log; don't re-tag.
+
+## Manual fallback
+
+The same steps by hand, for when the script cannot be used or stopped midway. Each gate's explanation applies to the script as well.
+
+### Preconditions
 
 ```bash
 git status -sb                          # clean tree, on dev
@@ -27,7 +58,7 @@ gh auth status                          # gh must be logged in for the run gates
 
 Decide the version from the commits since the last tag: new feature → minor, fixes only → patch.
 
-## 1. Bump the version by hand, then push dev once
+### 1. Bump the version by hand, then push dev once
 
 Bump *before* pushing, so the one CI run on `dev` covers the commit that ships. `npm version` is broken in this repo: it fails after already writing the bumped version, so a retry double-bumps. Never run it. Patch both files:
 
@@ -37,13 +68,14 @@ node -e 'const fs=require("fs"),p="package-lock.json",j=JSON.parse(fs.readFileSy
 npm run changelog -- --release X.Y.Z    # CHANGELOG.md gains the vX.Y.Z section, dated today
 git commit -am "🔖 RELEASE - bump the version to X.Y.Z"
 git push origin dev:dev
-RUN=$(gh run list --branch dev --limit 1 --json databaseId -q '.[0].databaseId')
-gh run watch "$RUN" --exit-status --interval 30
+SHA=$(git rev-parse HEAD)
+RUN=$(gh run list --commit "$SHA" --workflow ci.yml --event push --json databaseId -q '.[0].databaseId')   # may need a few seconds to appear
+gh run watch "$RUN" --exit-status --interval 10
 ```
 
-`--exit-status` is the gate — a non-zero exit means stop and fix, never continue. Run the watch in the background (`run_in_background`) and prepare step 2's commands meanwhile; nothing on `main` is pushed until it is green. If a botched attempt left a wrong version: `git checkout -- package.json package-lock.json`.
+`--exit-status` is the gate — a non-zero exit means stop and fix, never continue. Look the run up by commit SHA, not "latest". Run the watch in the background (`run_in_background`) and prepare step 2's commands meanwhile; nothing on `main` is pushed until it is green. If a botched attempt left a wrong version: `git checkout -- package.json package-lock.json`.
 
-## 2. Merge into main through a pull request
+### 2. Merge into main through a pull request
 
 Make the mergeclean merge on a release branch cut from `main`:
 
@@ -70,7 +102,7 @@ ls -a | grep -E '^\.claude|^CLAUDE.md|^\.githooks|^scripts|^\.mergeexclude'  # m
 
 Any path the first `grep` prints is a bad merge — stop and report it, never push it.
 
-Push the branch under an explicit name, open the PR, wait for its `verify` check (the `main protection` ruleset requires it), then merge it with a merge commit:
+Push the branch under an explicit name, open the PR, enable auto-merge (the repo allows it), and GitHub merges with a merge commit as soon as the `verify` check the `main protection` ruleset requires is green:
 
 ```bash
 SKIP_VISUAL=1 git push origin release/vX.Y.Z:release/vX.Y.Z
@@ -78,20 +110,21 @@ gh pr create --base main --head release/vX.Y.Z \
   --title "🔀 MAIN - release vX.Y.Z" \
   --body "Merge dev into main for vX.Y.Z, without the excluded local paths."
 PR=$(gh pr view release/vX.Y.Z --json number -q .number)
-gh pr checks "$PR" --watch --fail-fast --interval 30
-gh pr merge "$PR" --merge --delete-branch \
+gh pr merge "$PR" --auto --merge --delete-branch \
   --subject "🔀 MAIN - merge release vX.Y.Z (#$PR)" --body ""
+until [ "$(gh pr view "$PR" --json state -q .state)" = MERGED ]; do sleep 10; done   # abort if CLOSED
 git switch main && git pull --ff-only origin main
 ```
 
-`SKIP_VISUAL=1` because the pre-push hook would rebuild and screenshot a tree whose baselines CI has just checked on `dev`. Run the `gh pr checks` watch in the background like the others; a failing check means stop, not `--admin`. The PR title and the merge subject follow `git-commit-style`; the body carries no Claude attribution. The merge itself pushes `main`, so there is no separate `git push origin main`; `--delete-branch` removes the release branch on both sides, and the `pull` brings the merge commit down for the tag. Don't wait for `main`'s CI here: step 3's workflow waits for it.
+`SKIP_VISUAL=1` because the pre-push hook would rebuild and screenshot a tree whose baselines CI has just checked on `dev`. Auto-merge replaces the old `gh pr checks --watch` followed by a manual merge: one command, and the wait is the poll. A failing check means stop, not `--admin`. The PR title and the merge subject follow `git-commit-style`; the body carries no Claude attribution. The merge itself pushes `main`, so there is no separate `git push origin main`; `--delete-branch` removes the release branch on both sides, and the `pull` brings the merge commit down for the tag. Don't wait for `main`'s CI here: step 3's workflow waits for it.
 
-## 3. Gate on the Release workflow
+### 3. Gate on the Release workflow
 
 The merge tags the release: `tag-release.yml` runs on the `main` push, sees the new `package.json` version, creates `vX.Y.Z` on the merge commit and calls `release.yml` with it. Don't push the tag yourself — watch that run:
 
 ```bash
-gh run watch "$(gh run list --workflow tag-release.yml --branch main --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status --interval 30
+MAIN_SHA=$(git rev-parse HEAD)
+gh run watch "$(gh run list --commit "$MAIN_SHA" --workflow tag-release.yml --json databaseId -q '.[0].databaseId')" --exit-status --interval 10
 ```
 
 If its `tag` job ended without creating the tag (the log says why: tag already there, version unchanged), tag by hand and watch the Release workflow instead:
@@ -99,14 +132,14 @@ If its `tag` job ended without creating the tag (the log says why: tag already t
 ```bash
 git tag -a vX.Y.Z origin/main -m "🔖 RELEASE - vX.Y.Z"
 git push origin vX.Y.Z
-gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status --interval 30
+gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status --interval 10
 ```
 
-The workflow first waits for CI's `verify` check on the tagged commit (that is the `push` run on `main` that the PR merge triggered, usually still going), then checks the tag against `package.json`, builds both editions multi-arch, signs them with cosign, and creates the GitHub release. Run the watch in the background too.
+The workflow runs three jobs in parallel: `wait-ci` waits for CI's `verify` check on the tagged commit (that is the `push` run on `main` that the PR merge triggered, usually still going), `build` checks the tag against `package.json` and pushes both editions multi-arch by digest with no tag, and `assets` builds the single-file binary and the release notes. Only `publish`, which needs all three, signs the digests with cosign, puts the four tags on them and creates the GitHub release. Run the watch in the background too.
 
-If it stops at "Wait for CI on the tagged commit", `main`'s CI failed: nothing was published, but the tag is public. Read the CI log, fix on `dev`, and delete the tag before re-releasing: `git push --delete origin vX.Y.Z && git tag -d vX.Y.Z`.
+If `wait-ci` fails, `main`'s CI failed: nothing was tagged, signed or released (the untagged images `build` pushed are unreachable orphans), but the git tag is public. Read the CI log, fix on `dev`, and delete the tag before re-releasing: `git push --delete origin vX.Y.Z && git tag -d vX.Y.Z`.
 
-## 4. Prove the release is published
+### 4. Prove the release is published
 
 ```bash
 gh release view vX.Y.Z --json tagName,isDraft,url
@@ -125,16 +158,15 @@ gh release view vX.Y.Z --json assets --jq '.assets[].name'
 # expect isitdown-light-vX.Y.Z-linux-x64 and its .sha256
 ```
 
-A release with images but no binary means `npm run build:sea` failed on the
-runner — read that step's log rather than re-tagging.
+A release with no binary can no longer happen: if the `assets` job (`npm run build:sea`) fails, `publish` never runs and nothing is tagged or released. Read that job's log rather than re-tagging.
 
-## Quick reference
+### Quick reference
 
 | Gate | Command | Green means |
 |---|---|---|
 | dev CI (after bump) | `gh run watch <id> --exit-status` | the commit that ships compiles, tests pass |
 | Merge | `git diff --name-only dev HEAD` filtered | the release branch is the tree CI just passed |
-| PR | `gh pr checks <n> --watch --fail-fast` | the ruleset lets the PR merge |
+| PR | `gh pr merge <n> --auto --merge` + poll `state` | the ruleset let the PR merge |
 | Release | `gh run watch <id> --exit-status` | `main`'s CI green, images pushed, release created |
 | Published | `gh release view` + `docker manifest inspect` | operators can pull it |
 
@@ -152,3 +184,6 @@ runner — read that step's log rather than re-tagging.
 - Leaving the alias's `RELEASE/VX.Y.Z` message on the merge commit.
 - Editing `.claude/`, `CLAUDE.md`, or `scripts/` while on `main` — they exist only on `dev`.
 - Adding a Claude co-author trailer to any of these commits — banned; see `git-commit-style`.
+- Taking "the latest run" instead of the run for the exact commit SHA — right after a push it is the previous commit's run.
+- Merging the PR by hand after `gh pr checks --watch`; use `--auto --merge` and poll for `MERGED`.
+- Watching with `--interval 30`: 10 s is the convention now.
