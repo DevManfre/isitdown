@@ -434,6 +434,15 @@ slowest of six green runs; a test checks that every job `ci.yml` defines has
 one. Over a ceiling is a warning, never a red run — raise the ceiling in the
 commit that makes the job slower, and say why.
 
+**The Actions cache** has a 10 GB ceiling per repository, and what GitHub evicts
+first when it is full is the release's buildkit cache — without which the arm64
+leg doubles. `.github/workflows/cache-cleanup.yml` keeps it under:
+when a pull request closes it deletes that pull request's caches, and once a week
+`tools/cache-prune.mjs` keeps only the newest Trivy database and npm cache per
+branch and drops every cache saved under a tag. Buildkit, Playwright, Trivy's
+binary and CodeQL caches are never touched. `node tools/cache-prune.mjs --dry-run`
+lists what it would delete.
+
 The coverage floor (roadmap 7.2) is a floor, not a target to game. Two of them,
 because the two suites cover different halves: the server and the engine must
 stay at 95% of lines, 90% of branches and 93% of functions, and the dashboard at
@@ -725,12 +734,24 @@ Three workflows, and the version lives in exactly one place.
 
 `.github/workflows/ci.yml` runs on every pull request and on every push to `dev`
 or `main`, as jobs side by side on their own runners — typecheck, lint and
-README parity; `coverage:server` and `test:integration`; Vitest split across two runners
-(`coverage:web:shard`), then merged and held to the floor
-(`coverage:web:merge`); and `build`, `check:bundle` and `test:visual` — so a run
-lasts as long as its slowest path. A last job, `verify`, passes only when all
-the others did: it is the check `main`'s ruleset requires and the one the
-release reads.
+README parity; `coverage:server`; `test:integration`; Vitest split across two
+runners (`coverage:web:shard`), then merged and held to the floor
+(`coverage:web:merge`); `build`, `check:bundle` and `test:visual` for the views;
+`build:catalog` and `test:visual:stories` for the component catalog, on a runner
+of its own; and the image smoke test — so a run lasts as long as its slowest
+path. A last job, `verify`, passes only when all the others did: it is the check
+`main`'s ruleset requires and the one the release reads.
+
+A first job, `gate` (`tools/ci-gate.mjs`), skips all of that when the tree was
+already verified. A release runs CI over one tree three times — on `dev`, on the
+`release/vX.Y.Z` pull request, on `main` after the merge — and the last two only
+repeated the first. The gate passes only for a push to `main` or a same-repo
+`release/*` pull request into `main`, whose commit is a merge with a second
+parent that already has a green `verify`, and whose tree differs from that parent
+only in the paths `.mergeexclude` keeps off `main`. Then every other job is
+skipped and `verify` passes in seconds; any other case, or any doubt (API error,
+no second parent), runs everything. The excluded paths are mirrored in the tool,
+because `.mergeexclude` itself never reaches `main`; a test fails when they drift.
 
 A release is a tag. `package.json` stays `private` (nothing is published to
 npm) but its `version` is the single source of truth:
@@ -769,15 +790,19 @@ A tag pushed by hand before the merge lands makes `tag-release.yml` exit, so
 that release runs once, from the tag push; the release job is also serialised
 per tag, so two runs of one version never publish side by side.
 
-Either way `.github/workflows/release.yml` runs on the tag, and first waits
-for CI's `verify` check on the tagged commit (a tag does not trigger CI itself,
-so it reads the run the `main` push started) and stops if it failed, refuses to
-continue if the tag and
-`package.json` disagree, builds both targets for `linux/amd64` and
+Either way `.github/workflows/release.yml` runs on the tag, as three jobs side
+by side and a fourth after them. `wait-ci` waits for CI's `verify` check on the
+tagged commit (a tag does not trigger CI itself, so it reads the run the `main`
+push started) and fails if that run did. `build` refuses to continue if the tag
+and `package.json` disagree, then builds both targets for `linux/amd64` and
 `linux/arm64` — the build stage runs once on the runner's own platform, since
 its output is plain JavaScript, so only the production `npm ci` runs under arm64
-emulation — pushes the four GHCR tags with an SBOM and provenance, signs both
-digests with keyless `cosign`, and creates the GitHub release.
+emulation — and pushes them with an SBOM and provenance **by digest, with no
+tag**. `assets` builds the single-file binary and the release notes. Only then
+does `publish` sign both digests with keyless `cosign`, put the four GHCR tags on
+them and create the GitHub release — so the images are built while CI is still
+running, and nothing anybody can pull by name exists before CI is green. A
+failed CI leaves two untagged digests behind, which nobody can pull by tag.
 
 The same workflow builds the single-file Light edition (roadmap 6.7) with
 `npm run build:sea` and attaches it to the release with a `.sha256` beside it —
