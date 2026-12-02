@@ -18,17 +18,21 @@ import { appendFileSync } from "node:fs";
  * on 2026-11-17 (in brackets), so ordinary runner noise stays under and a real
  * jump does not. Raise one in the commit that makes the job slower, saying why.
  *
- * The build job's ceiling already counts the component catalog's visual pass
- * (roadmap 13.9), which landed with this table: ~212s before it, ~2.5 minutes
- * more for 92 story frames.
+ * The views and the component catalog's stories (roadmap 13.9) are separate
+ * jobs, as are the unit and integration server suites; the figures for the
+ * four are estimates from the old combined jobs until a few runs measure them.
+ * A run the gate skips shows only the gate's row.
  */
 export const CEILINGS = [
+  { match: /^Gate \(was this tree already verified\?\)$/, seconds: 60 }, // checkout of the full history, no blobs + one API call; unmeasured until the first CI run
   { match: /^Typecheck, lint, README parity$/, seconds: 75 }, // [46s]
-  { match: /^Server tests /, seconds: 200 }, // [131s]
+  { match: /^Server tests \(node:test, coverage\)$/, seconds: 170 }, // [~75s of tests + install, split from the integration run]
+  { match: /^Integration tests \(node:test\)$/, seconds: 200 }, // [~95s of tests + install, split from the unit run]
   { match: /^Dashboard tests \(Vitest, shard \d+\/\d+\)$/, seconds: 120 }, // [75s]
   { match: /^Dashboard coverage floor/, seconds: 45 }, // [27s]
   { match: /^Image smoke test \(read-only root\)$/, seconds: 420 }, // image build + first poll cycle; unmeasured until the first CI run
-  { match: /^Build, bundle budget, visual regression$/, seconds: 540 }, // [212s + ~170s of stories]
+  { match: /^Build, bundle budget, visual regression \(views\)$/, seconds: 330 }, // [~212s before the stories left it; Chromium without --with-deps trims the bad runs]
+  { match: /^Visual regression \(catalog stories\)$/, seconds: 380 }, // [~160s of stories + catalog build + install + browser]
 ];
 
 const format = (seconds) => (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`);

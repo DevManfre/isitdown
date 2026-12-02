@@ -9,8 +9,8 @@ const job = (name: string, seconds: number | null) => ({
 });
 
 test("every job gets a row with what it took and its ceiling", () => {
-  const { markdown, over } = summarize([job("Server tests (node:test, coverage) + integration", 119)]);
-  assert.match(markdown, /\| Server tests \(node:test, coverage\) \+ integration \| 1m 59s \| 3m 20s \| ok \|/);
+  const { markdown, over } = summarize([job("Server tests (node:test, coverage)", 119)]);
+  assert.match(markdown, /\| Server tests \(node:test, coverage\) \| 1m 59s \| 2m 50s \| ok \|/);
   assert.deepEqual(over, []);
 });
 
