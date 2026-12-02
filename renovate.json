@@ -61,9 +61,9 @@
       "groupSlug": "actions-non-major"
     },
     {
-      "description": "The Dockerfile's base image is pinned by digest (roadmap 9.6): a republished node:<major>-alpine arrives as a digest PR of its own, so the published images change base only through a reviewed, CVE-scanned pull request.",
+      "description": "The Dockerfile's base images are pinned by digest (roadmap 9.6): a republished node:<major>-alpine, node:<major>-slim or distroless nodejs<major> (roadmap 9.5) arrives as a digest PR of its own, so the published images change base only through a reviewed, CVE-scanned pull request.",
       "matchDatasources": ["docker"],
-      "matchDepNames": ["node"],
+      "matchDepNames": ["node", "gcr.io/distroless/nodejs26-debian13"],
       "matchUpdateTypes": ["digest", "minor", "patch"],
       "pinDigests": true,
       "groupName": "Node base image",

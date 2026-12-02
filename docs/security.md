@@ -36,6 +36,13 @@ local or who made it — the identity header is removed before any route sees it
 refused with `403`), a `Host` that is not `localhost`, an IP address or a name in
 `ALLOWED_HOSTS`.
 
+**The container.** The image is distroless (no shell, no package manager) and
+runs as uid 1000. The shipped Compose file starts it with a read-only root
+filesystem, `/tmp` as tmpfs, every capability dropped and `no-new-privileges`
+([Docker §4.3](docker.md#43-volumes-healthchecks-users)); the Helm chart and
+`deploy/k8s/` do the same. A code-execution bug in a dependency therefore cannot
+persist a file outside the data volume or find a shell to use.
+
 ### 11.3 What is stored where
 
 | What | Where | At rest |
@@ -62,7 +69,7 @@ Each is off until the operator turns it on.
 | Surface | Turned on by | Protected by | What it gives |
 |---|---|---|---|
 | The API with a token | `API_TOKEN` | The token, read-only | Every `GET`: configuration (without credential values), history, incidents |
-| `/public` | `PUBLIC_PAGE=true` | Nothing — it is public on purpose | The providers in `PUBLIC_PAGE_PROVIDERS` (all enabled ones when unset); it takes no request input |
+| `/public` | `PUBLIC_PAGE=true` | Nothing — it is public on purpose | The providers in `PUBLIC_PAGE_PROVIDERS` (all enabled ones when unset), minus any a provider's own `publicPage` setting hides, aliases or limits ([3.18](configuration.md#318-the-public-status-page)); it takes no request input |
 | `/push/:id` | `PUSH_TOKEN` | The token in the URL; `404` when unset | A trigger to read that provider *now* — the body is never parsed into a status |
 | `/heartbeat/:id` | `HEARTBEAT_TOKEN` | The token in the URL | A ping recorded for one heartbeat provider |
 | The outpost's `POST /probe` | Running the outpost | `OUTPOST_TOKEN`, required to start | One probe run from the outpost's network; status-page adapters are refused |

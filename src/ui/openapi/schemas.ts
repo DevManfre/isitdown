@@ -229,6 +229,24 @@ export const schemas: Json = {
         type: "boolean",
         description: "A star (roadmap 5.14): listed first, always on the wallboard, always in the weekly summary.",
       },
+      publicPage: {
+        type: ["object", "null"],
+        properties: {
+          visible: { type: "boolean", description: "false keeps the provider off the public page. Default true." },
+          alias: {
+            type: "string",
+            minLength: 1,
+            maxLength: 80,
+            description: "The name the public page shows instead of the real one. Holds the provider to detail `status`.",
+          },
+          detail: {
+            type: "string",
+            enum: ["status", "incidents", "full"],
+            description: "status: status only; incidents: plus open incident titles and maintenance; full: plus the vendor's link. Default full.",
+          },
+        },
+        description: "How the public status page shows this provider (roadmap 9.12). Null or absent: shown, real name, full detail.",
+      },
       authority: {
         type: ["string", "null"],
         enum: [...AUTHORITIES],

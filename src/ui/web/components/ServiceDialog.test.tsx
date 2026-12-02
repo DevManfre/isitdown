@@ -903,6 +903,8 @@ describe("the service dialog's write path", () => {
       // And for the tags and the runbook (roadmap 5.4, 5.1).
       tags: null,
       runbook: null,
+      // And for the public page (roadmap 9.12): untouched means "as before".
+      publicPage: null,
     });
   });
 
@@ -1175,5 +1177,73 @@ describe("the service dialog's bundled catalog", () => {
     expect(
       within(dialog).queryByRole("button", { name: i18n.t("action.continue") }),
     ).toBeNull();
+  });
+});
+
+/**
+ * Roadmap 9.12: the public page section of the edit dialog. What it saves is
+ * what the server enforces; what it says is what a visitor will get.
+ */
+describe("ServiceDialog — public page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function openWith(overrides: { publicPage?: unknown; service?: Record<string, unknown> } = {}) {
+    const withPage = {
+      ...fixtures,
+      config: {
+        ...config,
+        publicPage: overrides.publicPage ?? { enabled: true },
+        services: [{ ...config.services[0], ...overrides.service }],
+      },
+    };
+    renderWithProviders(<Settings />, withPage, "/settings/services");
+    await openEdit();
+    return screen.findByRole("dialog");
+  }
+
+  async function save(dialog: HTMLElement) {
+    const calls = interceptWrites({ "PATCH /config/services/github": {} });
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("action.save") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    return calls.find((call) => call.method === "PATCH")?.body as { publicPage: unknown };
+  }
+
+  it("hides a provider: the other fields go, the preview says nothing is shown, and visible: false is saved", async () => {
+    const dialog = await openWith();
+    expect(within(dialog).getByText(i18n.t("field.public-preview-full", { name: "GitHub" }))).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("switch", { name: i18n.t("field.public-visible") }));
+    expect(within(dialog).queryByLabelText(i18n.t("field.public-alias"))).toBeNull();
+    expect(within(dialog).getByText(i18n.t("field.public-preview-hidden"))).toBeInTheDocument();
+    expect((await save(dialog)).publicPage).toEqual({ visible: false });
+  });
+
+  it("an alias locks the detail to status only, says why, and saves both", async () => {
+    const dialog = await openWith();
+    await userEvent.type(within(dialog).getByLabelText(i18n.t("field.public-alias")), " Code host ");
+    const status = within(dialog).getByRole("radio", { name: new RegExp(i18n.t("field.public-detail-status")) });
+    expect(status).toHaveAttribute("aria-checked", "true");
+    expect(status).toBeDisabled();
+    expect(within(dialog).getByText(i18n.t("field.public-alias-forces-status"))).toBeInTheDocument();
+    expect(within(dialog).getByText(i18n.t("field.public-preview-status", { name: "Code host" }))).toBeInTheDocument();
+    expect((await save(dialog)).publicPage).toEqual({ alias: "Code host", detail: "status" });
+  });
+
+  it("saves a lower detail level, and only what differs from the default", async () => {
+    const dialog = await openWith();
+    await userEvent.click(within(dialog).getByRole("radio", { name: new RegExp(i18n.t("field.public-detail-incidents")) }));
+    expect(within(dialog).getByText(i18n.t("field.public-preview-incidents", { name: "GitHub" }))).toBeInTheDocument();
+    expect((await save(dialog)).publicPage).toEqual({ detail: "incidents" });
+  });
+
+  it("opens on the stored setting and keeps it when nothing is touched", async () => {
+    const dialog = await openWith({ service: { publicPage: { visible: false } } });
+    expect(within(dialog).getByRole("switch", { name: i18n.t("field.public-visible") })).toHaveAttribute("aria-checked", "false");
+    expect((await save(dialog)).publicPage).toEqual({ visible: false });
+  });
+
+  it("says the page is off instead of offering settings that apply nowhere", async () => {
+    const dialog = await openWith({ publicPage: { enabled: false } });
+    expect(within(dialog).getByText(i18n.t("field.public-page-off", { variable: "PUBLIC_PAGE" }))).toBeInTheDocument();
+    expect(within(dialog).queryByRole("switch", { name: i18n.t("field.public-visible") })).toBeNull();
   });
 });

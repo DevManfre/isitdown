@@ -4,7 +4,47 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.56.0 — 2026-12-02
+
+### VISUAL
+
+- ✅ agree the public page section's catalog stories
+
+### PUBLIC PAGE
+
+- ✨ add the public page section to the service dialog
+- 🔒️ add per-provider visibility, alias and detail level
+
+### DOCS
+
+- 📝 document public page privacy in configuration, api and security
+
+### COMPLEXITY
+
+- 🔧 raise the config.yml keys ceiling to 256 for the public page
+
+### CI
+
+- 👷 smoke test the UI image with a read-only root
+
+### DOCKER
+
+- 🔒️ move the runtime images to distroless with a read-only root
+
+### UI
+
+- ✅ wait for the dashboard list before commanding DashboardActions
+
+### DEPS
+
+- ⬆️ bump dashboard stack
+- ⬆️ bump devDependencies (non-major)
+
 ## v2.55.0 — 2026-12-01
+
+### RELEASE
+
+- 🔖 bump the version to 2.55.0
 
 ### UI
 

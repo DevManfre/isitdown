@@ -19,6 +19,7 @@ let calls: { method: string; path: string; body: unknown }[] = [];
 /** When set, every write is refused with this message. */
 let refuse: string | null = null;
 let providers: { id: string }[] = [];
+let client: ReturnType<typeof createQueryClient>;
 
 /** Answers by method and path, and records every write, so a test can say what was sent. */
 function stub(): void {
@@ -47,7 +48,7 @@ function stub(): void {
 
 function mount(hash = "/overview/il-mio-stack") {
   window.location.hash = `#${hash}`;
-  const client = createQueryClient({ retry: false });
+  client = createQueryClient({ retry: false });
   const router = createHashRouter([{ path: "*", element: <DashboardActions /> }]);
   render(
     <I18nextProvider i18n={i18n}>
@@ -62,9 +63,14 @@ function mount(hash = "/overview/il-mio-stack") {
   );
 }
 
-/** The list has to have answered before a command can name what it acts on. */
+/**
+ * The list has to have answered before a command can name what it acts on: a
+ * command for an id the component has not seen yet is dropped on purpose. Wait
+ * for the list in the cache, not for the request — a response that lands one
+ * tick later made the command race it.
+ */
 async function ready(): Promise<void> {
-  await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === "/dashboards")).toBe(true));
+  await waitFor(() => expect(client.getQueryData(["dashboards"])).toBeDefined());
   await act(async () => {});
 }
 

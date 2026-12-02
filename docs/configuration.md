@@ -2708,6 +2708,34 @@ status page, which is public by definition — but for the `http`, `tcp`, `dns`,
 `uptimekuma` and `imap` adapters the base URL is *yours*, an internal hostname. Those
 providers still appear, under the name you gave them, with no link.
 
+**Per-provider privacy.** `PUBLIC_PAGE_PROVIDERS` picks providers for the whole
+installation; each provider can also carry its own `publicPage` setting
+(roadmap 9.12), set with `PATCH /config/services/:id` or, in `config.yml`/an
+exported file, as a `publicPage` block on the service:
+
+```json
+{ "publicPage": { "visible": true, "alias": "Our payment provider", "detail": "incidents" } }
+```
+
+| Field | Meaning |
+|---|---|
+| `visible` | `false` keeps the provider off the page and out of its banner, completely. It wins over `PUBLIC_PAGE_PROVIDERS`. Default `true`. |
+| `alias` | The name the page shows instead of the real one, 1–80 characters, escaped like any text. The provider's id is replaced by `provider-N` too, and an aliased provider is held to `detail: status`: its incident titles, maintenance titles and vendor link routinely contain the real name, so publishing them would defeat the alias. |
+| `detail` | `status` — name, status and the 90-day strip; no incidents, no maintenance, no link. `incidents` — also the open incident titles and the running maintenance. `full` (default) — also the vendor's own link. |
+
+No setting, or a setting that says nothing, is exactly what the page did before:
+an upgrade never publishes more than it did. The rules are applied in
+`src/ui/publicPage.ts`, on the server, before the page and `summary.json` are
+built — a hidden provider is never read for them, and none of this is a
+client-side filter. `null` on the patch removes the setting. The dashboard's own
+routes, the badge, `/widget` and the incident feeds are operator surfaces and do
+not read it.
+
+In the dashboard it is the **Public page** section of a provider's edit dialog:
+a switch, a public name and the three detail levels, with a line saying in words
+what a visitor will see. While `PUBLIC_PAGE` is off the section says so instead,
+since a setting there would apply nowhere.
+
 It is not authentication: anyone who can reach the port can read the page, which
 is the point of it. Set `API_TOKEN` and the page stays open while the dashboard
 does not — its readers are exactly the people who hold no token.

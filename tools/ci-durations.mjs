@@ -27,6 +27,7 @@ export const CEILINGS = [
   { match: /^Server tests /, seconds: 200 }, // [131s]
   { match: /^Dashboard tests \(Vitest, shard \d+\/\d+\)$/, seconds: 120 }, // [75s]
   { match: /^Dashboard coverage floor/, seconds: 45 }, // [27s]
+  { match: /^Image smoke test \(read-only root\)$/, seconds: 420 }, // image build + first poll cycle; unmeasured until the first CI run
   { match: /^Build, bundle budget, visual regression$/, seconds: 540 }, // [212s + ~170s of stories]
 ];
 
