@@ -133,7 +133,7 @@ for (const { detail, incident, link } of LEVELS) {
         assert.match(body, /GitHub/);
         assert.match(body, /degraded/i, "the status itself is always there");
         assert.equal(body.includes("secret incident title"), incident);
-        assert.equal(body.includes("githubstatus.com"), link);
+        assert.equal(/githubstatus\.com/.test(body), link);
       }
     } finally {
       await app.close();
