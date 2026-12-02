@@ -37,6 +37,14 @@ veda), un `Origin` del browser che non sia quello della dashboard
 (le scritture vengono rifiutate con `403`), un `Host` che non sia `localhost`, un
 indirizzo IP o un nome in `ALLOWED_HOSTS`.
 
+**Il container.** L'immagine è distroless (niente shell, niente package manager)
+e gira come uid 1000. Il file Compose distribuito la avvia con il filesystem
+root in sola lettura, `/tmp` come tmpfs, ogni capability rimossa e
+`no-new-privileges` ([Docker §4.3](docker.it.md#43-volumi-healthcheck-utenti));
+lo stesso fanno il chart Helm e `deploy/k8s/`. Un bug di esecuzione di codice in
+una dipendenza non può quindi lasciare un file fuori dal volume dati né trovare
+una shell da usare.
+
 ### 11.3 Cosa è salvato dove
 
 | Cosa | Dove | A riposo |
@@ -64,7 +72,7 @@ Ognuna è spenta finché l'operatore non la accende.
 | Superficie | Accesa da | Protetta da | Cosa dà |
 |---|---|---|---|
 | L'API con un token | `API_TOKEN` | Il token, sola lettura | Ogni `GET`: configurazione (senza valori delle credenziali), storico, incidenti |
-| `/public` | `PUBLIC_PAGE=true` | Niente — è pubblica di proposito | I provider in `PUBLIC_PAGE_PROVIDERS` (tutti quelli attivi se non impostata); non accetta input dalla richiesta |
+| `/public` | `PUBLIC_PAGE=true` | Niente — è pubblica di proposito | I provider in `PUBLIC_PAGE_PROVIDERS` (tutti quelli attivi se non impostata), meno quelli che l'impostazione `publicPage` del provider nasconde, rinomina o limita ([3.18](configuration.it.md#318-la-pagina-di-stato-pubblica)); non accetta input dalla richiesta |
 | `/push/:id` | `PUSH_TOKEN` | Il token nell'URL; `404` se non impostato | Un innesco per leggere quel provider *subito* — il body non viene mai interpretato come stato |
 | `/heartbeat/:id` | `HEARTBEAT_TOKEN` | Il token nell'URL | Un ping registrato per un provider heartbeat |
 | `POST /probe` dell'outpost | Avviare l'outpost | `OUTPOST_TOKEN`, obbligatorio per partire | Una sonda eseguita dalla rete dell'outpost; gli adapter di status page sono rifiutati |

@@ -2816,6 +2816,35 @@ stato del fornitore, che è pubblica per definizione — ma per gli adattatori
 `http`, `tcp`, `dns`, `uptimekuma` e `imap` l'URL base è *tuo*, un hostname interno.
 Quei provider compaiono lo stesso, con il nome che hai dato loro, ma senza link.
 
+**Privacy per provider.** `PUBLIC_PAGE_PROVIDERS` sceglie i provider per tutta
+l'installazione; ogni provider può anche avere un'impostazione `publicPage`
+(roadmap 9.12), data con `PATCH /config/services/:id` oppure, in `config.yml` o
+in un file esportato, come blocco `publicPage` sul servizio:
+
+```json
+{ "publicPage": { "visible": true, "alias": "Il nostro provider di pagamenti", "detail": "incidents" } }
+```
+
+| Campo | Significato |
+|---|---|
+| `visible` | `false` tiene il provider fuori dalla pagina e dal suo banner, del tutto. Vince su `PUBLIC_PAGE_PROVIDERS`. Predefinito `true`. |
+| `alias` | Il nome che la pagina mostra al posto di quello vero, da 1 a 80 caratteri, con escape come ogni testo. Anche l'id del provider diventa `provider-N`, e un provider con alias è tenuto a `detail: status`: titoli di incidenti, titoli di manutenzione e link del fornitore contengono di solito il nome vero, e pubblicarli vanificherebbe l'alias. |
+| `detail` | `status` — nome, stato e striscia a 90 giorni; niente incidenti, niente manutenzione, niente link. `incidents` — anche i titoli degli incidenti aperti e la manutenzione in corso. `full` (predefinito) — anche il link alla pagina del fornitore. |
+
+Nessuna impostazione, o un'impostazione che non dice nulla, è esattamente ciò che
+la pagina faceva prima: un aggiornamento non pubblica mai più di quanto
+pubblicasse. Le regole sono applicate in `src/ui/publicPage.ts`, sul server, prima
+di costruire la pagina e `summary.json` — un provider nascosto non viene nemmeno
+letto per loro, e niente di tutto questo è un filtro lato client. `null` nella
+patch toglie l'impostazione. Le rotte della dashboard, il badge, `/widget` e i
+feed degli incidenti sono superfici dell'operatore e non la leggono.
+
+Nella dashboard è la sezione **Pagina pubblica** del dialog di modifica di un
+provider: un interruttore, un nome pubblico e i tre livelli di dettaglio, con una
+riga che dice a parole cosa vedrà un visitatore. Finché `PUBLIC_PAGE` è spenta la
+sezione lo dice al posto dei controlli, perché un'impostazione lì non si
+applicherebbe a niente.
+
 Non è autenticazione: chiunque raggiunga la porta può leggere la pagina, ed è
 proprio il punto. Imposta `API_TOKEN` e la pagina resta aperta mentre la
 dashboard no — chi la legge è esattamente chi non ha nessun token.

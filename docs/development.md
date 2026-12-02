@@ -210,7 +210,7 @@ interfaces instead. A test enforces this, including the edition-only dependencie
 | Client routing | `react-router` 8, hash-based | Path-based routing was unavailable: `/incidents/:providerId/:incidentId` is already an API endpoint. |
 | Client i18n | `react-i18next` | Flat catalogs, single-brace interpolation, bundled rather than fetched. |
 | Server state | TanStack Query | 30-second `refetchInterval`, refetch on focus, held while a dialog or a field is in use. |
-| Container | one multi-stage `Dockerfile` | `--target light` / `--target ui`, `node:26-alpine`. |
+| Container | one multi-stage `Dockerfile` | `--target light` / `--target ui`, distroless `nodejs26-debian13`. |
 
 Runtime dependencies, exhaustively: `zod` and `yaml` (both editions), `express`
 and `web-push` (UI, where the Web Push channel is built). Everything the dashboard uses — React, Vite, Tailwind, shadcn/ui's Radix
@@ -861,7 +861,8 @@ the cosign signature, SBOM and provenance the release attaches:
 - `.github/workflows/scorecard.yml` runs OpenSSF Scorecard every Monday and on
   each push to `main` (it only reads the default branch) and publishes the
   score behind the README badge.
-- Both `FROM` lines of the `Dockerfile` pin `node:<major>-alpine` by digest,
+- Every `FROM` line of the `Dockerfile` pins its base — `node:<major>-alpine`,
+  `node:<major>-slim` and the distroless `nodejs<major>-debian13` — by digest,
   and Renovate proposes the new digest when the tag is republished. Third-party
   actions in the new workflows are pinned by commit with the version in a
   comment; Renovate moves them with the GitHub Actions group.
@@ -877,8 +878,9 @@ to Node 26, landed in November 2026 (roadmap 13.13). The move is one commit on
 - `.nvmrc`, which CI and the release workflow read through `node-version-file`;
 - `engines.node` in `package.json`, which `engine-strict` turns into a refusal
   to install on an older Node;
-- both `FROM node:<major>-alpine@sha256:…` lines in the `Dockerfile`, with
-  the new tag's digest, and the SEA
+- every `FROM node:<major>-…@sha256:…` line in the `Dockerfile` and the
+  distroless `nodejs<major>-debian13` one (and its name in `renovate.json`),
+  with the new tag's digest, and the SEA
   build's esbuild `target` in `tools/build-sea.mjs`;
 - the `@types/node` major.
 

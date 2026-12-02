@@ -4,14 +4,15 @@
 
 ### 4.1 Immagini e target di build
 
-Un solo `Dockerfile`, quattro stage. `builder` compila tutto una volta sola;
+Un solo `Dockerfile`, quattro stage principali (più alcuni piccoli stage di appoggio che preparano solo file). `builder` compila tutto una volta sola;
 `light` e `ui` sono le due immagini di runtime distribuite; `dev` esiste solo per
 lo [sviluppo live](development.it.md#93-sviluppo-live) e non viene mai costruito da
 `docker compose --profile ui up`.
 
 ```
 builder  node:26-alpine   npm ci (con le devDependencies), tsc, vite build, copia in dist gli asset non-TS
-light    node:26-alpine   dipendenze prod + dist/{core,adapters,notifiers,light,outpost}
+light    distroless        dipendenze prod + dist/{core,adapters,notifiers,light,outpost} + ping
+                      nodejs26-debian13 (niente shell, niente npm) · gira come uid 1000
                           VOLUME /app/config /app/data · nessun EXPOSE · nessun server
 dev      FROM builder     mantiene le devDependencies · vite build --watch + node --watch · taggato solo isitdown:dev
 ui       FROM light       + dist/ui (dashboard e cataloghi) · EXPOSE 3000
@@ -39,6 +40,32 @@ docker build --target ui    -t isitdown:ui    .
 
 Misurato: 12 dei 14 layer dell'immagine UI sono identici byte per byte a quelli
 dell'immagine Light.
+
+**Perché distroless (roadmap 9.5).** Le due immagini di runtime partono da
+`gcr.io/distroless/nodejs26-debian13`, fissata per digest: Node e ciò a cui è
+collegato, e nient'altro — niente shell, niente package manager, niente `npm`.
+Un processo compromesso non trova nulla da eseguire, e l'immagine è più piccola
+(misurato sullo stesso albero, non compresso: Light 360 MB → 299 MB, UI 379 MB →
+308 MB). Tutto ciò che richiede una shell avviene in stage usa-e-getta
+(`prod-deps`, `tools`, `claude-code`) e arriva come semplici file. Tre
+conseguenze:
+
+- **L'healthcheck è `node`**, in forma exec, come già era: gli script di sonda
+  (`dist/light/healthcheck.js`, `dist/ui/healthcheck.js`) non servono né `curl`
+  né `sh`. L'entrypoint della base è azzerato e `node` messo nel `PATH`, quindi
+  un `command: ["node", "dist/outpost/index.js"]` o una sonda Kubernetes scritti
+  per l'immagine precedente continuano a funzionare.
+- **`ping` è copiato dentro** (iputils-ping e le sue tre librerie), quindi
+  l'adapter `icmp` funziona ancora. Un `docker exec` nel container non dà una
+  shell; per il debug usa `gcr.io/distroless/nodejs26-debian13:debug` (ha
+  busybox).
+- **Il provider Local CLI** (`WITH_CLAUDE_CODE=true`) si costruisce ancora:
+  Claude Code è un eseguibile nativo, installato in uno stage a parte e copiato
+  in `/opt/claude-code`, senza `npm` nell'immagine finale.
+
+L'utente resta uid 1000 (`USER 1000:1000`), non il `nonroot` della base (65532),
+così un volume dati creato da un'immagine precedente continua a funzionare senza
+`chown`.
 
 Tagga le release per edizione invece di usare un `latest` nudo, che non direbbe di
 quale edizione si tratta. `.github/workflows/release.yml` pubblica quattro tag
@@ -89,7 +116,8 @@ dashboard a ogni modifica invece di richiedere un'immagine nuova — vedi
 | Porte | nessuna | `127.0.0.1:3000:3000` |
 | Healthcheck | età di `state.json` — ogni ciclo lo riscrive, tre intervalli senza scritture è unhealthy | `GET /ready` |
 | Start period | 40s | 60s |
-| Utente | `node`, non privilegiato | `node`, non privilegiato |
+| Utente | uid 1000, non privilegiato | uid 1000, non privilegiato |
+| Filesystem root | in sola lettura; scrivibili: il volume dati, `/tmp` (tmpfs) | uguale |
 
 Il servizio `ui` pubblica `:3000` solo sul loopback dell'host: la dashboard non ha
 login se `API_TOKEN` non è impostato, quindi per impostazione predefinita solo questa
@@ -113,6 +141,32 @@ container. Restano entrambe, così un orchestratore che vuole le due sonde
 separate può averle (`livenessProbe` su `/health`, `readinessProbe` su
 `/ready`). Lo start period più lungo è il prezzo: la readiness resta 503 finché
 il backfill della storia e il primo ciclo non sono finiti.
+
+**Root in sola lettura, nessuna capability (roadmap 9.5).** I servizi di
+`docker-compose.yml` girano con:
+
+```yaml
+read_only: true
+tmpfs:
+  - /tmp
+cap_drop:
+  - ALL
+security_opt:
+  - no-new-privileges:true
+```
+
+L'app scrive in due soli posti: il volume dati (`/app/data`: il database SQLite,
+`secrets.env`, il file di stato, il file di log se `LOG_FILE` punta lì) e `/tmp`
+(un backup o un ripristino vi prepara i suoi file, e `claude -p` vi gira). Un
+`LOG_FILE` o un `PLUGINS_DIR` fuori da questi vuole un volume proprio. Non serve
+nessuna capability: la sonda `icmp` fa ping con un socket ICMP non privilegiato,
+che un container consente di default (`net.ipv4.ping_group_range`). Se il kernel
+dell'host non lo consente (un runtime rootless, un nodo blindato), la sonda
+riporta "no ping" invece di fallire in silenzio: allarga l'intervallo su quel
+servizio con `sysctls: { net.ipv4.ping_group_range: "0 2147483647" }`, che resta
+senza alcuna capability. Il chart Helm imposta `readOnlyRootFilesystem: true`
+con un `emptyDir` su `/tmp`; `deploy/k8s/` fa lo stesso. La CI avvia l'immagine
+UI così e aspetta `healthy` (job `image-smoke`).
 
 Entrambi i container si fermano in modo pulito su `SIGTERM`: lo scheduler si arresta,
 il ciclo in corso viene atteso, lo store viene chiuso, exit 0.

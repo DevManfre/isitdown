@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { rollback } from "./open.ts";
 import { snapshotInto } from "./snapshot.ts";
 
-export const SCHEMA_VERSION = 44;
+export const SCHEMA_VERSION = 45;
 
 /**
  * The `settings` row naming the IsItDown version that last moved the schema —
@@ -1054,6 +1054,18 @@ function upgrade(db: DatabaseSync, from: number): void {
     );
     if (!annotationColumns.includes("created_by")) {
       db.exec("ALTER TABLE annotations ADD COLUMN created_by TEXT");
+    }
+  }
+
+  if (from < 45) {
+    // How a provider appears on the public page — roadmap 9.12. One JSON column,
+    // null for "as before" (shown, real name, full detail), so no existing row
+    // changes meaning on upgrade.
+    const publicColumns = (db.prepare("PRAGMA table_info(services)").all() as { name: string }[]).map(
+      (column) => column.name,
+    );
+    if (!publicColumns.includes("public_page")) {
+      db.exec("ALTER TABLE services ADD COLUMN public_page TEXT");
     }
   }
 

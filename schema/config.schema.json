@@ -166,6 +166,32 @@
             "default": false,
             "description": "true derives the provider's status from the selected components only. Default false."
           },
+          "publicPage": {
+            "type": "object",
+            "properties": {
+              "visible": {
+                "type": "boolean",
+                "description": "false keeps the provider off the public page entirely. Default true."
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name the public page shows instead of the real one."
+              },
+              "detail": {
+                "type": "string",
+                "enum": [
+                  "status",
+                  "incidents",
+                  "full"
+                ],
+                "description": "status: status only; incidents: plus open incident titles; full: everything the page carries. Default full."
+              }
+            },
+            "additionalProperties": false,
+            "description": "How the public status page shows this provider: visible, alias, detail level."
+          },
           "favorite": {
             "type": "boolean",
             "description": "Star the provider: listed first and always in the weekly summary."

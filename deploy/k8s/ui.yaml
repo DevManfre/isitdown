@@ -69,6 +69,12 @@ spec:
         - name: isitdown
           image: ghcr.io/devmanfre/isitdown:ui-latest
           imagePullPolicy: IfNotPresent
+          # Roadmap 9.5: the image writes only /app/data and /tmp.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 3000
@@ -100,7 +106,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           persistentVolumeClaim:
             claimName: isitdown-ui

@@ -586,6 +586,18 @@ export interface ServiceDefinition {
   muteSchedules?: MuteSchedule[] | null;
   /** Maintenance the operator declared (roadmap 5.3). `null` clears it on a patch. */
   maintenanceWindows?: OperatorMaintenanceWindow[] | null;
+  /** What the public page shows of it (roadmap 9.12). `null` clears it on a patch. */
+  publicPage?: PublicPageSetting | null;
+}
+
+/** How much of a provider the public page carries — `PUBLIC_DETAILS` in `src/core/config.schema.ts`. */
+export type PublicDetail = "status" | "incidents" | "full";
+
+/** Mirrors `publicPageSchema`: every field optional, absent meaning "as before". */
+export interface PublicPageSetting {
+  visible?: boolean;
+  alias?: string;
+  detail?: PublicDetail;
 }
 
 export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
@@ -784,6 +796,8 @@ export interface RuntimeConfigResponse {
   updateCheck?: UpdateCheckStatus;
   /** Roadmap 2.2: opt-in signed catalog updates. Optional, like `updateCheck`. */
   catalogFeed?: CatalogFeedStatus;
+  /** Roadmap 9.12: whether `PUBLIC_PAGE` is on. Optional for an older server. */
+  publicPage?: { enabled: boolean };
 }
 
 /** Mirrors `CatalogFeedState` in `src/ui/catalogFeed.ts`, plus whether the option is on. */

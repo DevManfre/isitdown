@@ -1,3 +1,4 @@
+import type { PublicPageSetting } from "./config.schema.ts";
 import type { HeartbeatTarget } from "./outboundHeartbeat.ts";
 import type { DeliveryConfig } from "./delivery.ts";
 import type { RoutingRule } from "./routing.ts";
@@ -67,6 +68,8 @@ export interface ServiceDefinition {
   components: { id: string; name: string }[];
   /** Report only what the selection covers. Meaningless with no selection. */
   scopeToComponents: boolean;
+  /** Privacy on the public status page (roadmap 9.12). Absent means shown, real name, full detail. */
+  publicPage?: PublicPageSetting | undefined;
   /** Starred by the operator (roadmap 5.14). Absent means not starred. */
   favorite?: boolean | undefined;
   /**

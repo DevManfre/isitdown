@@ -92,6 +92,12 @@ spec:
         - name: isitdown
           image: ghcr.io/devmanfre/isitdown:light-latest
           imagePullPolicy: IfNotPresent
+          # Roadmap 9.5: the image writes only /app/data and /tmp.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           envFrom:
             - secretRef:
                 name: isitdown-light-secrets
@@ -109,11 +115,15 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
             - name: config
               mountPath: /app/config/config.yml
               subPath: config.yml
               readOnly: true
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           persistentVolumeClaim:
             claimName: isitdown-light

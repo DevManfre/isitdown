@@ -50,6 +50,7 @@ import {
   type ServiceSource,
 } from "@/components/service-dialog/SourceStep.tsx";
 import { ServiceIdentity } from "@/components/service-dialog/ServiceIdentity.tsx";
+import { draftOf, PublicPageFields, settingOf } from "@/components/service-dialog/PublicPageFields.tsx";
 import { useSettingsToastReport } from "@/components/settings/SettingsToasts.tsx";
 import { useCatalog, useConfig, useServiceMutations } from "@/hooks/queries.ts";
 import { useBusyControls, useFieldProps } from "@/hooks/useBusy.tsx";
@@ -199,6 +200,9 @@ export function ServiceDialog({
   const [tags, setTags] = useState((service?.tags ?? []).join(", "));
   // Roadmap 5.1. Markdown, shown on the provider's page.
   const [runbook, setRunbook] = useState(service?.runbook ?? "");
+  // Roadmap 9.12: what the public page shows of it. Edited only on an
+  // existing provider; a new one starts as the page always showed providers.
+  const [publicPage, setPublicPage] = useState(draftOf(service?.publicPage));
   // Adapter-specific extras, of which the scrape adapter is so far the only
   // user. Kept as the raw record the service definition carries, rather than as
   // named fields, so an adapter that grows an option later needs no new state.
@@ -228,6 +232,7 @@ export function ServiceDialog({
   const formState = JSON.stringify([
     picked, name, adapter, baseUrl, selection, scopeToComponents, intervalMinutes,
     intervalUnit, group, slaTarget, outageCost, authority, dependsOn, impact, owner, tags, runbook, options, header,
+    publicPage,
   ]);
   const [pristine, setPristine] = useState(formState);
   const [capturePristine, setCapturePristine] = useState(false);
@@ -362,6 +367,7 @@ export function ServiceDialog({
     setOwner(service?.owner ?? "");
     setTags((service?.tags ?? []).join(", "));
     setRunbook(service?.runbook ?? "");
+    setPublicPage(draftOf(service?.publicPage));
     setOptions(service?.options ?? {});
     setHeader(storedHeader(service?.options));
     setPreview(undefined);
@@ -659,6 +665,8 @@ export function ServiceDialog({
             owner: owner.trim() === "" ? null : owner.trim(),
             tags: tagList.length === 0 ? null : tagList,
             runbook: runbook.trim() === "" ? null : runbook.trim(),
+            // Null when nothing differs from the default, which clears it.
+            publicPage: settingOf(publicPage),
             ...savedOptions(),
           },
         });
@@ -1121,6 +1129,15 @@ export function ServiceDialog({
                         {adapterFields}
                       </Section>
                     )}
+                    <Section title={t("field.public-page")}>
+                      <PublicPageFields
+                        draft={publicPage}
+                        onChange={setPublicPage}
+                        enabled={config?.publicPage?.enabled}
+                        realName={name}
+                        fieldProps={fieldProps}
+                      />
+                    </Section>
                   </>
                 )}
               </div>

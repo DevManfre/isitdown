@@ -130,6 +130,7 @@ export const configPaths: Json = {
               },
               ["enabled", "status", "source", "generatedAt", "entries", "checkedAt"],
             ),
+            publicPage: obj({ enabled: bool }),
             channels: { type: "array", items: configChannel },
             routing: obj({ rules: { type: "array", items: configRoutingRule }, invalidRules: int }),
             recipients: {

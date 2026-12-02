@@ -204,7 +204,7 @@ esclusive di un'edizione.
 | Client routing | `react-router` 8, basato su hash | Il routing basato su percorso non era disponibile: `/incidents/:providerId/:incidentId` è già un endpoint API. |
 | Client i18n | `react-i18next` | Cataloghi piatti, interpolazione a parentesi singola, incorporati nel bundle invece che recuperati via fetch. |
 | Server state | TanStack Query | `refetchInterval` di 30 secondi, refetch al focus, sospeso mentre un dialogo o un campo è in uso. |
-| Container | un `Dockerfile` multi-stage | `--target light` / `--target ui`, `node:26-alpine`. |
+| Container | un `Dockerfile` multi-stage | `--target light` / `--target ui`, distroless `nodejs26-debian13`. |
 
 Dipendenze a runtime, in modo esaustivo: `zod` e `yaml` (entrambe le edizioni), `express`
 e `web-push` (UI, dove viene costruito il canale Web Push). Tutto ciò che la dashboard usa — React, Vite, Tailwind, le
@@ -902,8 +902,8 @@ firma cosign, all'SBOM e alla provenance che la release allega:
 - `.github/workflows/scorecard.yml` esegue OpenSSF Scorecard ogni lunedì e a
   ogni push su `main` (legge solo il branch di default) e pubblica il punteggio
   dietro il badge del README.
-- Entrambe le righe `FROM` del `Dockerfile` fissano `node:<major>-alpine` per
-  digest, e Renovate propone il nuovo digest quando il tag viene ripubblicato.
+- Ogni riga `FROM` del `Dockerfile` fissa la sua base — `node:<major>-alpine`,
+  `node:<major>-slim` e la distroless `nodejs<major>-debian13` — per digest, e Renovate propone il nuovo digest quando il tag viene ripubblicato.
   Le action di terze parti nei nuovi workflow sono fissate per commit con la
   versione in un commento; Renovate le sposta con il gruppo delle GitHub Actions.
 
@@ -918,8 +918,9 @@ un solo commit su `dev` e cambia insieme tutto ciò che nomina la major:
 - `.nvmrc`, che CI e workflow di release leggono tramite `node-version-file`;
 - `engines.node` in `package.json`, che `engine-strict` trasforma nel rifiuto
   di installare su un Node più vecchio;
-- entrambe le righe `FROM node:<major>-alpine@sha256:…` del `Dockerfile`, con
-  il digest del nuovo tag, e il `target`
+- ogni riga `FROM node:<major>-…@sha256:…` del `Dockerfile` e quella distroless
+  `nodejs<major>-debian13` (e il suo nome in `renovate.json`), con il digest del
+  nuovo tag, e il `target`
   esbuild della build SEA in `tools/build-sea.mjs`;
 - la major di `@types/node`.
 

@@ -9,6 +9,8 @@ import {
   componentSelectionSchema,
   muteSchedulesSchema,
   operatorMaintenanceWindowsSchema,
+  publicPageSchema,
+  type PublicPageSetting,
   serviceDefinitionSchema,
 } from "../core/config.schema.ts";
 import { type ServiceDefinition } from "../core/configSource.interface.ts";
@@ -36,6 +38,7 @@ const serviceRowSchema = z.object({
   impact: z.string().nullable(),
   owner: z.string().nullable(),
   runbook: z.string().nullable(),
+  public_page: z.string().nullable(),
   tags: z.string().nullable(),
   mute_schedules: z.string().nullable(),
   maintenance_windows: z.string().nullable(),
@@ -66,7 +69,7 @@ export function listServices(db: DatabaseSync): ServiceDefinition[] {
       // A removed provider is invisible to everything that reads this: it stops
       // being polled, drops off the dashboard and out of every count, while its
       // history waits out the grace period.
-      `SELECT id, name, adapter, base_url, options, enabled, components, scope_to_components, favorite, interval_minutes, interval_seconds, muted_until, group_name, depends_on, cross_checks, sla_target, outage_cost_per_hour, authority, impact, owner, runbook, tags, mute_schedules, maintenance_windows
+      `SELECT id, name, adapter, base_url, options, enabled, components, scope_to_components, favorite, interval_minutes, interval_seconds, muted_until, group_name, depends_on, cross_checks, sla_target, outage_cost_per_hour, authority, impact, owner, runbook, public_page, tags, mute_schedules, maintenance_windows
        FROM services WHERE deleted_at IS NULL ORDER BY id`,
     )
     .all()
@@ -128,6 +131,7 @@ export function listServices(db: DatabaseSync): ServiceDefinition[] {
       // list that no longer parses reads as no list: a planned mute that cannot
       // be read must lose to the alert, never silence it.
       ...(row.runbook === null ? {} : { runbook: row.runbook }),
+      ...publicPageField(row.public_page),
       ...jsonColumn("tags", row.tags, serviceDefinitionSchema.shape.tags.unwrap()),
       ...jsonColumn("muteSchedules", row.mute_schedules, muteSchedulesSchema),
       ...jsonColumn("maintenanceWindows", row.maintenance_windows, operatorMaintenanceWindowsSchema),
@@ -151,6 +155,33 @@ function jsonColumn<K extends string, T>(
   return parsed.success && parsed.data.length > 0 ? ({ [key]: parsed.data } as Partial<Record<K, T[]>>) : {};
 }
 
+/**
+ * The public-page setting as its column: null when it says nothing (every
+ * field absent or at its default), so "as before" is one stored shape.
+ */
+function publicPageColumn(value: PublicPageSetting | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const kept: PublicPageSetting = {
+    ...(value.visible === false ? { visible: false } : {}),
+    ...(value.alias === undefined ? {} : { alias: value.alias }),
+    ...(value.detail === undefined || value.detail === "full" ? {} : { detail: value.detail }),
+  };
+  return Object.keys(kept).length === 0 ? null : JSON.stringify(kept);
+}
+
+/** The stored setting as the optional field it is; an unreadable one reads as absent, i.e. the default. */
+function publicPageField(value: string | null): { publicPage?: PublicPageSetting } {
+  if (value === null) return {};
+  let raw: unknown;
+  try {
+    raw = JSON.parse(value);
+  } catch {
+    return {};
+  }
+  const parsed = publicPageSchema.safeParse(raw);
+  return parsed.success ? { publicPage: parsed.data } : {};
+}
+
 /** A list as its column: null for none, so an emptied list reads back as absent. */
 const listColumn = (list: readonly unknown[] | null | undefined): string | null =>
   list === null || list === undefined || list.length === 0 ? null : JSON.stringify(list);
@@ -161,7 +192,7 @@ export function insertService(
 ): void {
   const parsed = serviceDefinitionSchema.parse(definition);
   db.prepare(
-    "INSERT INTO services (id, name, adapter, base_url, options, enabled, components, scope_to_components, favorite, interval_minutes, interval_seconds, muted_until, group_name, depends_on, cross_checks, sla_target, outage_cost_per_hour, authority, impact, owner, runbook, tags, mute_schedules, maintenance_windows, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO services (id, name, adapter, base_url, options, enabled, components, scope_to_components, favorite, interval_minutes, interval_seconds, muted_until, group_name, depends_on, cross_checks, sla_target, outage_cost_per_hour, authority, impact, owner, runbook, public_page, tags, mute_schedules, maintenance_windows, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
     parsed.id,
     parsed.name,
@@ -184,6 +215,7 @@ export function insertService(
     parsed.impact ?? null,
     parsed.owner ?? null,
     parsed.runbook ?? null,
+    publicPageColumn(parsed.publicPage),
     listColumn(parsed.tags),
     listColumn(parsed.muteSchedules),
     listColumn(parsed.maintenanceWindows),
@@ -242,6 +274,8 @@ export const servicePatchSchema = serviceDefinitionSchema
     owner: serviceDefinitionSchema.shape.owner.unwrap().nullable().optional(),
     /** Null clears the runbook, the tags, the planned mutes or the declared windows (roadmap 5.1–5.4). */
     runbook: serviceDefinitionSchema.shape.runbook.unwrap().nullable().optional(),
+  /** Null puts the provider back on the public page exactly as it was (roadmap 9.12). */
+  publicPage: publicPageSchema.nullable().optional(),
     tags: serviceDefinitionSchema.shape.tags.unwrap().nullable().optional(),
     muteSchedules: muteSchedulesSchema.nullable().optional(),
     maintenanceWindows: operatorMaintenanceWindowsSchema.nullable().optional(),
@@ -296,6 +330,7 @@ export function updateService(
   if (parsed.impact !== undefined) columns["impact"] = parsed.impact;
   if (parsed.owner !== undefined) columns["owner"] = parsed.owner;
   if (parsed.runbook !== undefined) columns["runbook"] = parsed.runbook;
+  if (parsed.publicPage !== undefined) columns["public_page"] = publicPageColumn(parsed.publicPage);
   if (parsed.tags !== undefined) columns["tags"] = listColumn(parsed.tags);
   if (parsed.muteSchedules !== undefined) columns["mute_schedules"] = listColumn(parsed.muteSchedules);
   if (parsed.maintenanceWindows !== undefined)

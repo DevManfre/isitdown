@@ -143,6 +143,25 @@ export const operatorMaintenanceWindowsSchema = z
   .array(operatorMaintenanceWindowSchema)
   .max(50);
 
+/** How much of a provider the public page may say — roadmap 9.12. Ordered: each level adds to the one before. */
+export const PUBLIC_DETAILS = ["status", "incidents", "full"] as const;
+
+/**
+ * One provider's privacy on the public page. Every field is optional and the
+ * empty object means "as before": an upgrade never publishes more than it did.
+ * The alias is plain text (the page escapes it), bounded like a name.
+ */
+export const publicPageSchema = z.object({
+  visible: z.boolean().optional()
+    .describe("false keeps the provider off the public page entirely. Default true."),
+  alias: z.string().trim().min(1).max(80).optional()
+    .describe("The name the public page shows instead of the real one."),
+  detail: z.enum(PUBLIC_DETAILS).optional()
+    .describe("status: status only; incidents: plus open incident titles; full: everything the page carries. Default full."),
+});
+
+export type PublicPageSetting = z.infer<typeof publicPageSchema>;
+
 export const serviceDefinitionSchema = z.object({
   id: slug.describe("Unique lowercase slug for this provider (letters, digits, dashes)."),
   name: z.string().trim().min(1).describe("Display name."),
@@ -210,6 +229,14 @@ export const serviceDefinitionSchema = z.object({
     .describe("Components to watch, each with its id and name; empty watches the whole page."),
   scopeToComponents: z.boolean().default(false)
     .describe("true derives the provider's status from the selected components only. Default false."),
+  /**
+   * How this provider appears on the public status page — roadmap 9.12. Absent
+   * means exactly what the page did before this existed: shown, under its own
+   * name, with everything it carries. Enforced where the page is projected
+   * (`src/ui/publicPage.ts`), never in the client.
+   */
+  publicPage: publicPageSchema.optional()
+    .describe("How the public status page shows this provider: visible, alias, detail level."),
   /**
    * A star (roadmap 5.14): listed first, always on the wallboard, always in the
    * weekly summary. Absent reads as not starred, so a file that never heard of
