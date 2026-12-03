@@ -9,6 +9,11 @@
 #   An accepted CVE is an entry in .trivyignore.yaml with a reason and an expiry
 #   date (tools/cve-exceptions.mjs), never a flag that turns the scan off.
 #
+# The scanner's daily database cache (cache-trivy-<date>, ~100 MB) is saved only
+# off pull requests: each pull request ref used to keep its own copy and the
+# repository cache fills up (tools/cache-prune.mjs). A pull request downloads
+# the database instead of restoring it.
+#
 # Third-party actions are pinned by commit, with the version beside it;
 # Renovate moves the commit with the tag (renovate.json, GitHub Actions group).
 name: Supply chain
@@ -46,6 +51,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          cache: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
           scan-type: fs
           scan-ref: package-lock.json
           scanners: vuln
@@ -69,6 +75,7 @@ jobs:
         run: docker build --target "${{ matrix.target }}" -t "isitdown:${{ matrix.target }}-scan" .
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          cache: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
           image-ref: isitdown:${{ matrix.target }}-scan
           scanners: vuln
           severity: HIGH,CRITICAL

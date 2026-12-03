@@ -7,6 +7,18 @@
 # Both editions come out of the same Dockerfile and the `ui` stage starts FROM
 # `light`, so one buildx invocation per target is enough; there is no
 # cross-image dependency to resolve.
+#
+# The slow work overlaps the wait for CI instead of queueing behind it:
+#
+#   wait-ci ─────────────────────────────┐
+#   build   (images, by digest, no tags) ─┼─> publish (sign, tag, GitHub release)
+#   assets  (binary + notes, artifact) ───┘
+#
+# Nothing a user can pull or see is made until `publish`, and `publish` needs
+# `wait-ci`: the four image tags, the signatures and the GitHub release exist
+# only for a commit whose CI passed. What `build` pushes is untagged — a manifest
+# addressable only by its digest — so when CI fails the registry is left with an
+# orphan nobody can reach by name (GHCR garbage-collects untagged versions).
 name: Release
 
 on:
@@ -19,11 +31,9 @@ on:
         required: true
         type: string
 
+# Nothing by default; each job asks for exactly what it does.
 permissions:
-  contents: write # create the GitHub release
-  packages: write # push to GHCR
-  id-token: write # keyless cosign signing via the workflow's OIDC token
-  checks: read # CI's `verify` check on the tagged commit
+  contents: read
 
 env:
   # GHCR rejects an uppercase reference, and the owner is spelled DevManfre.
@@ -32,41 +42,37 @@ env:
   # as an input. Pushed, there is no input and the ref is the tag.
   TAG: ${{ inputs.tag || github.ref_name }}
 
+# One release per tag at a time, whichever way it started; a second one queues
+# behind the first rather than pushing the same images beside it. On the whole
+# run, not on one job, so two runs never interleave their jobs.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
-  release:
+  # A tag push does not run the CI workflow, and an image nobody verified
+  # must not reach a registry. Rather than re-running a subset of it here,
+  # wait for CI's own `verify` check on the tagged commit — the same check
+  # `main`'s ruleset requires, and a superset of what this step used to run
+  # (coverage floors, build, bundle budget, visual baselines). A tag pushed
+  # right behind `main` waits for that run instead of racing it; a commit
+  # CI never saw, or one it failed, stops the release here — and with it
+  # `publish`, so nothing is tagged, signed or released.
+  wait-ci:
     runs-on: ubuntu-latest
-    # One release per tag at a time, whichever way it started; a second one
-    # queues behind the first rather than pushing the same images beside it.
-    concurrency:
-      group: release-${{ inputs.tag || github.ref_name }}
-      cancel-in-progress: false
+    permissions:
+      contents: read
+      checks: read # CI's `verify` check on the tagged commit
     steps:
-      # Full history: the release notes are generated from the commits since
-      # the previous tag. The tag, not the caller's `main`, is what is built.
       - uses: actions/checkout@v5
         with:
           ref: refs/tags/${{ env.TAG }}
-          fetch-depth: 0
 
       # The commit the tag points at — for a pushed tag the same one as
       # GITHUB_SHA, for a called run the `main` commit that was tagged.
       - name: Resolve the tagged commit
         run: echo "RELEASE_SHA=$(git rev-parse "refs/tags/$TAG^{commit}")" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      # A tag push does not run the CI workflow, and an image nobody verified
-      # must not reach a registry. Rather than re-running a subset of it here,
-      # wait for CI's own `verify` check on the tagged commit — the same check
-      # `main`'s ruleset requires, and a superset of what this step used to run
-      # (coverage floors, build, bundle budget, visual baselines). A tag pushed
-      # right behind `main` waits for that run instead of racing it; a commit
-      # CI never saw, or one it failed, stops the release here.
       - name: Wait for CI on the tagged commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -84,10 +90,29 @@ jobs:
           echo "no finished CI run on $RELEASE_SHA after 30 minutes" >&2
           exit 1
 
+  # Both editions, pushed by digest and without a tag. `packages: write` lives
+  # here and nowhere else a build runs; no `id-token`, so this job cannot sign
+  # anything, and no `contents: write`, so it cannot release.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the untagged images to GHCR
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      light: ${{ steps.light.outputs.digest }}
+      ui: ${{ steps.ui.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      # First, so a tag that disagrees with package.json costs seconds, not a
+      # multi-arch build. jq rather than node: this job has no setup-node.
       - name: Read the version from package.json
         id: version
         run: |
-          version=$(node -p "require('./package.json').version")
+          version=$(jq -r .version package.json)
           if [ "v$version" != "$TAG" ]; then
             echo "tag $TAG does not match package.json version $version" >&2
             exit 1
@@ -106,6 +131,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # `outputs` replaces `push`/`tags`: the image goes to the registry as a
+      # bare manifest (`push-by-digest`), named only by its digest. `publish`
+      # gives it the four tags once CI is known good. The digest is the one of
+      # the multi-platform index, attestations included.
       - name: Build and push the Light edition
         id: light
         uses: docker/build-push-action@v6
@@ -113,10 +142,7 @@ jobs:
           context: .
           target: light
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:light-latest
-            ${{ env.IMAGE }}:light-v${{ steps.version.outputs.version }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           # Without a cache the arm64 leg roughly doubles the release time.
           cache-from: type=gha,scope=light
           cache-to: type=gha,mode=max,scope=light
@@ -130,27 +156,36 @@ jobs:
           context: .
           target: ui
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:ui-latest
-            ${{ env.IMAGE }}:ui-v${{ steps.version.outputs.version }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=ui
           cache-to: type=gha,mode=max,scope=ui
           sbom: true
           provenance: mode=max
 
-      - uses: sigstore/cosign-installer@v3
+  # Everything the GitHub release carries besides the images, made while CI
+  # runs and handed to `publish` as an artifact. No registry or signing access.
+  assets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Full history: the release notes are generated from the commits since
+      # the previous tag. The tag, not the caller's `main`, is what is built.
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
 
-      # Keyless: the signature is bound to this workflow's identity, so a
-      # verifier can check *what built the image*, not just that it is signed.
-      - name: Sign both images
-        run: |
-          cosign sign --yes "${IMAGE}@${{ steps.light.outputs.digest }}"
-          cosign sign --yes "${IMAGE}@${{ steps.ui.outputs.digest }}"
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
 
       # Grouped by commit TITLE — see tools/release-notes.mjs.
       - name: Generate the release notes
-        run: node tools/release-notes.mjs "$TAG" > release-notes.md
+        run: node tools/release-notes.mjs "$TAG" release-notes.md
 
       # The single-file Light edition (roadmap 6.7), for an operator who wants
       # neither Docker nor a Node install. Built on the runner whose Node is
@@ -162,21 +197,90 @@ jobs:
 
       - name: Name the binary after the release
         run: |
-          mv dist/sea/isitdown-light "isitdown-light-${TAG}-linux-x64"
-          sha256sum "isitdown-light-${TAG}-linux-x64" > "isitdown-light-${TAG}-linux-x64.sha256"
+          mkdir release-assets
+          mv dist/sea/isitdown-light "release-assets/isitdown-light-${TAG}-linux-x64"
+          (cd release-assets && sha256sum "isitdown-light-${TAG}-linux-x64" > "isitdown-light-${TAG}-linux-x64.sha256")
+          mv release-notes.md release-assets/
+          # config.schema.json (roadmap 11.5): the schema of this version's
+          # config.yml, at a URL that never moves once the release exists.
+          cp schema/config.schema.json release-assets/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job that makes anything public, and it runs only when CI passed,
+  # the images are built and the assets exist.
+  publish:
+    needs: [wait-ci, build, assets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      packages: write # tag the images in GHCR
+      id-token: write # keyless cosign signing via the workflow's OIDC token
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: sigstore/cosign-installer@v3
+
+      # Keyless: the signature is bound to this workflow's identity, so a
+      # verifier can check *what built the image*, not just that it is signed.
+      # Signed before the tags exist, so `latest` is never visible unsigned.
+      # A signature belongs to the digest, not to a tag, so it covers every
+      # tag put on it below.
+      - name: Sign both images
+        run: |
+          cosign sign --yes "${IMAGE}@${{ needs.build.outputs.light }}"
+          cosign sign --yes "${IMAGE}@${{ needs.build.outputs.ui }}"
+
+      # `imagetools create` from a single source index re-publishes that index
+      # as it is, so the tag points at the very digest that was built and
+      # signed, with its SBOM and provenance attestation manifests. The check
+      # after each tagging fails the release if the digest ever differs.
+      - name: Tag the images
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          LIGHT: ${{ needs.build.outputs.light }}
+          UI: ${{ needs.build.outputs.ui }}
+        run: |
+          tag_image() {
+            digest=$1; shift
+            args=()
+            for t in "$@"; do args+=(-t "$t"); done
+            docker buildx imagetools create "${args[@]}" "${IMAGE}@${digest}"
+            for t in "$@"; do
+              got=$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)
+              if [ "$got" != "$digest" ]; then
+                echo "$t is $got, expected $digest" >&2
+                exit 1
+              fi
+            done
+          }
+          tag_image "$LIGHT" "${IMAGE}:light-latest" "${IMAGE}:light-v${VERSION}"
+          tag_image "$UI" "${IMAGE}:ui-latest" "${IMAGE}:ui-v${VERSION}"
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: release-assets
+          path: release-assets
 
       # tag_name explicit: its default is github.ref, which a called run has
       # pointing at `main`.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
-          body_path: release-notes.md
+          body_path: release-assets/release-notes.md
           make_latest: true
           # Attached rather than pushed anywhere: a 120MB binary is a download
           # an operator asks for once, not something a registry should carry.
-          # config.schema.json (roadmap 11.5): the schema of this version's
-          # config.yml, at a URL that never moves once the release exists.
           files: |
-            isitdown-light-${{ env.TAG }}-linux-x64
-            isitdown-light-${{ env.TAG }}-linux-x64.sha256
-            schema/config.schema.json
+            release-assets/isitdown-light-${{ env.TAG }}-linux-x64
+            release-assets/isitdown-light-${{ env.TAG }}-linux-x64.sha256
+            release-assets/config.schema.json

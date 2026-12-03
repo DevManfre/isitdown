@@ -440,6 +440,15 @@ sei run verdi; un test controlla che ogni job definito in `ci.yml` ne abbia uno.
 Oltre il tetto è un avviso, mai un run rosso — il tetto si alza nel commit che
 rende il job più lento, spiegando perché.
 
+**La cache di Actions** ha un tetto di 10 GB per repository, e quando è piena
+GitHub sfratta per prima la cache buildkit della release — senza la quale il ramo
+arm64 raddoppia. `.github/workflows/cache-cleanup.yml` la tiene sotto: quando una
+pull request si chiude cancella le sue cache, e una volta a settimana
+`tools/cache-prune.mjs` tiene solo il database Trivy e la cache npm più recenti
+per branch e scarta ogni cache salvata sotto un tag. Le cache di buildkit,
+Playwright, del binario di Trivy e di CodeQL non vengono mai toccate.
+`node tools/cache-prune.mjs --dry-run` elenca cosa cancellerebbe.
+
 La soglia di copertura (roadmap 7.2) è un minimo garantito, non un obiettivo da
 rincorrere. Sono due, perché le due suite coprono metà diverse: il server e il
 core devono restare al 95% delle righe, al 90% dei rami e al 93% delle
@@ -759,12 +768,25 @@ Tre workflow, e la versione vive in un posto solo.
 
 `.github/workflows/ci.yml` gira su ogni pull request e su ogni push su `dev` o
 `main`, come job affiancati su runner propri — typecheck, lint e parità
-del README; `coverage:server` e `test:integration`; Vitest diviso su due runner
+del README; `coverage:server`; `test:integration`; Vitest diviso su due runner
 (`coverage:web:shard`), poi unito e confrontato con la soglia
-(`coverage:web:merge`); e `build`, `check:bundle` e `test:visual` — così un run
-dura quanto il suo percorso più lento. Un ultimo job, `verify`, passa solo se
-sono passati tutti gli altri: è il check che la ruleset di `main` richiede e
-quello che legge la release.
+(`coverage:web:merge`); `build`, `check:bundle` e `test:visual` per le viste;
+`build:catalog` e `test:visual:stories` per il catalogo dei componenti, su un
+runner suo; e lo smoke test dell'immagine — così un run dura quanto il suo
+percorso più lento. Un ultimo job, `verify`, passa solo se sono passati tutti gli
+altri: è il check che la ruleset di `main` richiede e quello che legge la release.
+
+Un primo job, `gate` (`tools/ci-gate.mjs`), salta tutto questo quando l'albero è
+già stato verificato. Un rilascio fa girare la CI tre volte sullo stesso albero —
+su `dev`, sulla pull request `release/vX.Y.Z`, su `main` dopo il merge — e gli
+ultimi due ripetevano soltanto il primo. Il gate passa solo per un push su `main`
+o per una pull request `release/*` dello stesso repository verso `main`, il cui
+commit è un merge con un secondo genitore che ha già un `verify` verde, e il cui
+albero differisce da quel genitore solo nei path che `.mergeexclude` tiene fuori
+da `main`. Allora ogni altro job viene saltato e `verify` passa in pochi secondi;
+qualsiasi altro caso, o qualsiasi dubbio (errore dell'API, nessun secondo
+genitore), fa girare tutto. I path esclusi sono replicati nel tool, perché
+`.mergeexclude` stesso non arriva mai su `main`; un test fallisce se divergono.
 
 Una release è un tag. `package.json` resta `private` (niente viene pubblicato su
 npm) ma il suo `version` è l'unica fonte di verità:
@@ -806,15 +828,20 @@ quindi quel rilascio parte una volta sola, dal push del tag; inoltre il job di
 rilascio è serializzato per tag, così due run della stessa versione non
 pubblicano mai in parallelo.
 
-In entrambi i casi `.github/workflows/release.yml` gira sul tag: prima attende
-il check `verify` della CI sul commit taggato (un tag non fa scattare la CI da
-solo, quindi legge il run avviato dal push di `main`) e si ferma se è fallito, si
-rifiuta di procedere se tag e
-`package.json` non concordano, costruisce entrambi i target per `linux/amd64` e
-`linux/arm64` — lo stage di build gira una sola volta sulla piattaforma del
-runner, perché il suo output è JavaScript puro, così sotto emulazione arm64 resta
-solo l'`npm ci` di produzione — pubblica i quattro tag GHCR con SBOM e provenance, firma i due
-digest con `cosign` keyless e crea la release su GitHub.
+In entrambi i casi `.github/workflows/release.yml` gira sul tag, come tre job
+affiancati e un quarto dopo di loro. `wait-ci` attende il check `verify` della CI
+sul commit taggato (un tag non fa scattare la CI da solo, quindi legge il run
+avviato dal push di `main`) e fallisce se quel run è fallito. `build` si rifiuta
+di procedere se tag e `package.json` non concordano, poi costruisce entrambi i
+target per `linux/amd64` e `linux/arm64` — lo stage di build gira una sola volta
+sulla piattaforma del runner, perché il suo output è JavaScript puro, così sotto
+emulazione arm64 resta solo l'`npm ci` di produzione — e li pubblica con SBOM e
+provenance **per digest, senza tag**. `assets` costruisce il binario in un solo
+file e le note di rilascio. Solo allora `publish` firma i due digest con `cosign`
+keyless, mette su di essi i quattro tag GHCR e crea la release su GitHub — così le
+immagini si costruiscono mentre la CI sta ancora girando, e niente che si possa
+scaricare per nome esiste prima che la CI sia verde. Una CI fallita lascia dietro
+di sé due digest senza tag, che nessuno può scaricare per tag.
 
 Lo stesso workflow costruisce l'edizione Light in un solo file (roadmap 6.7) con
 `npm run build:sea` e la allega alla release con accanto un `.sha256` — vedi
