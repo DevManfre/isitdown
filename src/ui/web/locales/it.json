@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "Revocare “{name}”?",
   "tokens.revoke.body": "Chi lo usa riceve 401 dalla richiesta successiva: non potrà più {access}. Non si può annullare: un nuovo token vuol dire aggiornarlo ovunque sia salvato questo.",
   "tokens.revoke.confirm": "Revoca token",
-  "tokens.revoke.done": "Token “{name}” revocato"
+  "tokens.revoke.done": "Token “{name}” revocato",
+  "passphrase.title": "Inserisci la passphrase",
+  "passphrase.lead": "Questa dashboard \u00e8 bloccata. La passphrase la apre su questo browser per 30 giorni.",
+  "passphrase.label": "Passphrase",
+  "passphrase.show": "Mostra",
+  "passphrase.hide": "Nascondi",
+  "passphrase.hint": "L'hai dimenticata? \u00c8 <0>{name}</0> sul server.",
+  "passphrase.unlock": "Sblocca",
+  "passphrase.checking": "Verifica\u2026",
+  "passphrase.wrong": "Non \u00e8 la passphrase di questa dashboard.",
+  "passphrase.limited": "Troppi tentativi. Aspetta un minuto e riprova.",
+  "passphrase.failed": "La dashboard non ha risposto. Riprova.",
+  "passphrase.lock": "Blocca la dashboard"
 }

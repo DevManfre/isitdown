@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "Révoquer « {name} » ?",
   "tokens.revoke.body": "Tout ce qui l’utilise reçoit 401 dès la requête suivante : il ne peut plus {access}. C’est irréversible — un nouveau jeton implique de le remplacer partout où celui-ci est enregistré.",
   "tokens.revoke.confirm": "Révoquer le jeton",
-  "tokens.revoke.done": "Jeton « {name} » révoqué"
+  "tokens.revoke.done": "Jeton « {name} » révoqué",
+  "passphrase.title": "Saisissez la phrase secr\u00e8te",
+  "passphrase.lead": "Ce tableau de bord est verrouill\u00e9. La phrase secr\u00e8te l'ouvre sur ce navigateur pendant 30 jours.",
+  "passphrase.label": "Phrase secr\u00e8te",
+  "passphrase.show": "Afficher",
+  "passphrase.hide": "Masquer",
+  "passphrase.hint": "Oubli\u00e9e ? C'est <0>{name}</0> sur le serveur.",
+  "passphrase.unlock": "D\u00e9verrouiller",
+  "passphrase.checking": "V\u00e9rification\u2026",
+  "passphrase.wrong": "Ce n'est pas la phrase secr\u00e8te de ce tableau de bord.",
+  "passphrase.limited": "Trop de tentatives. Attendez une minute, puis r\u00e9essayez.",
+  "passphrase.failed": "Le tableau de bord n'a pas r\u00e9pondu. R\u00e9essayez.",
+  "passphrase.lock": "Verrouiller le tableau de bord"
 }

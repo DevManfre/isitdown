@@ -8,6 +8,7 @@ import { createQueryClient } from "@/lib/queryClient.ts";
 import { BusyProvider } from "@/hooks/useBusy.tsx";
 import { LiveProvider } from "@/hooks/useLive.tsx";
 import { ThemeProvider } from "@/hooks/useTheme.tsx";
+import { PassphraseGate } from "@/components/PassphraseGate.tsx";
 import { stampStyleNonces } from "@/lib/cspNonce.ts";
 import { registerServiceWorker } from "@/lib/pwa.ts";
 import { router } from "@/routes.tsx";
@@ -36,13 +37,17 @@ createRoot(root).render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <ThemeProvider>
-          {/* Inside the query provider (it invalidates through the client) and
-              outside the router, so one stream serves every view. */}
-          <LiveProvider>
-            <BusyProvider>
-              <RouterProvider router={router} />
-            </BusyProvider>
-          </LiveProvider>
+          {/* Roadmap 9.2: nothing below mounts until the passphrase, when one
+              is set, has been given — the live stream included. */}
+          <PassphraseGate>
+            {/* Inside the query provider (it invalidates through the client) and
+                outside the router, so one stream serves every view. */}
+            <LiveProvider>
+              <BusyProvider>
+                <RouterProvider router={router} />
+              </BusyProvider>
+            </LiveProvider>
+          </PassphraseGate>
         </ThemeProvider>
       </QueryClientProvider>
     </I18nextProvider>

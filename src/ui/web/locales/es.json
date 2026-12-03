@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "¿Revocar «{name}»?",
   "tokens.revoke.body": "Lo que lo use recibirá 401 desde la siguiente petición: ya no podrá {access}. No se puede deshacer: un token nuevo implica actualizarlo dondequiera que esté guardado este.",
   "tokens.revoke.confirm": "Revocar token",
-  "tokens.revoke.done": "Token «{name}» revocado"
+  "tokens.revoke.done": "Token «{name}» revocado",
+  "passphrase.title": "Introduce la frase de acceso",
+  "passphrase.lead": "Este panel est\u00e1 bloqueado. La frase de acceso lo abre en este navegador durante 30 d\u00edas.",
+  "passphrase.label": "Frase de acceso",
+  "passphrase.show": "Mostrar",
+  "passphrase.hide": "Ocultar",
+  "passphrase.hint": "\u00bfLa olvidaste? Es <0>{name}</0> en el servidor.",
+  "passphrase.unlock": "Desbloquear",
+  "passphrase.checking": "Comprobando\u2026",
+  "passphrase.wrong": "Esa no es la frase de acceso de este panel.",
+  "passphrase.limited": "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
+  "passphrase.failed": "El panel no respondi\u00f3. Vuelve a intentarlo.",
+  "passphrase.lock": "Bloquear el panel"
 }
