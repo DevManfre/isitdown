@@ -185,7 +185,7 @@ jobs:
 
       # Grouped by commit TITLE — see tools/release-notes.mjs.
       - name: Generate the release notes
-        run: node tools/release-notes.mjs "$TAG" release-notes.md
+        run: node tools/release-notes.mjs "$TAG" > release-notes.md
 
       # The single-file Light edition (roadmap 6.7), for an operator who wants
       # neither Docker nor a Node install. Built on the runner whose Node is
