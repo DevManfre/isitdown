@@ -47,7 +47,10 @@ export const BUDGET = {
   // 55 -> 56 (+1: RATE_LIMITS): rate limiting of writes and of /push, ALE-97
   // (roadmap 9.9). One variable for three buckets, with defaults that need no
   // setting; `off` is there for a test rig or a proxy that limits already.
-  envVars: 56,
+  // 56 -> 57 (+1: DASHBOARD_PASSPHRASE): one shared passphrase for the dashboard,
+  // ALE-100 (roadmap 9.2). A secret, so environment only (with its _FILE form);
+  // the session length is fixed at 30 days rather than a second variable.
+  envVars: 57,
   subsystems: 9,
   targets: 13,
   adapters: 30,
