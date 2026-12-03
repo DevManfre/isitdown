@@ -4,16 +4,37 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.56.1 — 2026-12-03
+
+### DOCS
+
+- 📝 document the CI gate, the overlapped release and cache pruning
+
+### RELEASE
+
+- 🔨 run the whole release flow from one script
+- 👷 build the images while waiting for CI
+
+### CI
+
+- 👷 prune stale Actions caches before they evict the release cache
+- 👷 skip the heavy jobs on a tree dev already verified
+
 ## v2.56.0 — 2026-12-02
+
+### PUBLIC PAGE
+
+- ✅ match the vendor link with a regex so CodeQL reads it as a test
+- ✨ add the public page section to the service dialog
+- 🔒️ add per-provider visibility, alias and detail level
+
+### RELEASE
+
+- 🔖 bump the version to 2.56.0
 
 ### VISUAL
 
 - ✅ agree the public page section's catalog stories
-
-### PUBLIC PAGE
-
-- ✨ add the public page section to the service dialog
-- 🔒️ add per-provider visibility, alias and detail level
 
 ### DOCS
 

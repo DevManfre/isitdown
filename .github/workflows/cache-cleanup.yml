@@ -1,0 +1,65 @@
+# The Actions cache is capped at 10 GB per repository and evicts the least
+# recently used entry when full — which would be release.yml's buildkit blobs
+# on main, the one entry worth keeping. So the rest is pruned before it gets
+# there (selection logic and rules: tools/cache-prune.mjs):
+#
+# - a closed pull request drops every cache of its own ref;
+# - every Sunday (or by hand), tag refs are emptied and each ref keeps only its
+#   newest Trivy database and newest node_modules cache.
+#
+# A pull request from a fork runs with a read-only token and cannot delete
+# anything: the job is skipped for it, and its caches age out with the weekly
+# sweep (which leaves one of each family per ref) or by eviction.
+name: Cache cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "43 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "List what would be deleted, delete nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    name: Drop the closed pull request's caches
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      # The base branch, never the pull request's own code: this job holds a
+      # token that can delete caches.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - run: node tools/cache-prune.mjs --pr "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+  sweep:
+    name: Weekly sweep
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node tools/cache-prune.mjs ${{ inputs.dry-run && '--dry-run' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
