@@ -4,16 +4,18 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
-## v2.56.1 — 2026-12-03
+## v2.56.2 — 2026-12-03
+
+### RELEASE
+
+- 🐛 restore the redirect that writes the release notes
+- 🔖 bump the version to 2.56.1
+- 🔨 run the whole release flow from one script
+- 👷 build the images while waiting for CI
 
 ### DOCS
 
 - 📝 document the CI gate, the overlapped release and cache pruning
-
-### RELEASE
-
-- 🔨 run the whole release flow from one script
-- 👷 build the images while waiting for CI
 
 ### CI
 
