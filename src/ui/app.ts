@@ -1,5 +1,6 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
-import { apiToken } from "./apiToken.ts";
+import { apiToken, presentedToken, readTokenPolicy, tokenIsValid } from "./apiToken.ts";
+import { authRoutes, passphraseGate, readPassphrase, RECOMMENDED_MIN_LENGTH, sessionKeys } from "./passphrase.ts";
 import { originGuard } from "./originGuard.ts";
 import { createRateLimiter, rateLimit, readRateLimits } from "./rateLimit.ts";
 import { dashboardPage, securityHeaders } from "./securityHeaders.ts";
@@ -68,6 +69,29 @@ export function createApp(runtime: UiRuntimeCore): Express {
     const limiter = createRateLimiter(rateLimits.limits);
     app.use(rateLimit(limiter, proxy.trust, (kind) => runtime.metrics.recordRateLimited(kind)));
   }
+  // Roadmap 9.2: with `DASHBOARD_PASSPHRASE` set, nothing but the shell and
+  // what is public by construction answers without its session or a token.
+  // Before the token check, which reads how the request got in.
+  const passphrase = readPassphrase(runtime.env);
+  const keys = passphrase === "" ? null : sessionKeys(passphrase);
+  if (keys !== null) {
+    if (passphrase.length < RECOMMENDED_MIN_LENGTH) {
+      runtime.logger.warn(`DASHBOARD_PASSPHRASE is shorter than ${RECOMMENDED_MIN_LENGTH} characters; a longer one is much harder to guess`);
+    }
+    const tokenPolicy = readTokenPolicy(runtime.env);
+    app.use(
+      passphraseGate({
+        keys,
+        trust: proxy.trust,
+        tokenValid: (req) =>
+          tokenIsValid(
+            tokenPolicy,
+            presentedToken({ authorization: req.get("authorization"), apiToken: req.get("x-api-token") }),
+            runtime.apiTokens,
+          ),
+      }),
+    );
+  }
   // Then, before the body parsers: a request this instance will not answer
   // should be refused before 512 MB of it has been read (roadmap 4.15). Does
   // nothing at all unless `API_TOKEN` is set.
@@ -84,6 +108,7 @@ export function createApp(runtime: UiRuntimeCore): Express {
   // refuse exactly the backup worth restoring.
   app.use(express.raw({ limit: "512mb", type: ["application/octet-stream", "application/x-sqlite3"] }));
 
+  app.use(authRoutes({ keys, trust: proxy.trust }));
   app.use(statusRoutes(runtime));
   app.use(eventsRoutes(runtime));
   app.use(historyRoutes(runtime));

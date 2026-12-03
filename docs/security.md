@@ -23,6 +23,7 @@ default, and named in [11.4](#114-surfaces-reachable-from-off-the-machine).
 |---|---|---|
 | Whoever can reach the UI edition's port, with no `API_TOKEN` set | Everything: every route, read and write | The port *is* the boundary. Bound to `127.0.0.1`, that is the operator. |
 | A request from the loopback, with `API_TOKEN` set | Everything (unless `API_LOCAL_BYPASS=false`) | Keeps the operator's own dashboard working with no token in the browser. |
+| Whoever knows `DASHBOARD_PASSPHRASE` | Everything, from any host, for 30 days per login | Roadmap 9.2: one shared secret, not accounts. Once set, this machine is no longer trusted on its address alone — only a session or a token gets in ([configuration §3.12](configuration.md#312-reaching-the-api-from-another-host)). |
 | The holder of `API_TOKEN` | Reading: `GET` and `HEAD`, from any host | One key, no identities, no expiry; it must never be worth more than reading ([configuration §3.12](configuration.md#312-reaching-the-api-from-another-host)). |
 | Whoever writes `config.yml` (Light) | Everything, including private addresses | Only the operator writes it. |
 | A plugin in `PLUGINS_DIR` | Everything the poller can do, every resolved credential | It is code, loaded into the process ([configuration §3.14](configuration.md#314-adapter-plugins)). |
@@ -69,6 +70,7 @@ Each is off until the operator turns it on.
 | Surface | Turned on by | Protected by | What it gives |
 |---|---|---|---|
 | The API with a token | `API_TOKEN` | The token, read-only | Every `GET`: configuration (without credential values), history, incidents |
+| The dashboard behind a passphrase | `DASHBOARD_PASSPHRASE` | The passphrase, ten guesses a minute per client; then a signed `HttpOnly`, `SameSite=Strict` cookie | Everything the operator can do |
 | `/public` | `PUBLIC_PAGE=true` | Nothing — it is public on purpose | The providers in `PUBLIC_PAGE_PROVIDERS` (all enabled ones when unset), minus any a provider's own `publicPage` setting hides, aliases or limits ([3.18](configuration.md#318-the-public-status-page)); it takes no request input |
 | `/push/:id` | `PUSH_TOKEN` | The token in the URL; `404` when unset | A trigger to read that provider *now* — the body is never parsed into a status |
 | `/heartbeat/:id` | `HEARTBEAT_TOKEN` | The token in the URL | A ping recorded for one heartbeat provider |
@@ -116,6 +118,13 @@ change channels, restore a backup, send notifications through the configured
 channels. This is why the Compose file binds to `127.0.0.1`; publishing the port
 wider is the operator's decision, and the answer is a reverse proxy with its own
 authentication in front, plus `API_TOKEN` and `API_LOCAL_BYPASS=false`.
+
+**With the dashboard passphrase.** Everything the operator can, like the row
+above, from any host that reaches the port. A stolen session cookie is worth
+the same until it expires or the passphrase changes; guessing the passphrase
+from a captured cookie means one scrypt derivation per guess. This is why a
+passphrase shorter than 12 characters is warned about at startup, and why the
+cookie is `Secure` whenever the request arrived over HTTPS.
 
 **With the API token.** Read everything a `GET` returns. Write nothing: any other
 method answers `403`, from this machine as much as from anywhere.

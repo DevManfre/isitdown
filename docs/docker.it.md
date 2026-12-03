@@ -120,9 +120,9 @@ dashboard a ogni modifica invece di richiedere un'immagine nuova — vedi
 | Filesystem root | in sola lettura; scrivibili: il volume dati, `/tmp` (tmpfs) | uguale |
 
 Il servizio `ui` pubblica `:3000` solo sul loopback dell'host: la dashboard non ha
-login se `API_TOKEN` non è impostato, quindi per impostazione predefinita solo questa
+login se non sono impostati `DASHBOARD_PASSPHRASE` o `API_TOKEN`, quindi per impostazione predefinita solo questa
 macchina può raggiungerla. Per aprirla alla LAN, cambia il lato sinistro della
-mappatura in `docker-compose.yml` in `0.0.0.0:3000` **e** imposta `API_TOKEN` (vedi
+mappatura in `docker-compose.yml` in `0.0.0.0:3000` **e** imposta `DASHBOARD_PASSPHRASE` per le persone o `API_TOKEN` per gli script (vedi
 [`BIND_HOST` e `API_TOKEN`](configuration.it.md#312-raggiungere-lapi-da-un-altro-host)).
 Dentro il container il server ascolta su `0.0.0.0` (`BIND_HOST`), perché la porta
 pubblicata arriva sull'interfaccia del container stesso.
