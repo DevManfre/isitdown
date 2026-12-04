@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "„{name}“ widerrufen?",
   "tokens.revoke.body": "Alles, was es nutzt, bekommt ab der nächsten Anfrage 401: Es kann nicht mehr {access}. Das lässt sich nicht rückgängig machen – ein neues Token heißt, es überall zu ersetzen, wo dieses gespeichert ist.",
   "tokens.revoke.confirm": "Token widerrufen",
-  "tokens.revoke.done": "Token „{name}“ widerrufen"
+  "tokens.revoke.done": "Token „{name}“ widerrufen",
+  "passphrase.title": "Passphrase eingeben",
+  "passphrase.lead": "Dieses Dashboard ist gesperrt. Die Passphrase entsperrt es in diesem Browser f\u00fcr 30 Tage.",
+  "passphrase.label": "Passphrase",
+  "passphrase.show": "Anzeigen",
+  "passphrase.hide": "Verbergen",
+  "passphrase.hint": "Vergessen? Sie steht als <0>{name}</0> auf dem Server.",
+  "passphrase.unlock": "Entsperren",
+  "passphrase.checking": "Wird gepr\u00fcft\u2026",
+  "passphrase.wrong": "Das ist nicht die Passphrase dieses Dashboards.",
+  "passphrase.limited": "Zu viele Versuche. Warte eine Minute und versuche es erneut.",
+  "passphrase.failed": "Das Dashboard hat nicht geantwortet. Versuche es erneut.",
+  "passphrase.lock": "Dashboard sperren"
 }

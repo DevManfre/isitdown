@@ -23,6 +23,7 @@ default, ed è elencata in [11.4](#114-superfici-raggiungibili-da-fuori-della-ma
 |---|---|---|
 | Chiunque raggiunga la porta della UI edition, senza `API_TOKEN` | Tutto: ogni route, lettura e scrittura | La porta *è* il confine. Legata a `127.0.0.1`, quella persona è l'operatore. |
 | Una richiesta dal loopback, con `API_TOKEN` impostato | Tutto (salvo `API_LOCAL_BYPASS=false`) | Tiene funzionante la dashboard dell'operatore senza token nel browser. |
+| Chi conosce `DASHBOARD_PASSPHRASE` | Tutto, da qualunque host, per 30 giorni a ogni accesso | Roadmap 9.2: un segreto condiviso, non account. Una volta impostata, questa macchina non è più fidata per il solo indirizzo: entra solo una sessione o un token ([configurazione §3.12](configuration.it.md#312-raggiungere-lapi-da-un-altro-host)). |
 | Chi ha `API_TOKEN` | Lettura: `GET` e `HEAD`, da qualunque host | Una chiave, nessuna identità, nessuna scadenza; non deve mai valere più della lettura ([configurazione §3.12](configuration.it.md#312-raggiungere-lapi-da-un-altro-host)). |
 | Chi scrive `config.yml` (Light) | Tutto, indirizzi privati compresi | Lo scrive solo l'operatore. |
 | Un plugin in `PLUGINS_DIR` | Tutto ciò che può fare il poller, ogni credenziale risolta | È codice, caricato nel processo ([configurazione §3.14](configuration.it.md#314-plugin-adapter)). |
@@ -72,6 +73,7 @@ Ognuna è spenta finché l'operatore non la accende.
 | Superficie | Accesa da | Protetta da | Cosa dà |
 |---|---|---|---|
 | L'API con un token | `API_TOKEN` | Il token, sola lettura | Ogni `GET`: configurazione (senza valori delle credenziali), storico, incidenti |
+| La dashboard dietro una passphrase | `DASHBOARD_PASSPHRASE` | La passphrase, dieci tentativi al minuto per client; poi un cookie firmato `HttpOnly`, `SameSite=Strict` | Tutto quel che può fare l'operatore |
 | `/public` | `PUBLIC_PAGE=true` | Niente — è pubblica di proposito | I provider in `PUBLIC_PAGE_PROVIDERS` (tutti quelli attivi se non impostata), meno quelli che l'impostazione `publicPage` del provider nasconde, rinomina o limita ([3.18](configuration.it.md#318-la-pagina-di-stato-pubblica)); non accetta input dalla richiesta |
 | `/push/:id` | `PUSH_TOKEN` | Il token nell'URL; `404` se non impostato | Un innesco per leggere quel provider *subito* — il body non viene mai interpretato come stato |
 | `/heartbeat/:id` | `HEARTBEAT_TOKEN` | Il token nell'URL | Un ping registrato per un provider heartbeat |
@@ -121,6 +123,13 @@ attraverso i canali configurati. È per questo che il file Compose fa il bind su
 `127.0.0.1`; pubblicare la porta più in largo è una scelta dell'operatore, e la
 risposta è un reverse proxy con la sua autenticazione davanti, più `API_TOKEN` e
 `API_LOCAL_BYPASS=false`.
+
+**Con la passphrase della dashboard.** Tutto quel che può l'operatore, come nel
+caso sopra, da qualunque host raggiunga la porta. Un cookie di sessione rubato
+vale lo stesso finché non scade o la passphrase non cambia; indovinare la
+passphrase da un cookie catturato costa una derivazione scrypt per tentativo. È
+per questo che una passphrase più corta di 12 caratteri produce un avviso
+all'avvio, e che il cookie è `Secure` ogni volta che la richiesta arriva su HTTPS.
 
 **Con il token API.** Legge tutto quel che restituisce un `GET`. Non scrive
 niente: ogni altro metodo risponde `403`, da questa macchina come da qualunque

@@ -107,6 +107,10 @@ export function openapiDocument(): Json {
         description:
           "The read-only status page, for readers who are not the operator.",
       },
+      {
+        name: "Session",
+        description: "The dashboard passphrase (DASHBOARD_PASSPHRASE): whether one is asked, logging in and out.",
+      },
       { name: "Meta", description: "This document." },
     ],
     paths,

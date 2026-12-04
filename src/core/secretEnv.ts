@@ -61,6 +61,7 @@ export const SECRET_ENV_VARS = [
   "SMTP_PASSWORD",
   // Instance access
   "API_TOKEN",
+  "DASHBOARD_PASSPHRASE",
   "PUSH_TOKEN",
   "HEARTBEAT_TOKEN",
   "OUTPOST_TOKEN",

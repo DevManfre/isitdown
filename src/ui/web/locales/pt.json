@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "Revogar “{name}”?",
   "tokens.revoke.body": "O que o usar recebe 401 a partir do pedido seguinte: deixa de poder {access}. Não se pode anular — um token novo obriga a atualizá-lo onde quer que este esteja guardado.",
   "tokens.revoke.confirm": "Revogar token",
-  "tokens.revoke.done": "Token “{name}” revogado"
+  "tokens.revoke.done": "Token “{name}” revogado",
+  "passphrase.title": "Introduza a frase-passe",
+  "passphrase.lead": "Este painel est\u00e1 bloqueado. A frase-passe abre-o neste navegador durante 30 dias.",
+  "passphrase.label": "Frase-passe",
+  "passphrase.show": "Mostrar",
+  "passphrase.hide": "Ocultar",
+  "passphrase.hint": "Esqueceu-se? \u00c9 <0>{name}</0> no servidor.",
+  "passphrase.unlock": "Desbloquear",
+  "passphrase.checking": "A verificar\u2026",
+  "passphrase.wrong": "Essa n\u00e3o \u00e9 a frase-passe deste painel.",
+  "passphrase.limited": "Demasiadas tentativas. Aguarde um minuto e tente novamente.",
+  "passphrase.failed": "O painel n\u00e3o respondeu. Tente novamente.",
+  "passphrase.lock": "Bloquear o painel"
 }

@@ -690,6 +690,7 @@ notification (roadmap 4.5).
 | `API_TOKEN` | UI | ✓ | — | A read-only bearer token ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — leaves every route open, which is right for an instance bound to `127.0.0.1`. Set it and a request carrying it may `GET` from any host; writes stay local-only. |
 | `ISITDOWN_URL` | CLI | | `http://localhost:3000` | The instance `isitdown status` asks ([CLI §10.8](cli.md#108-isitdown-status)). `--url` wins. |
 | `ISITDOWN_TOKEN` | CLI | ✓ | — | The token `isitdown status` sends; falls back to `API_TOKEN`. `--token` wins. |
+| `DASHBOARD_PASSPHRASE` | UI | ✓ | — | One shared passphrase for the dashboard ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — changes nothing. Set it and every private route asks for it, this machine included; the dashboard shows a login screen and keeps a session cookie for 30 days. |
 | `API_LOCAL_BYPASS` | UI | | `true` | Whether a request from this machine may skip `API_TOKEN`. Behind a reverse proxy on this host, either list the proxy in `TRUSTED_PROXY` (the real client then decides) or set this to `false`, since otherwise every forwarded request looks local. |
 | `TRUSTED_PROXY` | UI | | — | Addresses and CIDR ranges (IPv4 or IPv6, commas or spaces) of the reverse proxy this instance trusts (roadmap 9.3). Only a request whose connection comes from one of them may carry an identity (`IDENTITY_HEADER`) or an `X-Forwarded-For` that is read. Unset means no proxy is trusted. An entry that is neither an address nor a range is logged and ignored. See [Docker §4.13](docker.md#413-behind-an-authenticating-reverse-proxy). |
 | `IDENTITY_HEADER` | UI | | `Remote-User` | The request header in which the trusted proxy names the user: the actor in the configuration history and the author of a marker made from the dashboard. Authelia and Authentik send `Remote-User`; Tailscale Serve sends `Tailscale-User-Login`. From an address outside `TRUSTED_PROXY` the header is ignored and removed from the request. |
@@ -2343,6 +2344,45 @@ Two things to be clear about:
 - **This is not authentication.** Tokens say what a caller may do, never who it
   is: no identities, no expiry, no users. Multi-user auth remains a declared
   non-goal.
+
+**A passphrase for the dashboard** (roadmap 9.2). A token suits a script; a
+person in a browser needs something to type. Without an authenticating reverse
+proxy in front, set one shared passphrase:
+
+```yaml
+services:
+  isitdown-ui:
+    environment:
+      DASHBOARD_PASSPHRASE_FILE: /run/secrets/dashboard_passphrase
+```
+
+(`DASHBOARD_PASSPHRASE` works too; the `_FILE` form keeps it out of `docker
+inspect`, [3.4](#34-how-secrets-are-handled).) With it set:
+
+- **Every private route asks for it — this machine included.** Without a
+  session, the API answers `401` with `code: "passphrase_required"` and the
+  dashboard shows its login screen. The local bypass no longer applies: a
+  reverse proxy on the same host would make every visitor local.
+- **The right passphrase sets a session cookie** — `HttpOnly`,
+  `SameSite=Strict`, `Secure` over HTTPS (directly, or through a proxy in
+  `TRUSTED_PROXY` that says so), 30 days. The cookie is signed with a key
+  derived from the passphrase: changing the passphrase ends every session, a
+  restart ends none. **Lock dashboard**, at the foot of the rail and in the
+  command palette, ends this browser's.
+- **Guessing is slow.** Ten attempts a minute per client, whatever
+  `RATE_LIMITS` says. A passphrase shorter than 12 characters logs a warning at
+  startup.
+- **Tokens are unchanged.** A request carrying a valid token passes the
+  passphrase and gets its token's scopes; scripts never log in. A session is
+  the operator, like this machine was before.
+- **Public by construction stays public**: `/health`, `/ready`, `/push/`,
+  `/heartbeat/`, the public page, and the dashboard's own page and assets,
+  which hold no data. A badge or feed read from elsewhere needs a `read` token,
+  as it does with `API_TOKEN` set.
+
+It is one secret, not accounts: no users, no roles. Anyone who knows it is the
+operator. Several people, or SSO, still belong to a reverse proxy in front
+([Docker §4.13](docker.md#413-behind-an-authenticating-reverse-proxy)).
 
 ```bash
 curl -H "Authorization: Bearer $API_TOKEN" http://isitdown.lan:3000/widget

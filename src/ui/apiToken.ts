@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { hashToken, type ApiScope, type ApiTokenStore } from "./dbApiTokens.ts";
+import { passphraseAccess } from "./passphrase.ts";
 import { clientAddress, readProxyTrust, type ProxyTrust } from "./trustedProxy.ts";
 
 /**
@@ -93,6 +94,10 @@ export const ROUTE_SCOPES: readonly { method: string; path: string; scope: ApiSc
   { method: "POST", path: "/providers/:id/ack", scope: "mute" },
   // Asking for a reading now — a deploy pipeline's "check before you go".
   { method: "POST", path: "/poll", scope: "push" },
+
+  // Roadmap 9.2: opened by the passphrase gate when one is set; a token never needs them.
+  { method: "POST", path: "/auth/login", scope: "read" },
+  { method: "POST", path: "/auth/logout", scope: "read" },
 
   // Everything else that writes is the operator's.
   { method: "GET", path: "/config/tokens", scope: "admin" },
@@ -304,6 +309,7 @@ export function decide(input: {
  * that could drift from it.
  */
 export function mayWrite(env: NodeJS.ProcessEnv, req: Request, stored?: ApiTokenStore): boolean {
+  if (req.res !== undefined && passphraseAccess(req.res) === "session") return true;
   return decide({
     policy: readTokenPolicy(env),
     path: "/config/tokens",
@@ -312,9 +318,26 @@ export function mayWrite(env: NodeJS.ProcessEnv, req: Request, stored?: ApiToken
       authorization: req.get("authorization"),
       apiToken: req.get("x-api-token"),
     }),
-    local: isLocalAddress(clientAddress(req, readProxyTrust(env).trust)),
+    local: req.res === undefined ? isLocalAddress(clientAddress(req, readProxyTrust(env).trust)) : isOperator(req, req.res, readProxyTrust(env).trust),
     stored,
   }).allow;
+}
+
+/**
+ * Whether a request without a token counts as this machine's. Once a
+ * passphrase is set (roadmap 9.2) never: its session is checked before this,
+ * and a reverse proxy on this host would otherwise make every visitor local.
+ */
+function isOperator(req: Request, res: Response, trust: ProxyTrust): boolean {
+  if (passphraseAccess(res) !== undefined) return false;
+  return isLocalAddress(clientAddress(req, trust));
+}
+
+/** Whether a presented token is one this instance accepts at all, whatever its scope. */
+export function tokenIsValid(policy: TokenPolicy, presented: string, stored?: Pick<ApiTokenStore, "find">): boolean {
+  if (presented === "") return false;
+  if (policy.token !== "" && tokenMatches(policy.token, presented)) return true;
+  return (stored?.find(presented) ?? null) !== null;
 }
 
 /**
@@ -324,6 +347,11 @@ export function mayWrite(env: NodeJS.ProcessEnv, req: Request, stored?: ApiToken
 export function apiToken(env: NodeJS.ProcessEnv, stored?: ApiTokenStore, trust: ProxyTrust = readProxyTrust(env).trust) {
   const policy = readTokenPolicy(env);
   return (req: Request, res: Response, next: NextFunction): void => {
+    // Roadmap 9.2: a passphrase session is the operator, whatever
+    // `API_LOCAL_BYPASS` says; the shell and the login routes are open so the
+    // login screen can load at all.
+    const access = passphraseAccess(res);
+    if (access === "open" || access === "session") return next();
     const verdict = decide({
       policy,
       // `req.path` rather than `req.url`: a query string must not be able to
@@ -334,7 +362,7 @@ export function apiToken(env: NodeJS.ProcessEnv, stored?: ApiTokenStore, trust: 
         authorization: req.get("authorization"),
         apiToken: req.get("x-api-token"),
       }),
-      local: isLocalAddress(clientAddress(req, trust)),
+      local: isOperator(req, res, trust),
       stored,
     });
     if (verdict.allow) {

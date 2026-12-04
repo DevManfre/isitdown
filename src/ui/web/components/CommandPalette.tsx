@@ -1,30 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePath, useNavigate } from "react-router";
-import {
-  Activity,
-  BellOff,
-  BellRing,
-  Blocks,
-  FileText,
-  Flag,
-  LayoutGrid,
-  ListOrdered,
-  MessageSquarePlus,
-  Keyboard,
-  MonitorCog,
-  Plus,
-  RefreshCw,
-  Printer,
-  Send,
-  Server,
-  Stethoscope,
-  StickyNote,
-  TriangleAlert,
-  Tv,
-  Upload,
-  History,
-} from "lucide-react";
+import { Activity, BellOff, BellRing, Blocks, FileText, Flag, History, Keyboard, LayoutGrid, ListOrdered, Lock, MessageSquarePlus, MonitorCog, Plus, Printer, RefreshCw, Send, Server, Stethoscope, StickyNote, TriangleAlert, Tv, Upload } from "lucide-react";
+import { lockDashboard, usePassphraseOn } from "@/components/PassphraseGate.tsx";
 import {
   CommandDialog,
   CommandEmpty,
@@ -114,6 +92,7 @@ const failure = (error: unknown): string => (error instanceof Error ? error.mess
 
 export function CommandPalette() {
   const { t } = useTranslation();
+  const passphraseOn = usePassphraseOn();
   const navigate = useNavigate();
   const poll = usePollNow();
   const { cycle } = useTheme();
@@ -550,6 +529,13 @@ export function CommandPalette() {
             <MonitorCog aria-hidden="true" />
             {t("palette.cycle-theme")}
           </CommandItem>
+          {/* Roadmap 9.2: the rail's "Lock", for a keyboard that never leaves ⌘K. */}
+          {passphraseOn && (
+            <CommandItem value={t("passphrase.lock")} onSelect={run(() => void lockDashboard())}>
+              <Lock aria-hidden="true" />
+              {t("passphrase.lock")}
+            </CommandItem>
+          )}
           {/* Roadmap 5.8. An action rather than a rail entry: the wallboard is
               somewhere you send a screen, not somewhere you navigate between
               tasks, and a sixth rail item would say otherwise every day. */}

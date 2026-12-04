@@ -1,4 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { isPassphraseRequired } from "./api.ts";
+import { announceLocked } from "./session.ts";
 
 /**
  * The one QueryClient shape every route mounts under — main.tsx for the real
@@ -14,15 +16,24 @@ import { QueryClient } from "@tanstack/react-query";
  * in test/harness.tsx).
  */
 export function createQueryClient(overrides: { retry?: number | false } = {}): QueryClient {
+  // Roadmap 9.2: a request the passphrase refused locks the whole dashboard,
+  // rather than failing the one view that happened to ask.
+  const lockOnPassphrase = (error: unknown): void => {
+    if (isPassphraseRequired(error)) announceLocked();
+  };
+  const retry = overrides.retry ?? 1;
   return new QueryClient({
+    queryCache: new QueryCache({ onError: lockOnPassphrase }),
+    mutationCache: new MutationCache({ onError: lockOnPassphrase }),
     defaultOptions: {
       queries: {
         // The server polls providers every few minutes; a refetch on every
         // mount would add nothing but requests.
         staleTime: 10_000,
         refetchOnWindowFocus: true,
-        retry: overrides.retry ?? 1,
-        throwOnError: (_error, query) => query.state.data === undefined,
+        // Asking again cannot make a missing passphrase appear.
+        retry: (failures, error) => !isPassphraseRequired(error) && (retry === false ? false : failures < retry),
+        throwOnError: (error, query) => query.state.data === undefined && !isPassphraseRequired(error),
       },
     },
   });

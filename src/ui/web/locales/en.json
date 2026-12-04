@@ -2276,5 +2276,17 @@
   "tokens.revoke.title": "Revoke “{name}”?",
   "tokens.revoke.body": "Anything using it gets 401 from the next request: it can no longer {access}. This can’t be undone — a new token means updating wherever this one is stored.",
   "tokens.revoke.confirm": "Revoke token",
-  "tokens.revoke.done": "Token “{name}” revoked"
+  "tokens.revoke.done": "Token “{name}” revoked",
+  "passphrase.title": "Enter the passphrase",
+  "passphrase.lead": "This dashboard is locked. The passphrase opens it on this browser for 30 days.",
+  "passphrase.label": "Passphrase",
+  "passphrase.show": "Show",
+  "passphrase.hide": "Hide",
+  "passphrase.hint": "Forgot it? It is <0>{name}</0> on the server.",
+  "passphrase.unlock": "Unlock",
+  "passphrase.checking": "Checking\u2026",
+  "passphrase.wrong": "That is not this dashboard's passphrase.",
+  "passphrase.limited": "Too many attempts. Wait a minute, then try again.",
+  "passphrase.failed": "The dashboard did not answer. Try again.",
+  "passphrase.lock": "Lock dashboard"
 }

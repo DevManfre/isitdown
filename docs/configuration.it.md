@@ -712,6 +712,7 @@ prova reale (roadmap 4.5).
 | `API_TOKEN` | UI | ✓ | — | Un token bearer di sola lettura ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostato — il valore predefinito — lascia ogni rotta aperta, che è giusto per un'istanza legata a `127.0.0.1`. Impostandolo, una richiesta che lo porta può fare `GET` da qualunque host; le scritture restano solo locali. |
 | `ISITDOWN_URL` | CLI | | `http://localhost:3000` | L'istanza che `isitdown status` interroga ([CLI §10.8](cli.it.md#108-isitdown-status)). `--url` ha la precedenza. |
 | `ISITDOWN_TOKEN` | CLI | ✓ | — | Il token che `isitdown status` manda; in mancanza usa `API_TOKEN`. `--token` ha la precedenza. |
+| `DASHBOARD_PASSPHRASE` | UI | ✓ | — | Una passphrase condivisa per la dashboard ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostata — il valore predefinito — non cambia niente. Impostandola, ogni rotta privata la chiede, questa macchina compresa; la dashboard mostra una schermata di accesso e tiene un cookie di sessione per 30 giorni. |
 | `API_LOCAL_BYPASS` | UI | | `true` | Se una richiesta da questa macchina possa saltare `API_TOKEN`. Dietro un reverse proxy su questa macchina, o elenchi il proxy in `TRUSTED_PROXY` (allora decide il client vero) o lo imposti a `false`, perché altrimenti ogni richiesta inoltrata sembra locale. |
 | `TRUSTED_PROXY` | UI | | — | Indirizzi e range CIDR (IPv4 o IPv6, separati da virgole o spazi) del reverse proxy di cui questa istanza si fida (roadmap 9.3). Solo una richiesta la cui connessione arriva da uno di questi può portare un'identità (`IDENTITY_HEADER`) o un `X-Forwarded-For` che viene letto. Non impostato, nessun proxy è fidato. Una voce che non è né un indirizzo né un range viene segnalata nel log e ignorata. Vedi [Docker §4.13](docker.it.md#413-dietro-un-reverse-proxy-che-autentica). |
 | `IDENTITY_HEADER` | UI | | `Remote-User` | L'header di richiesta in cui il proxy fidato indica l'utente: l'attore nella cronologia della configurazione e l'autore di un marcatore creato dalla dashboard. Authelia e Authentik mandano `Remote-User`; Tailscale Serve manda `Tailscale-User-Login`. Da un indirizzo fuori da `TRUSTED_PROXY` l'header viene ignorato e tolto dalla richiesta. |
@@ -2437,6 +2438,45 @@ Due cose da mettere in chiaro:
 - **Questa non è autenticazione.** I token dicono cosa può fare chi chiama, mai
   chi è: nessuna identità, nessuna scadenza, nessun utente. L'auth multi-utente
   resta un non-obiettivo dichiarato.
+
+**Una passphrase per la dashboard** (roadmap 9.2). Un token va bene per uno
+script; una persona davanti a un browser ha bisogno di qualcosa da digitare.
+Senza un reverse proxy che autentica davanti, imposta una passphrase condivisa:
+
+```yaml
+services:
+  isitdown-ui:
+    environment:
+      DASHBOARD_PASSPHRASE_FILE: /run/secrets/dashboard_passphrase
+```
+
+(Funziona anche `DASHBOARD_PASSPHRASE`; la forma `_FILE` la tiene fuori da
+`docker inspect`, [3.4](#34-come-vengono-gestiti-i-segreti).) Una volta impostata:
+
+- **Ogni rotta privata la chiede, questa macchina compresa.** Senza sessione,
+  l'API risponde `401` con `code: "passphrase_required"` e la dashboard mostra la
+  sua schermata di accesso. Il bypass locale non vale più: un reverse proxy sulla
+  stessa macchina farebbe sembrare locale ogni visitatore.
+- **La passphrase giusta imposta un cookie di sessione**: `HttpOnly`,
+  `SameSite=Strict`, `Secure` su HTTPS (diretto, o attraverso un proxy in
+  `TRUSTED_PROXY` che lo dichiara), 30 giorni. Il cookie è firmato con una chiave
+  derivata dalla passphrase: cambiarla chiude ogni sessione, un riavvio non ne
+  chiude nessuna. **Blocca la dashboard**, in fondo alla barra laterale e nella
+  palette dei comandi, chiude quella di questo browser.
+- **Indovinarla è lento.** Dieci tentativi al minuto per client, qualunque cosa
+  dica `RATE_LIMITS`. Una passphrase più corta di 12 caratteri produce un avviso
+  all'avvio.
+- **I token non cambiano.** Una richiesta con un token valido supera la
+  passphrase e ottiene gli scope del suo token; gli script non fanno mai login.
+  Una sessione è l'operatore, come prima lo era questa macchina.
+- **Ciò che è pubblico per costruzione resta pubblico**: `/health`, `/ready`,
+  `/push/`, `/heartbeat/`, la pagina pubblica, e la pagina e gli asset della
+  dashboard stessa, che non contengono dati. Un badge o un feed letto da altrove
+  ha bisogno di un token `read`, come quando è impostato `API_TOKEN`.
+
+È un solo segreto, non account: niente utenti, niente ruoli. Chi la conosce è
+l'operatore. Più persone, o un SSO, restano compito di un reverse proxy davanti
+([Docker §4.13](docker.it.md#413-dietro-un-reverse-proxy-che-autentica)).
 
 ```bash
 curl -H "Authorization: Bearer $API_TOKEN" http://isitdown.lan:3000/widget

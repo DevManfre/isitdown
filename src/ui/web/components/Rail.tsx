@@ -1,6 +1,6 @@
 import { Link, matchPath, NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Activity, Boxes, History, House, Plus, Send, Server, Settings, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Activity, Boxes, History, House, Lock, Plus, Send, Server, Settings, TriangleAlert, type LucideIcon } from "lucide-react";
 import { NAV_ROUTES, ROUTE_PATHS, type NavRouteName, type RouteName } from "../../routePaths.ts";
 import { InstanceMark } from "@/components/InstanceMark.tsx";
 import { useInstanceIdentity } from "@/hooks/useInstanceIdentity.ts";
@@ -8,6 +8,7 @@ import { NumberTicker } from "@/components/ui/number-ticker.tsx";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
@@ -22,6 +23,7 @@ import { useDashboards, useStatusChrome } from "@/hooks/queries.ts";
 import { useCurrentDashboardId } from "@/components/dashboards/DashboardMenu.tsx";
 import { dashboardCommand, dashboardPath, MAX_DASHBOARDS } from "@/components/dashboards/DashboardActions.tsx";
 import { cn } from "@/lib/utils.ts";
+import { lockDashboard, usePassphraseOn } from "@/components/PassphraseGate.tsx";
 
 /**
  * One glyph per view. A label alone is what the rail had, and at six rows of
@@ -61,6 +63,7 @@ export function Rail() {
   const { data: dashboards = [] } = useDashboards();
   const currentDashboard = useCurrentDashboardId();
   const onOverview = matchPath({ path: ROUTE_PATHS.overview, end: false }, pathname) !== null;
+  const passphraseOn = usePassphraseOn();
 
   const badgeFor = (name: RouteName): number | undefined => {
     if (status === undefined) return undefined;
@@ -169,7 +172,19 @@ export function Rail() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-
+      {/* Roadmap 9.2: only when there is a passphrase to lock behind. */}
+      {passphraseOn && (
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton className="text-muted-foreground" onClick={() => void lockDashboard()}>
+                <Lock aria-hidden="true" />
+                <span>{t("passphrase.lock")}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }
