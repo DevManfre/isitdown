@@ -904,7 +904,12 @@ the cosign signature, SBOM and provenance the release attaches:
   score behind the README badge.
 - Every `FROM` line of the `Dockerfile` pins its base — `node:<major>-alpine`,
   `node:<major>-slim` and the distroless `nodejs<major>-debian13` — by digest,
-  and Renovate proposes the new digest when the tag is republished. Third-party
+  and Renovate proposes the new digest when the tag is republished. When Debian has fixed a CVE that the
+  newest distroless digest still carries, the `tools` stage lays that one
+  package from trixie-security over the base, with its dpkg record, until a
+  digest built with the fix lands — today `libssl3t64` 3.5.10 (December 2026).
+  Node itself does not load it: Node bundles its own OpenSSL, which only a Node
+  release moves. Third-party
   actions in the new workflows are pinned by commit with the version in a
   comment; Renovate moves them with the GitHub Actions group.
 

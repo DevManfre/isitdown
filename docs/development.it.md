@@ -949,7 +949,12 @@ firma cosign, all'SBOM e alla provenance che la release allega:
   ogni push su `main` (legge solo il branch di default) e pubblica il punteggio
   dietro il badge del README.
 - Ogni riga `FROM` del `Dockerfile` fissa la sua base — `node:<major>-alpine`,
-  `node:<major>-slim` e la distroless `nodejs<major>-debian13` — per digest, e Renovate propone il nuovo digest quando il tag viene ripubblicato.
+  `node:<major>-slim` e la distroless `nodejs<major>-debian13` — per digest, e Renovate propone il nuovo digest quando il tag viene ripubblicato. Quando Debian ha corretto
+  una CVE che il digest distroless più recente ha ancora, lo stage `tools`
+  sovrappone alla base quel solo pacchetto da trixie-security, con il suo record
+  dpkg, finché non arriva un digest costruito con la correzione — oggi
+  `libssl3t64` 3.5.10 (dicembre 2026). Node non lo carica: Node include la sua
+  OpenSSL, che si sposta solo con un rilascio di Node.
   Le action di terze parti nei nuovi workflow sono fissate per commit con la
   versione in un commento; Renovate le sposta con il gruppo delle GitHub Actions.
 
