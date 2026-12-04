@@ -626,3 +626,21 @@ test("year over year has no delta when the year before measured nothing", async 
   assert.equal(report.fleetDelta, null);
   await store.close();
 });
+
+// Roadmap 8.1: `/status` reads the uptime alone; it has to be the number the
+// full history would have put there.
+test("getUptimes gives each provider the uptime90 its full history reports", async () => {
+  const { store, history } = await harness(["github", "slack", "idle"]);
+  const statuses: OverallStatus[] = ["operational", "degraded", "operational", "major_outage"];
+  for (let day = 0; day < 120; day += 1) {
+    await sample(store, "github", daysAgo(day, 3), statuses[day % statuses.length]!);
+    if (day % 3 === 0) await sample(store, "slack", daysAgo(day, 20), statuses[(day + 1) % statuses.length]!);
+  }
+
+  const uptimes = await history.getUptimes(["github", "slack", "idle"], 90);
+  for (const id of ["github", "slack", "idle"]) {
+    assert.equal(uptimes.get(id), (await history.getProviderHistory(id, 90, 3)).uptime90, id);
+  }
+  assert.equal(uptimes.get("idle"), 0, "nothing observed is 0, as the full history says");
+  await store.close();
+});

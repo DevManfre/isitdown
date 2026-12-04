@@ -34,6 +34,7 @@ test("migrate creates every table the dashboard reads", async () => {
     "config_snapshots",
     "daily_rollups",
     "dashboards",
+    "day_buckets",
     "heartbeats",
     "incident_follows",
     "incident_notes",

@@ -61,14 +61,16 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
     // never disagree.
     const serverNow = new Date().toISOString();
 
+    // Roadmap 8.1: the uptime alone, not each provider's whole history — the
+    // tile shows one number, and the rest was most of what this route cost.
+    const uptimes = await runtime.history.getUptimes(
+      services.map((service) => service.id),
+      90,
+    );
+
     const providers = await Promise.all(
       services.map(async (service) => {
         const state = await runtime.store.getState(service.id);
-        const history = await runtime.history.getProviderHistory(
-          service.id,
-          90,
-          config.polling.intervalMinutes,
-        );
         return {
           id: service.id,
           name: service.name,
@@ -109,7 +111,7 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
           // Judged as of the last read, so a provider nobody is polling any
           // more does not age into a suspicion by the clock alone.
           stale: state.last === null ? null : staleReading(state.freshness, state.last.fetchedAt),
-          uptime90: history.uptime90,
+          uptime90: uptimes.get(service.id) ?? 0,
           maintenance: {
             active: (state.last?.maintenances ?? []).filter((window) =>
               isActive(window, serverNow),

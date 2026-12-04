@@ -849,6 +849,99 @@ test("a day cut in half by a DST transition is counted once, from both sides", a
   await store.close();
 });
 
+// Roadmap 8.1: closed days are read back from `day_buckets` rather than
+// re-aggregated. Every case compares against a read with that table emptied,
+// which is the aggregation every read did before.
+const STATUSES = ["operational", "operational", "degraded", "operational", "major_outage"] as const;
+
+/** Samples every 47 minutes across both stretches: around Italy's spring DST seam, and the fortnight up to NOW. */
+async function seedSamples(store: HistoryStore): Promise<void> {
+  const samples = [];
+  for (const [from, to] of [
+    ["2026-03-25T00:00:00.000Z", "2026-04-02T00:00:00.000Z"],
+    ["2026-08-06T00:00:00.000Z", NOW.toISOString()],
+  ] as const) {
+    for (let at = Date.parse(from), index = 0; at < Date.parse(to); at += 47 * 60_000, index += 1) {
+      const overallStatus = STATUSES[index % STATUSES.length]!;
+      samples.push({ observedAt: new Date(at).toISOString(), overallStatus, ok: overallStatus === "operational" });
+    }
+  }
+  await store.applyBackfill("github", { samples, incidents: [] });
+}
+
+const WINDOWS = [
+  ["UTC", "2026-08-20", 20],
+  ["Pacific/Auckland", "2026-08-21", 20],
+  ["America/St_Johns", "2026-08-20", 20],
+  ["Asia/Kathmandu", "2026-08-20", 20],
+  ["Europe/Rome", "2026-04-01", 10],
+  ["Pacific/Auckland", "2026-04-01", 10],
+] as const;
+
+async function readEveryWindow(db: DatabaseSync, store: HistoryStore, fresh: boolean) {
+  const reads = [];
+  for (const [zone, endDay, days] of WINDOWS) {
+    if (fresh) db.exec("DELETE FROM day_buckets");
+    reads.push(await store.getDailyBuckets("github", segmentsEndingOn(endDay, days, zone)));
+  }
+  return reads;
+}
+
+test("closed days read back from day_buckets match the full aggregation, in every zone", async () => {
+  const { db, store } = await harness();
+  await seedSamples(store);
+
+  const aggregated = await readEveryWindow(db, store, true);
+  await readEveryWindow(db, store, false);
+  assert.ok((db.prepare("SELECT COUNT(*) AS n FROM day_buckets").get() as { n: number }).n > 0);
+  assert.deepEqual(await readEveryWindow(db, store, false), aggregated);
+  await store.close();
+});
+
+test("after retention folds samples into rollups, kept days still match the full aggregation", async () => {
+  const { db, store } = await harness();
+  await seedSamples(store);
+  await readEveryWindow(db, store, false);
+
+  // Cuts through 2026-08-15 and folds the whole of March into UTC rollups.
+  await store.pruneOlderThan(5);
+  const kept = await readEveryWindow(db, store, false);
+  assert.deepEqual(kept, await readEveryWindow(db, store, true));
+  await store.close();
+});
+
+test("a sample landing in a kept day is counted on the next read", async () => {
+  const { db, store } = await harness();
+  await seedSamples(store);
+  const window = segmentsEndingOn("2026-08-20", 5, "UTC");
+  const before = await store.getDailyBuckets("github", window);
+
+  await store.applyBackfill("github", {
+    samples: [{ observedAt: "2026-08-17T12:00:30.000Z", overallStatus: "major_outage", ok: false }],
+    incidents: [],
+  });
+  const after = await store.getDailyBuckets("github", window);
+  const day = (buckets: typeof before) => buckets.find((bucket) => bucket.day === "2026-08-17")!;
+  assert.equal(day(after).totalSamples, day(before).totalSamples + 1);
+  db.exec("DELETE FROM day_buckets");
+  assert.deepEqual(await store.getDailyBuckets("github", window), after);
+  await store.close();
+});
+
+test("today is aggregated on every read, never kept", async () => {
+  const { db, store } = await harness();
+  await seedSamples(store);
+  const window = segmentsEndingOn("2026-08-20", 3, "UTC");
+  await store.getDailyBuckets("github", window);
+
+  const days = db.prepare("SELECT day FROM day_buckets ORDER BY day").all() as { day: string }[];
+  assert.deepEqual(
+    days.map((row) => row.day),
+    ["2026-08-18", "2026-08-19"],
+  );
+  await store.close();
+});
+
 // Roadmap 3.1: "I'm on it", kept where the escalation in 3.2 can read it back.
 test("an acknowledgement is remembered once, with who and when, and can be cleared", async () => {
   const { db, store } = await harness();

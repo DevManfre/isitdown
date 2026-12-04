@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { DaySegment } from "./calendarDays.ts";
+import { clipSegments, consecutiveRuns, daysOf, type DaySegment } from "./calendarDays.ts";
 import type { PollCycle } from "./coverage.ts";
 import type { SentRecord } from "../core/dispatcher.interface.ts";
 import type { AckRecord } from "../core/ackStore.interface.ts";
@@ -59,6 +59,9 @@ import {
   providerScope,
   likeTerm,
   RANK_CASE,
+  rankOf,
+  toBucket,
+  keptBucketRowSchema,
 } from "./sqliteStateRows.ts";
 
 /** How many whole readings are kept per provider for the replay (roadmap 5.12). */
@@ -211,6 +214,54 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
 
   function readIncidents(json: string): Incident[] {
     return incidentsColumnSchema.parse(JSON.parse(json));
+  }
+
+  // Roadmap 8.1: prepared once, not per provider per read — `/status` makes
+  // one of these reads for every provider it lists.
+  const selectKeptBuckets = db.prepare(
+    `SELECT starts_at, ends_at, day, worst, ok_samples, total_samples FROM day_buckets
+     WHERE provider_id = ? AND starts_at >= ? AND starts_at < ?`,
+  );
+  const keepBucket = db.prepare(
+    `INSERT OR REPLACE INTO day_buckets (provider_id, starts_at, ends_at, day, worst, ok_samples, total_samples)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+
+  /**
+   * Every day of the window aggregated from the samples and the rollups — what
+   * each read did before roadmap 8.1, and what it still does for the days
+   * `day_buckets` does not hold yet.
+   */
+  function aggregateBuckets(providerId: string, segments: readonly DaySegment[]): DailyBucket[] {
+    const first = segments[0];
+    const last = segments[segments.length - 1];
+    return bucketsOver(segments, (segment) => {
+      const rows: unknown[] = db
+        .prepare(
+          `SELECT date(observed_at, ?) AS day,
+                  MAX(${RANK_CASE}) AS worst,
+                  SUM(ok) AS ok_samples,
+                  COUNT(*) AS total_samples
+           FROM status_samples
+           WHERE provider_id = ? AND observed_at >= ? AND observed_at < ?
+           GROUP BY day`,
+        )
+        .all(shiftOf(segment), providerId, segment.fromIso, segment.toIso);
+      // Roadmap 6.1: the days retention already rolled up, read once for the
+      // whole window and folded in with the raw rows — a day pruned half way
+      // has both, and bucketsOver sums them.
+      if (segment === first && last !== undefined) {
+        rows.push(
+          ...db
+            .prepare(
+              `SELECT day, worst, ok_samples, total_samples FROM daily_rollups
+               WHERE provider_id = ? AND total_samples > 0 AND day >= date(?, ?) AND day < date(?, ?)`,
+            )
+            .all(providerId, segment.fromIso, shiftOf(segment), last.toIso, shiftOf(last)),
+        );
+      }
+      return rows;
+    });
   }
 
   return {
@@ -712,35 +763,62 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
     },
 
     async getDailyBuckets(providerId: string, segments: readonly DaySegment[]): Promise<DailyBucket[]> {
-      const first = segments[0];
-      const last = segments[segments.length - 1];
-      return bucketsOver(segments, (segment) => {
-        const rows: unknown[] = db
-          .prepare(
-            `SELECT date(observed_at, ?) AS day,
-                    MAX(${RANK_CASE}) AS worst,
-                    SUM(ok) AS ok_samples,
-                    COUNT(*) AS total_samples
-             FROM status_samples
-             WHERE provider_id = ? AND observed_at >= ? AND observed_at < ?
-             GROUP BY day`,
-          )
-          .all(shiftOf(segment), providerId, segment.fromIso, segment.toIso);
-        // Roadmap 6.1: the days retention already rolled up, read once for the
-        // whole window and folded in with the raw rows — a day pruned half way
-        // has both, and bucketsOver sums them.
-        if (segment === first && last !== undefined) {
-          rows.push(
-            ...db
-              .prepare(
-                `SELECT day, worst, ok_samples, total_samples FROM daily_rollups
-                 WHERE provider_id = ? AND total_samples > 0 AND day >= date(?, ?) AND day < date(?, ?)`,
-              )
-              .all(providerId, segment.fromIso, shiftOf(segment), last.toIso, shiftOf(last)),
+      // Roadmap 8.1: a closed day is read back from `day_buckets`; only the
+      // days not kept yet — today, and the first read of anything else — are
+      // aggregated.
+      const days = daysOf(segments);
+      const first = days[0];
+      const last = days.at(-1);
+      if (first === undefined || last === undefined) return [];
+      const kept = new Map(
+        selectKeptBuckets
+          .all(providerId, first.fromIso, last.toIso)
+          .map((raw) => {
+            const row = keptBucketRowSchema.parse(raw);
+            return [`${row.starts_at}|${row.ends_at}`, toBucket(row)] as const;
+          }),
+      );
+      const missing = days.filter((range) => !kept.has(`${range.fromIso}|${range.toIso}`));
+      if (missing.length > 0) {
+        // Aggregated a run of consecutive days at a time: after a prune the
+        // missing days are the oldest ones *and* today, and one stretch
+        // between them would be the whole window again.
+        const fresh = new Map<string, DailyBucket>();
+        for (const run of consecutiveRuns(missing)) {
+          for (const bucket of aggregateBuckets(providerId, clipSegments(segments, run.fromIso, run.toIso))) {
+            fresh.set(bucket.day, bucket);
+          }
+        }
+        const nowIso = now().toISOString();
+        // One commit for the lot: a first read keeps ~90 days per provider,
+        // and a commit per row is what that read would then spend its time on.
+        const own = !db.isTransaction;
+        if (own) db.exec("BEGIN");
+        for (const range of missing) {
+          const bucket = fresh.get(range.day) ?? {
+            day: range.day,
+            worstStatus: "operational",
+            okSamples: 0,
+            totalSamples: 0,
+          };
+          kept.set(`${range.fromIso}|${range.toIso}`, bucket);
+          // Today is still being written: only a day that is over is kept.
+          if (range.toIso > nowIso) continue;
+          keepBucket.run(
+            providerId,
+            range.fromIso,
+            range.toIso,
+            range.day,
+            rankOf(bucket.worstStatus),
+            bucket.okSamples,
+            bucket.totalSamples,
           );
         }
-        return rows;
-      });
+        if (own) db.exec("COMMIT");
+      }
+      return days
+        .map((range) => kept.get(`${range.fromIso}|${range.toIso}`))
+        .filter((bucket): bucket is DailyBucket => bucket !== undefined && bucket.totalSamples > 0);
     },
 
     async getComponentDailyBuckets(
@@ -897,6 +975,10 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
         ).run(cutoff);
         db.prepare("DELETE FROM incidents WHERE resolved_at IS NOT NULL AND resolved_at < ?").run(cutoff);
         db.prepare("DELETE FROM status_samples WHERE observed_at < ?").run(cutoff);
+        // Roadmap 8.1: a kept day the fold reached now reads differently —
+        // some of its samples are gone, and a rollup carrying its UTC label
+        // grew. Dropped, so the next read aggregates it the way it always had.
+        db.prepare("DELETE FROM day_buckets WHERE starts_at < ? OR day <= date(?)").run(cutoff, cutoff);
         db.exec("COMMIT");
       } catch (error) {
         rollback(db);

@@ -460,6 +460,25 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
     endDay?: string | undefined,
   ): Promise<ProviderHistory> {
     const zone = await zoneOf();
+    const coverage = await coverageFor(days, anchorOf(endDay, zone), zone);
+    return (await providerHistoryIn(zone, coverage, providerId, days, intervalMinutes, endDay)).history;
+  }
+
+  /**
+   * One provider's history with the fleet-wide parts handed in — roadmap 8.1.
+   * The zone and the poller's coverage are the same for every provider in a
+   * summary, and reading them once per provider was most of what a 500-provider
+   * `/history` spent. The buckets come back beside it, so the summary's month
+   * totals add up the same read instead of making a second one.
+   */
+  async function providerHistoryIn(
+    zone: string,
+    coverage: { dailyCoverage: DayCoverage[]; coverage: number | null },
+    providerId: string,
+    days: number,
+    intervalMinutes: number,
+    endDay: string | undefined,
+  ): Promise<{ history: ProviderHistory; buckets: DailyBucket[] }> {
     const today = anchorOf(endDay, zone);
     const buckets = await store.getDailyBuckets(
       providerId,
@@ -486,7 +505,7 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
       sampleCount += bucket.totalSamples;
     }
 
-    return {
+    const history: ProviderHistory = {
       providerId,
       buckets: fill(buckets, days, today),
       uptime7: uptimeOver(buckets, 7, today),
@@ -497,9 +516,26 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
       downtimeMinutes: notOk * intervalMinutes,
       dailySeries: dailySeriesOf(buckets, days, today),
       previousUptime: uptimeBetween(buckets, shiftDay(today, -(2 * days - 1)), shiftDay(today, -days)),
-      ...(await coverageFor(days, today, zone)),
+      ...coverage,
       detectionDelay: detectionDelayOf(incidents),
     };
+    return { history, buckets };
+  }
+
+  /**
+   * Each provider's uptime over the last `days` — the one figure `/status` puts
+   * on a provider (roadmap 8.1), read without the rest of its history. The same
+   * `uptimeOver` the full history computes, over the same days.
+   */
+  async function getUptimes(providerIds: readonly string[], days: number): Promise<Map<string, number>> {
+    const zone = await zoneOf();
+    const today = anchorOf(undefined, zone);
+    const segments = offsetSegments(shiftDay(today, -(days - 1)), today, zone);
+    const uptimes = new Map<string, number>();
+    for (const providerId of providerIds) {
+      uptimes.set(providerId, uptimeOver(await store.getDailyBuckets(providerId, segments), days, today));
+    }
+    return uptimes;
   }
 
   async function getComponentHistories(
@@ -725,9 +761,11 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
     const today = anchorOf(endDay, zone);
     const stored = await store.listProviderIds();
     const providerIds = only === undefined ? stored : stored.filter((id) => only.includes(id));
-    const providers = await Promise.all(
-      providerIds.map((providerId) => getProviderHistory(providerId, days, intervalMinutes, endDay)),
+    const coverage = await coverageFor(days, today, zone);
+    const read = await Promise.all(
+      providerIds.map((providerId) => providerHistoryIn(zone, coverage, providerId, days, intervalMinutes, endDay)),
     );
+    const providers = read.map(({ history }) => history);
 
     const [anchorYear, anchorMonth] = today.split("-").map(Number) as [number, number];
     const monthTotals = new Map<string, { ok: number; total: number }>();
@@ -735,9 +773,8 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
       const month = new Date(Date.UTC(anchorYear, anchorMonth - 1 - back, 1));
       monthTotals.set(month.toISOString().slice(0, 7), { ok: 0, total: 0 });
     }
-    const segments = offsetSegments(bucketsFrom(days, today), today, zone);
-    for (const providerId of providerIds) {
-      for (const bucket of await store.getDailyBuckets(providerId, segments)) {
+    for (const { buckets } of read) {
+      for (const bucket of buckets) {
         const totals = monthTotals.get(bucket.day.slice(0, 7));
         if (totals === undefined) continue;
         totals.ok += bucket.okSamples;
@@ -779,12 +816,13 @@ export function createHistoryService(store: HistoryStore, deps: HistoryServiceDe
         uptime: totals.total === 0 ? null : round2((totals.ok / totals.total) * 100),
       })),
       providers,
-      ...(await coverageFor(days, today, zone)),
+      ...coverage,
     };
   }
 
   return {
     getProviderHistory,
+    getUptimes,
     getProviderCalendar,
     getComponentHistories,
     getSummary,
