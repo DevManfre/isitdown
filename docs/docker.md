@@ -116,9 +116,9 @@ background as files change rather than requiring a fresh image — see
 | Root filesystem | read-only; writable: the data volume, `/tmp` (tmpfs) | same |
 
 The `ui` service publishes `:3000` on the host's loopback only: the dashboard has no
-login unless `API_TOKEN` is set, so by default only this machine can reach it. To
+login unless `DASHBOARD_PASSPHRASE` or `API_TOKEN` is set, so by default only this machine can reach it. To
 open it to the LAN, change the left side of the mapping in `docker-compose.yml` to
-`0.0.0.0:3000` **and** set `API_TOKEN` (see
+`0.0.0.0:3000` **and** set `DASHBOARD_PASSPHRASE` for people or `API_TOKEN` for scripts (see
 [`BIND_HOST` and `API_TOKEN`](configuration.md#312-reaching-the-api-from-another-host)).
 Inside the container the server listens on `0.0.0.0` (`BIND_HOST`), since the
 published port arrives on the container's own interface.

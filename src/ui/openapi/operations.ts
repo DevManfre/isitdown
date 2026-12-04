@@ -6,6 +6,51 @@ import { availableUiLocales } from "../routes/preferences.routes.ts";
 
 /** Preferences, diagnostics, provider actions, heartbeats, the public page, live streams and this document. */
 export const operationsPaths: Json = {
+  "/auth/session": {
+    get: {
+      tags: ["Session"],
+      summary: "Whether this dashboard asks for a passphrase, and whether this browser has given it.",
+      responses: {
+        "200": ok({
+          type: "object",
+          required: ["required", "authenticated"],
+          properties: {
+            required: { type: "boolean", description: "False when DASHBOARD_PASSPHRASE is unset." },
+            authenticated: { type: "boolean", description: "Whether the request carries a valid session cookie." },
+          },
+        }),
+      },
+    },
+  },
+  "/auth/login": {
+    post: {
+      tags: ["Session"],
+      summary: "Trade the passphrase for a session cookie (HttpOnly, SameSite=Strict, 30 days).",
+      description: "Ten attempts a minute per client, whatever RATE_LIMITS says.",
+      requestBody: {
+        required: true,
+        ...json({
+          type: "object",
+          required: ["passphrase"],
+          properties: { passphrase: { type: "string", maxLength: 1024 } },
+        }),
+      },
+      responses: {
+        "204": { description: "Logged in; the cookie is in Set-Cookie." },
+        "400": badRequest,
+        "401": { description: "Not this dashboard's passphrase.", ...json(ref("Error")) },
+        "409": { description: "No passphrase is set on this instance.", ...json(ref("Error")) },
+        "429": { description: "Too many attempts; Retry-After says when to try again.", ...json(ref("Error")) },
+      },
+    },
+  },
+  "/auth/logout": {
+    post: {
+      tags: ["Session"],
+      summary: "Clear this browser's session cookie.",
+      responses: { "204": { description: "Logged out." } },
+    },
+  },
   "/api/preferences": {
     get: {
       tags: ["Preferences"],

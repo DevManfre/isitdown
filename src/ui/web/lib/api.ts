@@ -650,3 +650,18 @@ export const createApiToken = (body: { name: string; scopes: ApiScope[] }) =>
 export const revokeApiToken = (id: number) => request<undefined>("DELETE", `/config/tokens/${id}`);
 export const getSeriesReading = (id: number, from: string, to: string) =>
   request<SeriesReading>("GET", `/series/${id}?${new URLSearchParams({ from, to }).toString()}`);
+
+/** Roadmap 9.2: whether this dashboard asks for its passphrase, and whether this browser has given it. */
+export interface SessionState {
+  required: boolean;
+  authenticated: boolean;
+}
+export const getSession = () => request<SessionState>("GET", "/auth/session");
+export const login = (passphrase: string) => request<void>("POST", "/auth/login", { passphrase });
+export const logout = () => request<void>("POST", "/auth/logout");
+
+/** A 401 that means "show the passphrase screen", as opposed to a token refused. */
+export function isPassphraseRequired(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 401) return false;
+  return (error.payload as { error?: { code?: unknown } } | undefined)?.error?.code === "passphrase_required";
+}

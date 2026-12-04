@@ -290,7 +290,8 @@ an opinion. The default comes from the adapter and needs no configuration; the
 that default. This was left open for two roadmaps, and leaving it open is why
 "what does 93% mean here" had two answers on one screen.
 
-Explicit non-goals: multi-user auth (this is a local, single-operator dashboard),
+Explicit non-goals: multi-user auth (this is a local, single-operator dashboard;
+one shared `DASHBOARD_PASSPHRASE` is as far as it goes),
 status pages behind a login, and a packaged mobile app.
 
 ---

@@ -301,7 +301,7 @@ quel default. Questa domanda è rimasta aperta per due roadmap, ed è il motivo 
 cui "cosa significa 93% qui" aveva due risposte sulla stessa schermata.
 
 Non-obiettivi espliciti: autenticazione multi-utente (questa è una dashboard locale per
-un singolo operatore), status page dietro login, e un'app mobile pacchettizzata.
+un singolo operatore; una `DASHBOARD_PASSPHRASE` condivisa è il massimo), status page dietro login, e un'app mobile pacchettizzata.
 
 ---
 
