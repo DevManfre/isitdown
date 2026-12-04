@@ -28,6 +28,7 @@ export const CEILINGS = [
   { match: /^Typecheck, lint, README parity$/, seconds: 75 }, // [46s]
   { match: /^Server tests \(node:test, coverage\)$/, seconds: 170 }, // [~75s of tests + install, split from the integration run]
   { match: /^Integration tests \(node:test\)$/, seconds: 200 }, // [~95s of tests + install, split from the unit run]
+  { match: /^API latency budget$/, seconds: 240 }, // install + ~40s seeding + ~30s of reads; unmeasured until the first CI run
   { match: /^Dashboard tests \(Vitest, shard \d+\/\d+\)$/, seconds: 120 }, // [75s]
   { match: /^Dashboard coverage floor/, seconds: 45 }, // [27s]
   { match: /^Image smoke test \(read-only root\)$/, seconds: 420 }, // image build + first poll cycle; unmeasured until the first CI run

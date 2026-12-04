@@ -145,6 +145,8 @@ npm run check:complexity # config keys, env vars, targets, adapters, channels ag
 npm run typecheck        # tsc -p tsconfig.json (server + core) and
                           # tsc -p tsconfig.web.json (dashboard React tree)
 npm run check:bundle     # the built dashboard against its gzipped budget (needs build:ui)
+npm run check:latency    # every API route's p95 on a synthetic 200-provider fleet against
+                          # tools/latency-budget.mjs — CI runs it in its own job (8.2)
 npm run test:visual      # every view, both themes, both locales, against
                           # test/visual/baseline/ (needs a fresh build:ui)
 npm run test:visual:stories # every component-catalog story, clipped to the component,

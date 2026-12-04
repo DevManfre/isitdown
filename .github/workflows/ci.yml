@@ -144,6 +144,26 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
+  # Roadmap 8.2. The load test against a fixed synthetic fleet, every route's
+  # p95 against its ceiling in tools/latency-budget.mjs: a read that lost its
+  # index or went back to aggregating raw samples fails here, not in a support
+  # question. Its own runner, because it writes ~430MB and times what it reads.
+  latency-budget:
+    name: API latency budget
+    needs: gate
+    if: needs.gate.outputs.verified != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: API latency budget
+        run: npm run check:latency
+
   # Vitest is the slowest suite, so it runs as two shards on two runners. A
   # shard sees half the files, so its own coverage is always under the floor:
   # coverage:web:shard records without judging, and dashboard-coverage merges
@@ -342,7 +362,7 @@ jobs:
   # failed or cancelled dependency still reports here as a failure rather than
   # as "skipped", which a required check would let through.
   verify:
-    needs: [gate, static, server-tests, integration-tests, dashboard-tests, dashboard-coverage, visual-views, visual-stories, image-smoke]
+    needs: [gate, static, server-tests, integration-tests, latency-budget, dashboard-tests, dashboard-coverage, visual-views, visual-stories, image-smoke]
     if: always()
     runs-on: ubuntu-latest
     # Reads this run's job timings for the time budget below.

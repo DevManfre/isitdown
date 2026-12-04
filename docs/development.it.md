@@ -134,6 +134,7 @@ isitdown/
 │   ├── fake-provider.mjs              una pagina di stato locale da rompere a mano, più un receiver webhook (npm run fake-provider)
 │   ├── scaffold.mjs                   un nuovo adapter o canale di notifica, impostato e registrato (npm run new:adapter / new:notifier)
 │   ├── bundle-budget.mjs              la dashboard compilata contro il suo budget gzip, e il catalogo tenuto fuori (npm run check:bundle)
+│   ├── latency-budget.mjs             i tetti p95 delle route dell'API sul parco provider del load test (npm run check:latency)
 │   ├── oldest-db.mjs                  test/fixtures/db/oldest-supported.db, dalle migrazioni della release più vecchia supportata (10.3)
 │   ├── visual-regression.mjs          ogni vista, entrambi i temi, ogni lingua contro test/visual/baseline (npm run test:visual); helper in tools/visual/
 │   ├── envelope.mjs                   memoria, CPU, avvio e crescita del database a 10 / 100 / 500 provider (npm run measure:envelope, docker.it.md 4.9)
@@ -356,7 +357,7 @@ npm run test:integration # suite end-to-end:  test/**/*.itest.ts
 npm run test:visual      # baseline visive + un passaggio axe-core: ogni vista, entrambi i temi, entrambe le lingue
 npm run test:visual:stories # lo stesso per componente: ogni storia del catalogo (serve build:catalog)
 npm run test:mutation    # mutation testing sul diff engine
-npm run test:load        # 200 provider sintetici, una settimana di storico, ogni lettura cronometrata
+npm run check:latency    # 200 provider sintetici, un mese di storico, ogni lettura cronometrata contro il suo tetto p95
 npm run canary           # ogni pagina del catalogo, dal vivo, contro i fixture del suo adapter (1.9)
 npm run check:bundle     # la dashboard compilata contro il suo budget di dimensione gzip: primo caricamento e totale
 npm run check:readme     # questo file contro ogni README.<lang>.md
@@ -513,43 +514,61 @@ distribuita con essa.
 
 Il **load test** (roadmap 7.4) risponde a una domanda che le altre suite non
 pongono: non "è veloce" ma "dove smette di esserlo". `tools/loadtest.mjs`
-sintetizza un parco provider che nessuno ha — 200 provider e una settimana di campioni
-alla cadenza di default, circa 670 000 righe e ~100MB di SQLite — in una
+sintetizza un parco provider che nessuno ha — 200 provider e un mese di campioni
+alla cadenza di default, circa 2,9 milioni di righe e ~430MB di SQLite — in una
 directory temporanea, poi cronometra ogni lettura che fa la dashboard e
 ricancella il database. Nulla parla con un provider, e i dati sono
 deterministici, così due esecuzioni sono confrontabili.
 
 ```bash
-npm run test:load                                    # il parco provider di default
+npm run check:latency                                # il parco provider con budget, come lo esegue la CI
 node tools/loadtest.mjs --providers=400 --days=30    # un soak, per trovare il ginocchio della curva
 ```
 
-Cosa ha trovato, su un portatile di sviluppo:
+Cosa ha trovato la prima volta, su un portatile di sviluppo:
 
 | Parco provider | `/status` | `/history?days=90` | `/incidents` | `/metrics` |
 |---|---|---|---|---|
 | 200 provider × 7 giorni (670k campioni) | 0,3s | 0,8s, 1,4MB | 23ms | 14ms |
 | 400 provider × 30 giorni (5,8M campioni) | **4,1s** | **7,8s**, 2,8MB | 61ms | 19ms |
 
-La forma è chiara. Tutto ciò che legge una riga e la restituisce resta nei
-millisecondi per quanto cresca il parco provider — il pager degli incidenti, le
-metriche, il riepilogo del badge, Home Assistant — e i due endpoint che
-*aggregano sui campioni* sono quelli che cedono: `/status`, che deriva un uptime
-a 90 giorni per provider, e `/history`, il cui payload cresce anche con il
-parco provider. Il ginocchio della curva sta sotto i 400 provider con un mese di retention; a 200 e
-una settimana è tutto comodo.
+Tutto ciò che legge una riga e la restituisce restava nei millisecondi per
+quanto crescesse il parco provider — il pager degli incidenti, le metriche, il
+riepilogo del badge, Home Assistant — e i due endpoint che *aggregano sui
+campioni* erano quelli che cedevano: `/status`, che deriva un uptime a 90 giorni
+per provider, e `/history`.
 
-È la risposta a "dove servirebbe lavoro": non il poller, e non le scritture di
-SQLite, ma un rollup — bucket giornalieri salvati invece che aggregati a ogni
-richiesta — dietro a quelle due letture. Nulla in roadmap ne ha ancora bisogno,
-e questo script è il modo in cui il giorno in cui servirà si vedrà invece di
-arrivare come una segnalazione.
+La roadmap 8.1 è la correzione, e la stessa tabella dopo (p95):
 
-Non è in CI, deliberatamente: scrive centinaia di migliaia di righe e richiede
-circa un minuto. I budget p95 nello script sono generosi per lo stesso motivo
-per cui la soglia di copertura è un minimo garantito — intercettano una regressione di
-un ordine di grandezza (un indice caduto, una query che ha iniziato a fare
-scansioni), non qualche punto percentuale di deriva.
+| Parco provider | `/status` | `/history?days=90` | prima lettura |
+|---|---|---|---|
+| 400 provider × 30 giorni | 0,17s | 0,40s, 4,1MB | ~4s |
+| 500 provider × 30 giorni | 0,23s | 0,47s, 5,1MB | ~5s |
+
+Un giorno finito non cambia più, quindi il suo bucket viene aggregato una volta
+e tenuto in `day_buckets` — per provider, con chiave gli istanti tra cui corre
+il giorno di calendario dell'operatore, così un cambio di fuso è un'altra chiave
+e non una risposta sbagliata. Solo oggi viene ancora aggregato dai campioni a
+ogni lettura. Un campione che cade dentro un giorno tenuto (un backfill, la
+risposta in ritardo di un outpost) lo fa cadere tramite un trigger; la retention
+fa cadere i giorni che la sua piegatura raggiunge; un restore svuota la tabella.
+La colonna "prima lettura" è l'unico costo rimasto: la prima lettura dopo
+l'aggiornamento aggrega una volta ogni giorno chiuso, come faceva ogni lettura
+prima. Accanto a questo, `/status` ora chiede solo l'uptime invece dell'intera
+storia di ogni provider, e `/history` legge il fuso e la copertura del poller una
+volta per richiesta invece che una per provider.
+
+Dalla roadmap 8.2 gira anche in CI, come `npm run check:latency` in un job
+proprio. Al parco provider di default il p95 di ogni route è tenuto sotto un
+tetto in `tools/latency-budget.mjs` — circa 5× quanto la route misurava dopo la
+8.1, mai sotto i 100 ms — e una route sopra il tetto fa fallire l'esecuzione. I
+tetti sono larghi di proposito: un runner condiviso è più lento e più rumoroso
+di un portatile, e ciò che devono intercettare è il salto di 10× di un indice
+caduto o di una lettura tornata a fare scansioni, non qualche punto percentuale
+di deriva. A qualsiasi altra dimensione lo script è un soak: stessa tabella, le
+route sopra budget nominate, nessun fallimento. Una route resa più lenta di
+proposito alza il suo tetto in quel file, nello stesso commit, dicendo perché e
+di quanto.
 
 Il suo fratello `tools/envelope.mjs` (roadmap 8.8) dimensiona la macchina
 invece delle query: entrambe le edizioni, compilate, a interrogare 10, 100 e
