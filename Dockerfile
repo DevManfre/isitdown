@@ -59,6 +59,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping \
   && cp /usr/bin/ping /out/usr/bin/ping \
   && for lib in libcap.so.2 libidn2.so.0 libunistring.so.5; do cp -L "/usr/lib/${triplet}/${lib}" "/out/usr/lib/${triplet}/${lib}"; done
 
+# OpenSSL from trixie-security over the distroless base's own — CVE-2026-107494
+# and CVE-2026-124709 (DoS in QUIC), fixed in 3.5.10-1~deb13u1 while the newest
+# nodejs26-debian13 digest still carries 3.5.9. Unpacked whole, with its dpkg
+# record rewritten in the base's status.d format, so a scanner reads the version
+# that is actually there. Remove this step when Renovate moves the runtime
+# digest to one built with 3.5.10 or later: the base then ships the same files.
+ARG LIBSSL_VERSION=3.5.10-1~deb13u1
+RUN apt-get update \
+  && apt-get download "libssl3t64=${LIBSSL_VERSION}" \
+  && dpkg-deb -x libssl3t64_*.deb /out \
+  && mkdir -p /out/var/lib/dpkg/status.d /tmp/libssl-control \
+  && dpkg-deb -e libssl3t64_*.deb /tmp/libssl-control \
+  && dpkg-deb -f libssl3t64_*.deb > /out/var/lib/dpkg/status.d/libssl3t64 \
+  && cp /tmp/libssl-control/md5sums /out/var/lib/dpkg/status.d/libssl3t64.md5sums \
+  && rm -rf libssl3t64_*.deb /tmp/libssl-control
+
 # The incident summary's "Local CLI" provider runs `claude -p` (roadmap 6.10).
 # Opt-in at build time — `WITH_CLAUDE_CODE=true docker compose --profile ui up -d --build` —
 # so the published image stays without it. The CLI is a native executable, so

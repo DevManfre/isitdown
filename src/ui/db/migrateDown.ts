@@ -114,6 +114,10 @@ export const DOWN: Readonly<Record<number, Down>> = {
   43: dropTables("api_tokens"),
   44: dropColumns("annotations", "created_by"),
   45: dropColumns("services", "public_page"),
+  46: (db) => {
+    db.exec("DROP TRIGGER IF EXISTS day_buckets_on_sample");
+    dropTables("day_buckets")(db);
+  },
 };
 
 /** The file holding the database as it was before going down to `version`. */

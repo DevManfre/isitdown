@@ -49,7 +49,22 @@ export function resolveZone(timeZone: string): string {
   }
 }
 
+/**
+ * One formatter per zone, made once — roadmap 8.1. Building an
+ * `Intl.DateTimeFormat` costs more than every call made on it after, and
+ * `/status` asks for the same zone once per provider.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 function formatterFor(zone: string): Intl.DateTimeFormat {
+  const known = formatters.get(zone);
+  if (known !== undefined) return known;
+  const formatter = newFormatter(zone);
+  formatters.set(zone, formatter);
+  return formatter;
+}
+
+function newFormatter(zone: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
     year: "numeric",
@@ -135,7 +150,23 @@ export function dayStart(day: string, zone: string): Date {
  * settled clocks. When two consecutive days disagree, the transition instant
  * between them is bisected to the minute and becomes the seam.
  */
-export function offsetSegments(fromDay: string, toDay: string, zone: string): DaySegment[] {
+export function offsetSegments(fromDay: string, toDay: string, zone: string): readonly DaySegment[] {
+  // Roadmap 8.1: `/status` asks for the same window once per provider, and a
+  // window's segments only change with the day. Shared, hence readonly.
+  const key = `${fromDay}|${toDay}|${zone}`;
+  const known = segmentCache.get(key);
+  if (known !== undefined) return known;
+  if (segmentCache.size >= SEGMENT_CACHE_SIZE) segmentCache.clear();
+  const segments = cutSegments(fromDay, toDay, zone);
+  segmentCache.set(key, segments);
+  return segments;
+}
+
+/** A handful of windows are live at once (7/30/90 days, a report, a calendar); yesterday's are dropped wholesale. */
+const SEGMENT_CACHE_SIZE = 64;
+const segmentCache = new Map<string, readonly DaySegment[]>();
+
+function cutSegments(fromDay: string, toDay: string, zone: string): DaySegment[] {
   const formatter = formatterFor(zone);
   const start = dayStart(fromDay, zone);
   const end = dayStart(shiftDay(toDay, 1), zone);
@@ -177,6 +208,77 @@ export function offsetSegments(fromDay: string, toDay: string, zone: string): Da
 }
 
 /** The segments covering the `days` calendar days ending on `endDay`, inclusive. */
-export function segmentsEndingOn(endDay: string, days: number, zone: string): DaySegment[] {
+export function segmentsEndingOn(endDay: string, days: number, zone: string): readonly DaySegment[] {
   return offsetSegments(shiftDay(endDay, -(days - 1)), endDay, zone);
+}
+
+/** One calendar day of a window, as the UTC instants it runs between. */
+export interface DayRange {
+  day: string;
+  /** Inclusive start, ISO. */
+  fromIso: string;
+  /** Exclusive end, ISO. */
+  toIso: string;
+}
+
+/**
+ * The calendar days a window's segments cover, oldest first — roadmap 8.1.
+ *
+ * Cut exactly the way the bucket query cuts them, `date(observed_at, shift)`
+ * inside each segment, so a range holds precisely the samples that query puts
+ * on that day. A day a transition splits comes out once, its two halves joined.
+ */
+export function daysOf(segments: readonly DaySegment[]): readonly DayRange[] {
+  const known = dayRangeCache.get(segments);
+  if (known !== undefined) return known;
+  const ranges = cutDays(segments);
+  dayRangeCache.set(segments, ranges);
+  return ranges;
+}
+
+/** Keyed by the segments array itself, which `offsetSegments` hands out once per window. */
+const dayRangeCache = new WeakMap<readonly DaySegment[], readonly DayRange[]>();
+
+function cutDays(segments: readonly DaySegment[]): DayRange[] {
+  const byDay = new Map<string, { day: string; from: number; to: number }>();
+  for (const segment of segments) {
+    const offsetMs = segment.offsetMinutes * 60_000;
+    const end = Date.parse(segment.toIso);
+    let at = Date.parse(segment.fromIso);
+    while (at < end) {
+      const day = new Date(at + offsetMs).toISOString().slice(0, 10);
+      const next = Math.min(Date.parse(`${day}T00:00:00.000Z`) + DAY_MS - offsetMs, end);
+      const known = byDay.get(day);
+      if (known === undefined) byDay.set(day, { day, from: at, to: next });
+      else known.to = next;
+      at = next;
+    }
+  }
+  return [...byDay.values()].map(({ day, from, to }) => ({
+    day,
+    fromIso: new Date(from).toISOString(),
+    toIso: new Date(to).toISOString(),
+  }));
+}
+
+/** The part of a window's segments between two instants, offsets kept. */
+export function clipSegments(segments: readonly DaySegment[], fromIso: string, toIso: string): DaySegment[] {
+  const clipped: DaySegment[] = [];
+  for (const segment of segments) {
+    const from = segment.fromIso > fromIso ? segment.fromIso : fromIso;
+    const to = segment.toIso < toIso ? segment.toIso : toIso;
+    if (from < to) clipped.push({ fromIso: from, toIso: to, offsetMinutes: segment.offsetMinutes });
+  }
+  return clipped;
+}
+
+/** Ranges that touch, joined: `daysOf`'s output with gaps, as the stretches between them. */
+export function consecutiveRuns(ranges: readonly DayRange[]): { fromIso: string; toIso: string }[] {
+  const runs: { fromIso: string; toIso: string }[] = [];
+  for (const range of ranges) {
+    const last = runs.at(-1);
+    if (last !== undefined && last.toIso === range.fromIso) last.toIso = range.toIso;
+    else runs.push({ fromIso: range.fromIso, toIso: range.toIso });
+  }
+  return runs;
 }
