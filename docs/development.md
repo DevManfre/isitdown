@@ -141,6 +141,7 @@ isitdown/
 │   ├── fake-provider.mjs              a local status page to break by hand, plus a webhook receiver (npm run fake-provider)
 │   ├── scaffold.mjs                   a new adapter or notification channel, laid out and registered (npm run new:adapter / new:notifier)
 │   ├── bundle-budget.mjs              the built dashboard against its gzipped budget, and the catalog kept out of it (npm run check:bundle)
+│   ├── latency-budget.mjs             the API routes' p95 ceilings on the load test's fleet (npm run check:latency)
 │   ├── oldest-db.mjs                  test/fixtures/db/oldest-supported.db, from the oldest supported release's own migrations (10.3)
 │   ├── visual-regression.mjs          every view, both themes, every locale against test/visual/baseline (npm run test:visual); helpers in tools/visual/
 │   ├── envelope.mjs                   memory, CPU, startup and database growth at 10 / 100 / 500 providers (npm run measure:envelope, docker.md 4.9)
@@ -356,7 +357,7 @@ npm run test:integration # end-to-end suite:  test/**/*.itest.ts
 npm run test:visual      # visual baselines + an axe-core pass: every view, both themes, both locales
 npm run test:visual:stories # the same per component: every catalog story (needs build:catalog)
 npm run test:mutation    # mutation testing on the diff engine
-npm run test:load        # 200 synthetic providers, a week of history, every read timed
+npm run check:latency    # 200 synthetic providers, a month of history, every read timed against its p95 ceiling
 npm run canary           # every catalog page, live, against its adapter's fixtures (1.9)
 npm run check:bundle     # the built dashboard against its gzipped size budget: first load and total
 npm run check:readme     # this file against every README.<lang>.md
@@ -501,42 +502,57 @@ into the page rather than shipped with it.
 
 The **load test** (roadmap 7.4) answers a question the other suites do not ask:
 not "is this fast" but "where does it stop being fast". `tools/loadtest.mjs`
-synthesises a fleet nobody has — 200 providers and a week of samples at the
-default cadence, about 670 000 rows and ~100MB of SQLite — in a temp directory,
-then times every read the dashboard makes against it and deletes the database
-again. Nothing talks to a provider, and the data is deterministic so two runs
-are comparable.
+synthesises a fleet nobody has — 200 providers and a month of samples at the
+default cadence, about 2.9 million rows and ~430MB of SQLite — in a temp
+directory, then times every read the dashboard makes against it and deletes the
+database again. Nothing talks to a provider, and the data is deterministic so
+two runs are comparable.
 
 ```bash
-npm run test:load                                    # the default fleet
+npm run check:latency                                # the budgeted fleet, as CI runs it
 node tools/loadtest.mjs --providers=400 --days=30    # a soak, to find the knee
 ```
 
-What it found, on a developer laptop:
+What it found the first time, on a developer laptop:
 
 | Fleet | `/status` | `/history?days=90` | `/incidents` | `/metrics` |
 |---|---|---|---|---|
 | 200 providers × 7 days (670k samples) | 0.3s | 0.8s, 1.4MB | 23ms | 14ms |
 | 400 providers × 30 days (5.8M samples) | **4.1s** | **7.8s**, 2.8MB | 61ms | 19ms |
 
-So the shape is clear. Everything that reads a row and hands it back stays in
-milliseconds however large the fleet grows — the incident pager, the metrics,
-the badge summary, Home Assistant — and the two endpoints that *aggregate over
-samples* are what fall over: `/status`, which derives a 90-day uptime per
-provider, and `/history`, whose payload also grows with the fleet. The knee is
-somewhere under 400 providers with a month of retention; at 200 and a week
-everything is comfortable.
+Everything that reads a row and hands it back stayed in milliseconds however
+large the fleet grew — the incident pager, the metrics, the badge summary, Home
+Assistant — and the two endpoints that *aggregate over samples* were what fell
+over: `/status`, which derives a 90-day uptime per provider, and `/history`.
 
-That is the answer to "where would it need work": not the poller, and not
-SQLite's writes, but a rollup — daily buckets stored rather than aggregated per
-request — behind those two reads. Nothing on the roadmap needs it yet, and this
-script is how the day it does becomes visible instead of arriving as a support
-question.
+Roadmap 8.1 is the fix, and the same table after it (p95):
 
-It is not in CI, deliberately: it writes hundreds of thousands of rows and takes
-about a minute. The p95 budgets in the script are generous for the same reason
-the coverage floor is a floor — they catch an order-of-magnitude regression (an
-index dropped, a query that started scanning), not a few percent of drift.
+| Fleet | `/status` | `/history?days=90` | first read |
+|---|---|---|---|
+| 400 providers × 30 days | 0.17s | 0.40s, 4.1MB | ~4s |
+| 500 providers × 30 days | 0.23s | 0.47s, 5.1MB | ~5s |
+
+A day that is over no longer changes, so its bucket is aggregated once and kept
+in `day_buckets` — per provider, keyed by the instants the operator's calendar
+day runs between, so a zone change is another key rather than a wrong answer.
+Only today is still aggregated from the samples on every read. A sample that
+lands inside a kept day (a backfill, a late outpost answer) drops it through a
+trigger; retention drops the days its fold reaches; a restore empties the table.
+The "first read" column is the one cost left: the first read after the upgrade
+aggregates every closed day once, as every read used to. Beside it, `/status`
+now asks for the uptime alone rather than each provider's whole history, and
+`/history` reads the zone and the poller's coverage once per request instead of
+once per provider.
+
+Since roadmap 8.2 it also runs in CI, as `npm run check:latency` in its own job.
+At the default fleet each route's p95 is held to a ceiling in
+`tools/latency-budget.mjs` — about 5× what the route measured after 8.1, never
+under 100 ms — and one over fails the run. The ceilings are wide on purpose: a
+shared runner is slower and noisier than a laptop, and what they have to catch
+is the 10× jump of an index dropped or a read that went back to scanning, not a
+few percent of drift. At any other size the script is a soak: same table, the
+routes over budget named, no failure. A route made slower on purpose raises its
+ceiling in that file, in the same commit, saying why and by how much.
 
 Its sibling `tools/envelope.mjs` (roadmap 8.8) sizes the machine rather than
 the queries: both editions, built, polling 10, 100 and 500 providers on a
@@ -888,7 +904,12 @@ the cosign signature, SBOM and provenance the release attaches:
   score behind the README badge.
 - Every `FROM` line of the `Dockerfile` pins its base — `node:<major>-alpine`,
   `node:<major>-slim` and the distroless `nodejs<major>-debian13` — by digest,
-  and Renovate proposes the new digest when the tag is republished. Third-party
+  and Renovate proposes the new digest when the tag is republished. When Debian has fixed a CVE that the
+  newest distroless digest still carries, the `tools` stage lays that one
+  package from trixie-security over the base, with its dpkg record, until a
+  digest built with the fix lands — today `libssl3t64` 3.5.10 (December 2026).
+  Node itself does not load it: Node bundles its own OpenSSL, which only a Node
+  release moves. Third-party
   actions in the new workflows are pinned by commit with the version in a
   comment; Renovate moves them with the GitHub Actions group.
 

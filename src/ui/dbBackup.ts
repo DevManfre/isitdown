@@ -211,6 +211,9 @@ export function restoreBackup(db: DatabaseSync, bytes: Buffer, secretsPath?: str
           .prepare(`SELECT key, value FROM main.settings WHERE key IN (${VAPID_MARKS})`)
           .all(...VAPID_KEYS) as { key: string; value: string }[];
         for (const table of [...TABLES].reverse()) db.exec(`DELETE FROM main.${table}`);
+        // Closed days computed from the samples being replaced (roadmap 8.1):
+        // not copied, the next read aggregates the restored ones.
+        db.exec("DELETE FROM main.day_buckets");
         for (const table of TABLES) {
           // By name, never `SELECT *`: a column added by an `ALTER TABLE` sits
           // at the end of a migrated table and in the middle of a freshly

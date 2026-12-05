@@ -138,6 +138,9 @@ const bucketRowSchema = z.object({
   total_samples: z.number(),
 });
 
+/** A `day_buckets` row — roadmap 8.1: the bucket, and the instants it was cut between. */
+export const keptBucketRowSchema = bucketRowSchema.extend({ starts_at: z.string(), ends_at: z.string() });
+
 export const pollCycleRowSchema = z.object({
   started_at: z.string(),
   finished_at: z.string(),
@@ -176,6 +179,20 @@ export const rankCaseFor = (column: string): string =>
     .join(" ")} ELSE ${SEVERITY_RANK.major_outage} END`;
 export const RANK_CASE = rankCaseFor("overall_status");
 
+/** The `worst` column a bucket is stored back as — roadmap 8.1's closed days. */
+export const rankOf = (status: OverallStatus): number => SEVERITY_RANK[status];
+
+/** One `day, worst, ok_samples, total_samples` row, read as the bucket it is. */
+export function toBucket(raw: unknown): DailyBucket {
+  const row = bucketRowSchema.parse(raw);
+  return {
+    day: row.day,
+    worstStatus: RANK_TO_STATUS[row.worst] ?? "unknown",
+    okSamples: row.ok_samples,
+    totalSamples: row.total_samples,
+  };
+}
+
 /**
  * The SQLite date modifier that turns a stored UTC instant into the operator's
  * wall clock for a stretch where one offset holds — roadmap 10.7. `date()` then
@@ -199,21 +216,17 @@ export function bucketsOver(
   const byDay = new Map<string, DailyBucket>();
   for (const segment of segments) {
     for (const raw of query(segment)) {
-      const row = bucketRowSchema.parse(raw);
-      const status = RANK_TO_STATUS[row.worst] ?? "unknown";
-      const existing = byDay.get(row.day);
+      const bucket = toBucket(raw);
+      const existing = byDay.get(bucket.day);
       if (existing === undefined) {
-        byDay.set(row.day, {
-          day: row.day,
-          worstStatus: status,
-          okSamples: row.ok_samples,
-          totalSamples: row.total_samples,
-        });
+        byDay.set(bucket.day, bucket);
         continue;
       }
-      existing.okSamples += row.ok_samples;
-      existing.totalSamples += row.total_samples;
-      if (SEVERITY_RANK[status] > SEVERITY_RANK[existing.worstStatus]) existing.worstStatus = status;
+      existing.okSamples += bucket.okSamples;
+      existing.totalSamples += bucket.totalSamples;
+      if (SEVERITY_RANK[bucket.worstStatus] > SEVERITY_RANK[existing.worstStatus]) {
+        existing.worstStatus = bucket.worstStatus;
+      }
     }
   }
   return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));

@@ -1,4 +1,4 @@
-// A fleet nobody has: 200 providers and a week of history, synthesised, then
+// A fleet nobody has: 200 providers and a month of history, synthesised, then
 // every read the dashboard makes timed against it — roadmap 7.4.
 //
 // The question this answers is not "is it fast", it is "where does it stop
@@ -7,10 +7,11 @@
 // a provider, and nothing is left behind: the database is built in a temp
 // directory and deleted.
 //
-// Run it with `npm run test:load`, not in CI: it writes hundreds of thousands
-// of rows and takes about a minute. The budgets below are generous on purpose —
-// they are a tripwire for an order-of-magnitude regression (an index dropped, a
-// query that started scanning), not a benchmark to tune against.
+// At its default size it is also CI's latency check (roadmap 8.2,
+// `npm run check:latency`): the fleet and the p95 ceilings live in
+// `tools/latency-budget.mjs`, and a route over its ceiling fails the run. At any
+// other size (`--providers=400 --days=30`) it is a soak: the same table, the
+// routes over budget named, and no failure — the ceilings mean nothing there.
 import { mkdtemp, rm } from "node:fs/promises";
 import { statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { buildUiRuntime } from "../src/ui/runtime.ts";
 import { createLogger } from "../src/core/logger.ts";
+import { BUDGET_MS, FLEET } from "./latency-budget.mjs";
 
 const options = Object.fromEntries(
   process.argv.slice(2).map((argument) => {
@@ -26,23 +28,10 @@ const options = Object.fromEntries(
   }),
 );
 
-const PROVIDERS = Number(options["providers"] ?? 200);
-const DAYS = Number(options["days"] ?? 7);
-const INTERVAL_MINUTES = Number(options["interval"] ?? 3);
-const RUNS = Number(options["runs"] ?? 20);
-
-/** p95 ceilings, in milliseconds. A tripwire, not a target — see the header. */
-const BUDGET_MS = {
-  "/status": 1500,
-  "/history?days=7": 4000,
-  "/history?days=30": 4000,
-  "/history?days=90": 4000,
-  "/incidents?page=1": 1500,
-  "/notifications/log": 1500,
-  "/metrics": 1500,
-  "/widget": 1500,
-  "/homeassistant": 1500,
-};
+const PROVIDERS = Number(options["providers"] ?? FLEET.providers);
+const DAYS = Number(options["days"] ?? FLEET.days);
+const INTERVAL_MINUTES = Number(options["interval"] ?? FLEET.intervalMinutes);
+const RUNS = Number(options["runs"] ?? FLEET.runs);
 
 const STATUSES = ["operational", "operational", "operational", "degraded", "major_outage"];
 
@@ -130,6 +119,13 @@ const percentile = (values, fraction) =>
 
 const results = [];
 for (const path of Object.keys(BUDGET_MS)) {
+  // Roadmap 8.1: the first read of a fresh database aggregates every closed day
+  // once and keeps it, which an instance pays once after the upgrade, not on
+  // every request. Timed on its own, so it is printed rather than folded into
+  // the p95 that the steady state is budgeted on.
+  const coldStarted = performance.now();
+  await (await fetch(`${base}${path}`)).text();
+  const cold = performance.now() - coldStarted;
   const timings = [];
   let bytes = 0;
   for (let run = 0; run < RUNS; run += 1) {
@@ -143,6 +139,7 @@ for (const path of Object.keys(BUDGET_MS)) {
     path,
     p50: percentile(timings, 0.5),
     p95: percentile(timings, 0.95),
+    cold,
     kb: bytes / 1024,
     budget: BUDGET_MS[path],
   });
@@ -153,13 +150,13 @@ await runtime.close();
 await rm(dir, { recursive: true, force: true });
 
 console.log("");
-console.log("endpoint                       p50       p95    payload   budget");
+console.log("endpoint                      cold       p50       p95    payload   budget");
 let failed = 0;
 for (const result of results) {
   const over = result.p95 > result.budget;
   if (over) failed += 1;
   console.log(
-    `${result.path.padEnd(28)} ${result.p50.toFixed(0).padStart(5)}ms ${result.p95
+    `${result.path.padEnd(28)} ${result.cold.toFixed(0).padStart(5)}ms ${result.p50.toFixed(0).padStart(7)}ms ${result.p95
       .toFixed(0)
       .padStart(7)}ms ${result.kb.toFixed(0).padStart(8)}KB ${String(result.budget).padStart(7)}ms` +
       (over ? "  ← over budget" : ""),
@@ -167,11 +164,20 @@ for (const result of results) {
 }
 
 console.log("");
-if (failed > 0) {
+const budgeted = PROVIDERS === FLEET.providers && DAYS === FLEET.days && INTERVAL_MINUTES === FLEET.intervalMinutes;
+if (failed > 0 && budgeted) {
   console.error(
     `${failed} endpoint(s) over budget at ${PROVIDERS} providers × ${DAYS} days. ` +
-      "Read this as an order-of-magnitude regression — a dropped index, or a query that started scanning.",
+      "Read this as an order-of-magnitude regression — a dropped index, or a query that started scanning. " +
+      "If the route is slower on purpose, raise its ceiling in tools/latency-budget.mjs and say why.",
   );
   process.exit(1);
 }
-console.log(`all ${results.length} endpoints within budget at ${PROVIDERS} providers × ${DAYS} days.`);
+if (failed > 0) {
+  console.log(
+    `${failed} endpoint(s) over the ${FLEET.providers} × ${FLEET.days}-day budget at ${PROVIDERS} providers × ${DAYS} days — ` +
+      "a soak, not a check, so this does not fail.",
+  );
+} else {
+  console.log(`all ${results.length} endpoints within budget at ${PROVIDERS} providers × ${DAYS} days.`);
+}

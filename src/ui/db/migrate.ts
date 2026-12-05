@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { rollback } from "./open.ts";
 import { snapshotInto } from "./snapshot.ts";
 
-export const SCHEMA_VERSION = 45;
+export const SCHEMA_VERSION = 46;
 
 /**
  * The `settings` row naming the IsItDown version that last moved the schema —
@@ -1067,6 +1067,40 @@ function upgrade(db: DatabaseSync, from: number): void {
     if (!publicColumns.includes("public_page")) {
       db.exec("ALTER TABLE services ADD COLUMN public_page TEXT");
     }
+  }
+
+  if (from < 46) {
+    // A closed day's bucket, kept once computed — roadmap 8.1. Aggregating
+    // `status_samples` on every read is what put `/status` and `/history` at
+    // seconds past ~400 providers; a day that is over does not change, so it is
+    // aggregated once and read back.
+    //
+    // Keyed by the UTC instants the day runs between rather than by
+    // `daily_rollups`' UTC day: a bucket is the operator's calendar day
+    // (roadmap 10.7), and the same key under another zone is another row
+    // instead of a wrong answer. A row with no samples is kept too, so a day
+    // nothing was measured on is not re-aggregated on every read.
+    //
+    // The trigger is what keeps a row honest: any sample landing inside a
+    // kept day — a backfill, an outpost's late answer — drops it, and the next
+    // read aggregates that day again.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS day_buckets (
+        provider_id TEXT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+        starts_at TEXT NOT NULL,
+        ends_at TEXT NOT NULL,
+        day TEXT NOT NULL,
+        worst INTEGER NOT NULL,
+        ok_samples INTEGER NOT NULL,
+        total_samples INTEGER NOT NULL,
+        PRIMARY KEY (provider_id, starts_at, ends_at)
+      );
+      CREATE TRIGGER IF NOT EXISTS day_buckets_on_sample AFTER INSERT ON status_samples
+      BEGIN
+        DELETE FROM day_buckets
+        WHERE provider_id = NEW.provider_id AND starts_at <= NEW.observed_at AND ends_at > NEW.observed_at;
+      END;
+    `);
   }
 
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
