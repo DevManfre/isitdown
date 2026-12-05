@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.57.1 — 2026-12-05
+
+### DOCKER
+
+- 🔒️ lay libssl 3.5.10 over the distroless base until its digest catches up
+
+### CI
+
+- 👷 hold every API route's p95 to a latency budget
+
+### HISTORY
+
+- ⚡️ keep closed days' buckets instead of re-aggregating samples on every read
+
 ## v2.57.0 — 2026-12-04
+
+### RELEASE
+
+- 🔖 bump the version to 2.57.0
 
 ### UI
 
