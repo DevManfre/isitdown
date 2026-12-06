@@ -1,7 +1,7 @@
 import { isSea } from "node:sea";
 import { createLogWriter, readFileLogOptions } from "../core/logFile.ts";
 import { createLogger, parseLogLevel } from "../core/logger.ts";
-import { useEnvProxy } from "../core/proxy.ts";
+import { useHttpDispatcher } from "../core/proxy.ts";
 import { applySecretFiles } from "../core/secretEnv.ts";
 import { buildLightRuntime } from "./runtime.ts";
 
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   // Roadmap 10.7: before the runtime is built, so the first cycle reads through
   // the proxy too. Process-wide, so it lives here rather than in the runtime
   // the end-to-end tests build.
-  useEnvProxy(process.env, logger);
+  useHttpDispatcher(process.env, logger);
 
   let started: Awaited<ReturnType<typeof buildLightRuntime>>;
   try {
