@@ -247,8 +247,16 @@ async function measureUi(fleet, providers, cycles, dir, clockTicks) {
   const child = spawn(process.execPath, [join(ROOT, "dist/ui/server.js")], {
     cwd: ROOT,
     // The fake fleet is on loopback, which the UI edition's egress policy
-    // refuses unless allowed (roadmap 9.1).
-    env: { PATH: process.env.PATH, DB_PATH: dbPath, PORT: String(port), LOG_LEVEL: "error", EGRESS_ALLOW: "127.0.0.1" },
+    // refuses unless allowed (roadmap 9.1). The API's rate limiter is off: a
+    // measurement asks for a cycle back to back, far past what it lets through.
+    env: {
+      PATH: process.env.PATH,
+      DB_PATH: dbPath,
+      PORT: String(port),
+      LOG_LEVEL: "error",
+      EGRESS_ALLOW: "127.0.0.1",
+      RATE_LIMITS: "off",
+    },
     stdio: ["ignore", "ignore", "inherit"],
   });
   const exited = new Promise((resolve) => child.once("exit", resolve));
@@ -265,7 +273,12 @@ async function measureUi(fleet, providers, cycles, dir, clockTicks) {
   const bytesBefore = databaseBytes(dbPath);
   const durations = [];
   for (let run = 0; run < cycles; run += 1) {
-    const result = await (await fetch(`${base}/poll`, { method: "POST" })).json();
+    const response = await fetch(`${base}/poll`, { method: "POST" });
+    const result = await response.json();
+    // A refused poll ran no cycle: counting it would average idle time into
+    // the CPU figure and NaN into the duration, which is how the rate limiter
+    // once slipped past this script unnoticed.
+    if (!response.ok) throw new Error(`ui: POST /poll answered ${response.status}: ${JSON.stringify(result)}`);
     if (result.failed > 0) throw new Error(`ui: ${result.failed} of ${providers} providers failed a cycle`);
     durations.push(Date.parse(result.finishedAt) - Date.parse(result.startedAt));
   }

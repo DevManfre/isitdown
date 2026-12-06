@@ -30,16 +30,31 @@ const baseline = (): ProviderRuntimeState => ({
   freshness: null,
 });
 
+/** The file store adds one call to the shared contract: write what has changed. */
+export interface FileStateStore extends StateStore, MessageRefStore {
+  /**
+   * Writes the file if anything changed since the last write. The Light
+   * scheduler calls it once at the end of every cycle; `close` calls it too.
+   */
+  flush(): Promise<void>;
+}
+
 /**
- * The Light edition's state store: one JSON file, kept in memory and rewritten
- * on every mutation via a temporary file plus a rename, so a crash mid-write
- * cannot leave a truncated file behind.
+ * The Light edition's state store: one JSON file, kept in memory. Mutations
+ * only mark it dirty; `flush` rewrites it via a temporary file plus a rename,
+ * so a crash mid-write cannot leave a truncated file behind.
+ *
+ * Writing once per cycle rather than once per mutation is ALE-234: every write
+ * serialises every provider, and a cycle makes several mutations per provider,
+ * so per-mutation writes made a cycle cost grow with the square of the fleet.
+ * A crash mid-cycle loses that cycle's changes, which the next cycle reads
+ * again anyway.
  *
  * A file that fails validation is fatal rather than silently reset: starting
  * from an empty store would make the next cycle re-notify every provider, which
  * is exactly the alert burst the design exists to prevent.
  */
-export async function createFileStateStore(path: string): Promise<StateStore & MessageRefStore> {
+export async function createFileStateStore(path: string): Promise<FileStateStore> {
   const file = await readState(path);
   const providers = new Map<string, ProviderRuntimeState>(Object.entries(file.providers));
   const messageRefs = new Map<string, string>(Object.entries(file.messageRefs));
@@ -48,15 +63,19 @@ export async function createFileStateStore(path: string): Promise<StateStore & M
   const refKey = (channel: string, providerId: string, incidentId: string): string =>
     JSON.stringify([channel, providerId, incidentId]);
 
-  // A cycle polls every provider concurrently, so several mutations land at once.
-  // Writes are serialised and each uses its own temporary file: sharing one
-  // temporary name let two concurrent renames race, and the loser failed with
-  // ENOENT after the winner had already moved the file into place.
+  // A scheduled cycle's flush and a shutdown's close can overlap, so writes are
+  // serialised and each uses its own temporary file: sharing one temporary name
+  // let two concurrent renames race, and the loser failed with ENOENT after the
+  // winner had already moved the file into place.
   let writes = 0;
+  let dirty = false;
   let tail: Promise<unknown> = Promise.resolve();
 
   async function writeOnce(): Promise<void> {
-    await mkdir(dirname(path), { recursive: true });
+    if (!dirty) return;
+    // Cleared before the snapshot: a mutation landing while this write is in
+    // flight marks the store dirty again and is written by the next flush.
+    dirty = false;
     const payload = JSON.stringify(
       {
         version: FORMAT_VERSION,
@@ -68,16 +87,27 @@ export async function createFileStateStore(path: string): Promise<StateStore & M
     );
     writes += 1;
     const temporary = join(dirname(path), `.state.${process.pid}.${writes}.tmp`);
-    await writeFile(temporary, `${payload}\n`, "utf8");
-    await rename(temporary, path);
+    try {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(temporary, `${payload}\n`, "utf8");
+      await rename(temporary, path);
+    } catch (error) {
+      // Nothing reached the file, so the next flush still owes it these changes.
+      dirty = true;
+      throw error;
+    }
   }
 
-  function persist(): Promise<void> {
+  function flush(): Promise<void> {
     const run = tail.then(writeOnce, writeOnce);
     // Keep the chain alive after a failed write while still surfacing the error
     // to the caller that triggered it.
     tail = run.catch(() => undefined);
     return run;
+  }
+
+  function markDirty(): void {
+    dirty = true;
   }
 
   function stateOf(providerId: string): ProviderRuntimeState {
@@ -95,24 +125,24 @@ export async function createFileStateStore(path: string): Promise<StateStore & M
 
     async saveStatus(status: NormalizedStatus): Promise<void> {
       stateOf(status.provider).last = status;
-      await persist();
+      markDirty();
     },
 
     async recordFailure(providerId: string): Promise<number> {
       const state = stateOf(providerId);
       state.failureCount += 1;
-      await persist();
+      markDirty();
       return state.failureCount;
     },
 
     async clearFailures(providerId: string): Promise<void> {
       stateOf(providerId).failureCount = 0;
-      await persist();
+      markDirty();
     },
 
     async setDegradedNotified(providerId: string, value: boolean): Promise<void> {
       stateOf(providerId).degradedNotified = value;
-      await persist();
+      markDirty();
     },
 
     async saveNotifyState(
@@ -123,17 +153,17 @@ export async function createFileStateStore(path: string): Promise<StateStore & M
       const state = stateOf(providerId);
       state.notifyBaseline = notifyBaseline;
       state.pending = pending;
-      await persist();
+      markDirty();
     },
 
     async setSuspicions(providerId: string, suspicions: Suspicion[]): Promise<void> {
       stateOf(providerId).suspicions = suspicions;
-      await persist();
+      markDirty();
     },
 
     async setFreshness(providerId: string, freshness: Freshness): Promise<void> {
       stateOf(providerId).freshness = freshness;
-      await persist();
+      markDirty();
     },
 
     async getRef(channel: string, providerId: string, incidentId: string): Promise<string | null> {
@@ -142,16 +172,19 @@ export async function createFileStateStore(path: string): Promise<StateStore & M
 
     async saveRef(channel: string, providerId: string, incidentId: string, ref: string): Promise<void> {
       messageRefs.set(refKey(channel, providerId, incidentId), ref);
-      await persist();
+      markDirty();
     },
 
     async forgetRef(channel: string, providerId: string, incidentId: string): Promise<void> {
       if (!messageRefs.delete(refKey(channel, providerId, incidentId))) return;
-      await persist();
+      markDirty();
     },
 
+    flush,
+
     async close(): Promise<void> {
-      // Every mutation already persisted; nothing is held open.
+      // Nothing is held open; only what the last flush did not write is owed.
+      await flush();
     },
   };
 }
