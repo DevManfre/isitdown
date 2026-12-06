@@ -73,6 +73,9 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     logger,
     // config.yml's `heartbeat:` wins when it has one (roadmap 10.5).
     heartbeat: readHeartbeatTarget(options.env),
+    // One write of the state file per cycle, after dispatch has saved its
+    // message ids too, rather than one per mutation (ALE-234).
+    onCycle: () => store.flush(),
   });
 
   return {

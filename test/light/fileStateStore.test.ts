@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import fsPromises, { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileStateStore } from "../../src/light/fileStateStore.ts";
@@ -104,4 +105,96 @@ test("concurrent mutations from a whole poll cycle all land and leave no temp fi
   assert.ok(parsed.providers["github"]?.last, "an even provider kept its saved status");
   assert.equal(parsed.providers["cloudflare"]?.failureCount, 1);
   assert.deepEqual(await readdir(join(path, "..")), ["state.json"]);
+});
+
+test("a whole cycle's mutations reach the disk in one write, at the flush", async () => {
+  const path = await tempPath();
+  const store = await createFileStateStore(path);
+  const providers = Array.from({ length: 50 }, (_, index) => `provider-${index}`);
+
+  // Count renames onto the state file: each one is a full rewrite. Patching the
+  // builtin's default object and syncing pushes the spy into the named import
+  // the store holds.
+  const renames: string[] = [];
+  const original = fsPromises.rename;
+  fsPromises.rename = async (from, to) => {
+    renames.push(String(to));
+    return original(from, to);
+  };
+  syncBuiltinESMExports();
+  try {
+    await Promise.all(
+      providers.map(async (provider) => {
+        const status = {
+          provider,
+          overallStatus: "operational" as const,
+          activeIncidents: [],
+          components: [],
+          fetchedAt: "2026-12-06T10:00:00.000Z",
+        };
+        await store.saveStatus(status);
+        await store.saveNotifyState(provider, status, null);
+        await store.clearFailures(provider);
+        await store.setFreshness(provider, {
+          fingerprint: "f",
+          since: status.fetchedAt,
+          changes: 0,
+          longestStillMs: 0,
+          components: 0,
+          peakComponents: 0,
+          shrunkSince: null,
+        });
+        await store.saveRef("telegram", provider, "inc-1", "42");
+      }),
+    );
+    assert.deepEqual(renames, [], "a mutation alone never rewrites the file");
+    await assert.rejects(readFile(path, "utf8"), { code: "ENOENT" });
+
+    await store.flush();
+    assert.deepEqual(renames, [path], "the flush writes the file exactly once");
+
+    await store.flush();
+    assert.equal(renames.length, 1, "a flush with nothing new to say writes nothing");
+  } finally {
+    fsPromises.rename = original;
+    syncBuiltinESMExports();
+  }
+
+  const parsed = JSON.parse(await readFile(path, "utf8")) as { providers: Record<string, unknown> };
+  assert.equal(Object.keys(parsed.providers).length, providers.length);
+  await store.close();
+});
+
+test("close writes what the last flush has not", async () => {
+  const path = await tempPath();
+  const store = await createFileStateStore(path);
+  await store.recordFailure("github");
+  await store.close();
+  const reopened = await createFileStateStore(path);
+  assert.equal((await reopened.getState("github")).failureCount, 1);
+  await reopened.close();
+});
+
+test("a failed flush keeps the changes for the next one", async () => {
+  const path = await tempPath();
+  const store = await createFileStateStore(path);
+  await store.recordFailure("github");
+
+  const original = fsPromises.rename;
+  fsPromises.rename = async () => {
+    throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  };
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(store.flush(), /disk full/);
+  } finally {
+    fsPromises.rename = original;
+    syncBuiltinESMExports();
+  }
+
+  await store.flush();
+  const reopened = await createFileStateStore(path);
+  assert.equal((await reopened.getState("github")).failureCount, 1);
+  await reopened.close();
+  await store.close();
 });
