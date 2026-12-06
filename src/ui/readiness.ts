@@ -11,6 +11,14 @@
  *
  * Decided here rather than in the route so the staleness window is testable
  * without waiting three poll intervals for a real one to pass.
+ *
+ * Before the first cycle — roadmap 8.10 — an instance that answers is ready:
+ * the database is open (the server does not listen before it is), and the
+ * first cycle waits out the poller's stagger, up to twenty seconds, which an
+ * orchestrator counting against a start-up probe read as a container that
+ * would not come up. `lastCycleAt: null` says the cycle has not run; it is a
+ * field, not a gate. Three intervals after boot with still no cycle, the same
+ * slack a stale cycle gets, it is a gate again.
  */
 
 export interface CycleSummary {
@@ -45,19 +53,27 @@ export function readiness(input: {
   providerCount: number;
   intervalMinutes: number;
   now: Date;
+  /** When the process started answering: how long a first cycle has been owed. */
+  bootedAt: Date;
 }): ReadinessReport {
   const staleAfterSeconds = input.intervalMinutes * 60 * ALLOWED_INTERVALS;
   const { cycle } = input;
 
   if (cycle === null) {
-    return {
-      status: "not_ready",
+    const report: ReadinessReport = {
+      status: "ready",
       providers: input.providerCount,
       failed: null,
       lastCycleAt: null,
       ageSeconds: null,
       staleAfterSeconds,
-      reason: "no poll cycle has completed yet",
+    };
+    const upSeconds = Math.round((input.now.getTime() - input.bootedAt.getTime()) / 1000);
+    if (upSeconds <= staleAfterSeconds) return report;
+    return {
+      ...report,
+      status: "not_ready",
+      reason: `no poll cycle has completed in ${upSeconds}s since start, allowed ${staleAfterSeconds}s`,
     };
   }
 

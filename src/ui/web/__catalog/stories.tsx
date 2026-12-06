@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { BackfillBanner } from "@/components/BackfillBanner.tsx";
 import { UptimeBarRow } from "@/components/charts/UptimeBarRow.tsx";
 import { UptimeStrip } from "@/components/charts/UptimeStrip.tsx";
 import { IncidentBand } from "@/components/IncidentBand.tsx";
@@ -331,6 +332,16 @@ export function stories(): Story[] {
     story({ id: "settings-tokens--empty", component: TokensSection, props: {}, state: "empty", width: 880, fixtures: { apiTokens: { tokens: [], envToken: false } } }),
     story({ id: "settings-tokens--loading", component: TokensSection, props: {}, state: "loading", width: 880, fixtures: { apiTokens: pending } }),
     story({ id: "settings-tokens--error", component: TokensSection, props: {}, state: "error", width: 880, fixtures: { errors: { apiTokens: 503 } } }),
+
+    // The shell's notice while the history is rebuilt after start (roadmap 8.10).
+    story({
+      id: "backfill-banner--running",
+      component: BackfillBanner,
+      props: {},
+      state: "populated",
+      width: 880,
+      fixtures: { status: { providers: [], pollIntervalMinutes: 3, lastPollAt: null, nextPollAt: null, backfilling: true } },
+    }),
 
     // Service dialog → Public page (roadmap 9.12): the four states of its prototype.
     ...([

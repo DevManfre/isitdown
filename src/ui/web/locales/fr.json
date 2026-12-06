@@ -80,6 +80,7 @@
   "action.save": "Enregistrer",
   "action.cancel": "Annuler",
   "action.undo": "Annuler",
+  "backfill.running": "Reconstruction de l'historique des 90 derniers jours à partir des incidents publiés par les fournisseurs — les barres de disponibilité se remplissent encore.",
   "connection.lost": "Connexion en direct perdue — ce que vous voyez peut être périmé. Reconnexion…",
   "action.clear": "Effacer",
   "action.close": "Fermer",

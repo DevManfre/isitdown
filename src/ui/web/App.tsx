@@ -9,6 +9,7 @@ import { GuidedTour } from "@/components/GuidedTour.tsx";
 import { SetupWizard } from "@/components/SetupWizard.tsx";
 import { DashboardActions } from "@/components/dashboards/DashboardActions.tsx";
 import { Rail } from "@/components/Rail.tsx";
+import { BackfillBanner } from "@/components/BackfillBanner.tsx";
 import { ConnectionBanner } from "@/components/ConnectionBanner.tsx";
 import { Header } from "@/components/Header.tsx";
 import { MobileNav } from "@/components/MobileNav.tsx";
@@ -125,6 +126,7 @@ export function App() {
           --gradient-page, and an opaque fill here would paint over it. */}
       <SidebarInset className="min-w-0 bg-transparent">
         <ConnectionBanner />
+        <BackfillBanner />
           <Header view={view} />
         {/* Roadmap 8.4. Outside the frame, not inside it: a view still
             arriving as a chunk must not start the frame's readiness gate,

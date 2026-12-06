@@ -33,7 +33,14 @@ export const schemas: Json = {
     properties: {
       status: { type: "string" },
       providers: { type: "integer" },
-      lastCycleAt: { type: ["string", "null"] },
+      lastCycleAt: {
+        type: ["string", "null"],
+        description: "When the last poll cycle finished; null until the first one has run.",
+      },
+      backfilling: {
+        type: "boolean",
+        description: "True while the 90-day history is being rebuilt from the providers' incident feeds.",
+      },
     },
   },
   Readiness: {
@@ -74,6 +81,10 @@ export const schemas: Json = {
       lastPollAt: { type: ["string", "null"] },
       nextPollAt: { type: ["string", "null"] },
       serverNow: { type: "string", description: "The clock nextPollAt is stamped on." },
+      backfilling: {
+        type: "boolean",
+        description: "True while the 90-day history is being rebuilt after start, so the uptime bars are still filling in.",
+      },
     },
   },
   Incident: {

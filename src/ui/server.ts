@@ -109,8 +109,13 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   });
 }
 
-// Reconstruct the 90-day charts before the first poll writes a real sample.
-await started.backfill.backfillAll();
+// Roadmap 8.10: the 90-day charts are rebuilt alongside the first cycle, not
+// ahead of it — at 500 providers that was a minute and a half before anything
+// was polled. Safe to overlap: a provider's backfill reaches only up to its
+// earliest real sample, and never writes the state the diff engine reads, so
+// a cycle and a reconstruction cannot step on each other. backfillAll never
+// rejects; failures are logged inside the service.
+void started.backfill.backfillAll();
 await started.scheduler.start();
 
 started.mapLane.start();

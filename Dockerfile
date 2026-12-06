@@ -150,8 +150,8 @@ ENV PORT=3000
 # loopback there would be unreachable; exposure is decided by the compose `ports` mapping.
 ENV BIND_HOST=0.0.0.0
 EXPOSE 3000
-# Same start period as the ui stage, and for the same reason: the probe is
-# readiness, so it stays 503 until the first cycle has read the fleet.
+# Same start period as the ui stage, and for the same reason: the database is
+# opened, migrated and checked before the server listens.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD ["node", "src/ui/healthcheck.ts"]
 CMD ["sh", "-c", "npx vite build --watch & exec node --watch src/ui/server.ts"]
@@ -172,9 +172,11 @@ COPY --chown=1000:1000 --from=builder /app/dist/ui ./dist/ui
 COPY --from=claude-code /opt/claude-code /opt/claude-code
 ENV PATH="/opt/claude-code/bin:${PATH}"
 EXPOSE 3000
-# The probe is readiness, not liveness (roadmap 6.9): it stays 503 until the
-# first cycle has actually read the fleet, so the start period covers the
-# history backfill plus that first cycle rather than just the listen.
+# The probe is readiness, not liveness (roadmap 6.9). It answers 200 as soon as
+# the server listens (roadmap 8.10: the history backfill and the first cycle no
+# longer hold it), so the start period covers opening, migrating and checking
+# the database — a large one after an upgrade — and 503 means a cycle has gone
+# stale or every provider failed in it.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD ["node", "dist/ui/healthcheck.js"]
 CMD ["node", "dist/ui/server.js"]

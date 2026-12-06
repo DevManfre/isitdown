@@ -138,6 +138,11 @@ export interface StatusResponse {
    * cache, an older server) — it then falls back to the browser's clock.
    */
   serverNow?: string | null;
+  /**
+   * True while the server rebuilds the 90-day history after start (roadmap
+   * 8.10). Optional: an older server never says, and is read as not rebuilding.
+   */
+  backfilling?: boolean;
 }
 
 export interface HistoryBucket {
