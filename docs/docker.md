@@ -381,18 +381,18 @@ measure:envelope` ([9.4](development.md#94-tests-and-checks)) runs both editions
 built, against a local fake Statuspage at three fleet sizes, and prints this
 table:
 
-Measured on 2026-11-21, IsItDown v2.46.1, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
+Measured on 2026-12-06, IsItDown v2.57.1, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
 Providers served by a local fake Statuspage (all operational), 2,000+ samples per size;
 growth extrapolated at the default 3-minute interval.
 
 | Edition | Providers | Startup to ready | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| Light | 10 | 198 ms | 202 MB | 12 ms | 9 ms | — | — (state file) |
-| UI | 10 | 18.3 s | 267 MB | 17 ms | 47 ms | 38.5 MB | 1.5 MB |
-| Light | 100 | 444 ms | 255 MB | 158 ms | 137 ms | — | — (state file) |
-| UI | 100 | 27.9 s | 255 MB | 80 ms | 271 ms | 392.1 MB | 1.5 MB |
-| Light | 500 | 2.8 s | 304 MB | 1.6 s | 1.5 s | — | — (state file) |
-| UI | 500 | 74.7 s | 296 MB | 386 ms | 1.4 s | 2030.3 MB | 1.5 MB |
+| Light | 10 | 230 ms | 195 MB | 8 ms | 3 ms | — | — (state file) |
+| UI | 10 | 19.4 s | 290 MB | 42 ms | 89 ms | 38.5 MB | 2.2 MB |
+| Light | 100 | 329 ms | 241 MB | 32 ms | 12 ms | — | — (state file) |
+| UI | 100 | 33.4 s | 241 MB | 201 ms | 835 ms | 392.1 MB | 1.6 MB |
+| Light | 500 | 683 ms | 342 MB | 135 ms | 54 ms | — | — (state file) |
+| UI | 500 | 99.6 s | 216 MB | 967 ms | 4.0 s | 2030.3 MB | 1.5 MB |
 
 How to read it:
 
@@ -402,9 +402,9 @@ How to read it:
   about 300 MB per edition. Either edition fits on a 1 GB board.
 - **CPU per cycle** is IsItDown's own work against a provider on loopback. A
   real fleet adds network round trips to the cycle's *duration*, not to its
-  CPU. Even the worst figure, 1.6 s every 3 minutes, is under 1% of one core.
-  The Light edition's cost grows faster than its fleet because it rewrites its
-  whole JSON state file on every change.
+  CPU. Even the worst figure, 967 ms every 3 minutes, is under 1% of one
+  core. Both editions grow in step with their fleet: the Light edition writes
+  its JSON state file once per cycle, not once per change.
 - **Startup** for the UI edition is mostly history: a provider it has never
   seen gets 90 days of samples backfilled from its own incident list before
   the first cycle is reported, and `/ready` answers 200 only after that
