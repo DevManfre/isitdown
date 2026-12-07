@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createLogger } from "../../src/core/logger.ts";
 import { fetchConditional, resetValidators } from "../../src/core/http.ts";
 import { assertTargetAllowed, readOutboundPolicy } from "../../src/core/outboundPolicy.ts";
-import { proxyConfigured, useEnvProxy } from "../../src/core/proxy.ts";
+import { KEEP_ALIVE_MS, proxyConfigured, useHttpDispatcher } from "../../src/core/proxy.ts";
+import { getGlobalDispatcher } from "undici";
 import { withServer } from "../helpers/localServer.ts";
 
 /**
@@ -33,9 +34,9 @@ test("proxyConfigured reads either case and ignores blank values", () => {
   assert.equal(proxyConfigured({ HTTP_PROXY: "http://proxy:3128" }), true);
 });
 
-test("with no proxy variable nothing changes and nothing is logged", async () => {
+test("with no proxy variable nothing is logged", async () => {
   const lines: string[] = [];
-  const restore = useEnvProxy({ NO_PROXY: "example.com" }, createLogger("debug", (line) => lines.push(line)));
+  const restore = useHttpDispatcher({ NO_PROXY: "example.com" }, createLogger("debug", (line) => lines.push(line)));
   restore();
   assert.deepEqual(lines, []);
 });
@@ -44,7 +45,7 @@ test("every read goes through the proxy, which sees the final destination", asyn
   resetValidators();
   await withProxy(async (proxyUrl, seen) => {
     const lines: string[] = [];
-    const restore = useEnvProxy(
+    const restore = useHttpDispatcher(
       { http_proxy: proxyUrl.replace("http://", "http://user:secret@") },
       createLogger("info", (line) => lines.push(line)),
     );
@@ -63,7 +64,7 @@ test("every read goes through the proxy, which sees the final destination", asyn
 
 test("a raw fetch outside the helper — a notifier's — goes through the proxy too", async () => {
   await withProxy(async (proxyUrl, seen) => {
-    const restore = useEnvProxy({ HTTP_PROXY: proxyUrl }, createLogger("error", () => {}));
+    const restore = useHttpDispatcher({ HTTP_PROXY: proxyUrl }, createLogger("error", () => {}));
     try {
       const response = await fetch("http://hooks.example.test/send", { method: "POST", body: "{}" });
       assert.equal(await response.text(), "from the proxy");
@@ -80,7 +81,7 @@ test("NO_PROXY keeps a host off the proxy", async () => {
     await withServer(
       (_req, res) => res.end("direct"),
       async (directUrl) => {
-        const restore = useEnvProxy(
+        const restore = useHttpDispatcher(
           { HTTP_PROXY: proxyUrl, NO_PROXY: "127.0.0.1" },
           createLogger("error", () => {}),
         );
@@ -102,7 +103,7 @@ test("the egress policy judges the destination, not the proxy: an unresolvable n
   const direct = readOutboundPolicy({});
   await assert.rejects(assertTargetAllowed("https://status.example.test/", direct, nowhere), /ENOTFOUND/);
 
-  const restore = useEnvProxy({ HTTPS_PROXY: "http://proxy.corp:3128" }, createLogger("error", () => {}));
+  const restore = useHttpDispatcher({ HTTPS_PROXY: "http://proxy.corp:3128" }, createLogger("error", () => {}));
   try {
     const proxied = readOutboundPolicy({});
     assert.equal(proxied.proxied, true);
@@ -115,4 +116,22 @@ test("the egress policy judges the destination, not the proxy: an unresolvable n
     restore();
   }
   assert.equal(readOutboundPolicy({}).proxied, false, "restoring turns it off again");
+});
+
+test("with no proxy variable a pooled dispatcher is still installed, and restoring puts Node's back", () => {
+  // Roadmap 8.6: keeping connections is not a proxy feature — a direct
+  // installation polls three minutes apart too.
+  const before = getGlobalDispatcher();
+  const restore = useHttpDispatcher({}, createLogger("error", () => {}));
+  assert.notEqual(getGlobalDispatcher(), before);
+  restore();
+  assert.equal(getGlobalDispatcher(), before);
+});
+
+test("the connections are kept longer than a default cycle takes to come round", () => {
+  // Three minutes, plus the scheduler's tenth of jitter and the poller's
+  // largest stagger (src/core/poller.ts): the next read must find it open.
+  assert.ok(KEEP_ALIVE_MS > 3 * 60_000 * 1.1 + 18_000);
+  // Shorter than the 239 seconds the most impatient status page measured kept one.
+  assert.ok(KEEP_ALIVE_MS < 239_000);
 });

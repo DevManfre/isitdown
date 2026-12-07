@@ -65,16 +65,60 @@ test("liveness answers ok before any cycle has run — the process is up", async
   }
 });
 
-test("readiness answers 503 before any cycle has run", async () => {
+test("readiness answers 200 before any cycle has run, and says none has", async () => {
+  // Roadmap 8.10: answering with the database open is ready; the first cycle is
+  // a field (`lastCycleAt`, here and on /health), not a gate an orchestrator
+  // restarts the container over while the poller waits out its stagger.
   const app = await api();
   try {
     const { status, body } = await app.get("/ready");
-    assert.equal(status, 503);
-    const report = body as { status: string; lastCycleAt: string | null; reason: string };
-    assert.equal(report.status, "not_ready");
+    assert.equal(status, 200);
+    const report = body as { status: string; lastCycleAt: string | null; reason?: string };
+    assert.equal(report.status, "ready");
     assert.equal(report.lastCycleAt, null);
-    assert.match(report.reason, /no poll cycle/);
+    assert.equal(report.reason, undefined);
+    const health = (await app.get("/health")).body as { lastCycleAt: string | null };
+    assert.equal(health.lastCycleAt, null);
   } finally {
+    await app.close();
+  }
+});
+
+test("while the history is being rebuilt the routes answer, and say it is", async () => {
+  const app = await api();
+  // A feed that holds its answer until the test lets go: the backfill is
+  // provably in flight for as long as the assertions below take.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const server = createServer((req, res) => {
+    void (async () => {
+      if (req.url?.endsWith("/incidents.json")) await held;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ status: { indicator: "none" }, incidents: [], components: [] }));
+    })();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    app.runtime.db.prepare("DELETE FROM services WHERE id != 'github'").run();
+    app.runtime.db.prepare("UPDATE services SET base_url = ? WHERE id = 'github'").run(`http://127.0.0.1:${port}`);
+
+    const rebuilding = app.runtime.backfill.backfillAll();
+    for (const path of ["/health", "/status"]) {
+      const { status, body } = await app.get(path);
+      assert.equal(status, 200, path);
+      assert.equal((body as { backfilling: boolean }).backfilling, true, path);
+    }
+    assert.equal((await app.get("/ready")).status, 200);
+
+    release();
+    await rebuilding;
+    assert.equal(((await app.get("/health")).body as { backfilling: boolean }).backfilling, false);
+    assert.equal(((await app.get("/status")).body as { backfilling: boolean }).backfilling, false);
+  } finally {
+    release();
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
     await app.close();
   }
 });

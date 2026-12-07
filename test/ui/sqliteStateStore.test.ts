@@ -541,6 +541,31 @@ test("applyBackfill writes samples and historical incidents, never touches provi
   await store.close();
 });
 
+test("a day read before its backfill landed is read again after it, not kept empty", async () => {
+  // Roadmap 8.10: the backfill runs after the server answers, so the dashboard
+  // can read a provider's 90 days while they are still empty — and a closed
+  // day, once read, is kept (roadmap 8.1). Kept empty, it would stay empty.
+  const { store } = await harness();
+  const before = await store.getDailyBuckets("github", utcDays(14));
+  assert.deepEqual(before, []);
+  await store.applyBackfill("github", {
+    samples: [
+      { observedAt: "2026-08-10T10:00:00.000Z", overallStatus: "operational", ok: true },
+      { observedAt: "2026-08-12T11:00:00.000Z", overallStatus: "partial_outage", ok: false },
+    ],
+    incidents: [],
+  });
+  const after = await store.getDailyBuckets("github", utcDays(14));
+  assert.deepEqual(
+    after.map((bucket) => [bucket.day, bucket.totalSamples, bucket.worstStatus]),
+    [
+      ["2026-08-10", 1, "operational"],
+      ["2026-08-12", 1, "partial_outage"],
+    ],
+  );
+  await store.close();
+});
+
 test("applyBackfill never overwrites incident row live path owns", async () => {
   const { store } = await harness();
   await store.saveStatus(snap({ activeIncidents: [inc({ id: "h1", status: "investigating" })] }));

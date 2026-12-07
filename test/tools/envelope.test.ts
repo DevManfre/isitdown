@@ -26,12 +26,12 @@ test("the median of an even count is the mean of the middle two, whatever the or
 test("the table names its measuring conditions and leaves the Light edition's database empty", () => {
   const markdown = render(
     [
-      { edition: "Light", providers: 10, startupMs: 205, rssBytes: 117 * 1024 * 1024, cpuMsPerCycle: 20, cycleMs: 13, startBytes: null, monthlyBytes: null },
-      { edition: "UI", providers: 10, startupMs: 18_300, rssBytes: 200 * 1024 * 1024, cpuMsPerCycle: 24, cycleMs: 36, startBytes: 30 * 1024 * 1024, monthlyBytes: 3.4 * 1024 * 1024 },
+      { edition: "Light", providers: 10, startupMs: 205, settledMs: 205, rssBytes: 117 * 1024 * 1024, cpuMsPerCycle: 20, cycleMs: 13, startBytes: null, monthlyBytes: null },
+      { edition: "UI", providers: 10, startupMs: 450, settledMs: 18_300, rssBytes: 200 * 1024 * 1024, cpuMsPerCycle: 24, cycleMs: 36, startBytes: 30 * 1024 * 1024, monthlyBytes: 3.4 * 1024 * 1024 },
     ],
     { date: "2026-11-21", version: "v2.46.1", node: "26.0.0", machine: "Test CPU (8 threads), 16 GB RAM", samples: 2000 },
   );
   assert.match(markdown, /^Measured on 2026-11-21, IsItDown v2\.46\.1, Node 26\.0\.0, Test CPU/);
-  assert.match(markdown, /\| Light \| 10 \| 205 ms \| 117 MB \| 20 ms \| 13 ms \| — \| — \(state file\) \|/);
-  assert.match(markdown, /\| UI \| 10 \| 18\.3 s \| 200 MB \| 24 ms \| 36 ms \| 30\.0 MB \| 3\.4 MB \|/);
+  assert.match(markdown, /\| Light \| 10 \| 205 ms \| 205 ms \| 117 MB \| 20 ms \| 13 ms \| — \| — \(state file\) \|/);
+  assert.match(markdown, /\| UI \| 10 \| 450 ms \| 18\.3 s \| 200 MB \| 24 ms \| 36 ms \| 30\.0 MB \| 3\.4 MB \|/);
 });

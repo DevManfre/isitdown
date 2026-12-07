@@ -2,7 +2,7 @@ import { getAdapter } from "../adapters/index.ts";
 import { createLogWriter, readFileLogOptions } from "../core/logFile.ts";
 import { createLogger, parseLogLevel } from "../core/logger.ts";
 import { configureOutbound } from "../core/outboundPolicy.ts";
-import { useEnvProxy } from "../core/proxy.ts";
+import { useHttpDispatcher } from "../core/proxy.ts";
 import { applySecretFiles } from "../core/secretEnv.ts";
 import { createOutpostServer } from "./server.ts";
 
@@ -35,7 +35,7 @@ function main(): void {
   // targets like the Light edition it ships with — warning once per host.
   configureOutbound({ privateTargets: "warn", warn: (message, fields) => logger.warn(message, fields) });
   // Roadmap 10.7: an outpost inside a proxied network reads through the proxy too.
-  useEnvProxy(process.env, logger);
+  useHttpDispatcher(process.env, logger);
 
   const server = createOutpostServer({ token, getAdapter, logger });
   server.listen(port, () => {

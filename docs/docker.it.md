@@ -139,8 +139,11 @@ comunque healthy. `GET /ready` è quella lettura, con la stessa tolleranza di tr
 intervalli del file di stato dell'edizione Light, ed è ciò che interroga il
 container. Restano entrambe, così un orchestratore che vuole le due sonde
 separate può averle (`livenessProbe` su `/health`, `readinessProbe` su
-`/ready`). Lo start period più lungo è il prezzo: la readiness resta 503 finché
-il backfill della storia e il primo ciclo non sono finiti.
+`/ready`). La readiness passa appena il server risponde: il backfill della
+storia e il primo ciclo vengono dopo, e `lastCycleAt` su entrambe le route dice
+se il primo ciclo è già avvenuto (roadmap 8.10). Lo start period copre
+l'apertura, la migrazione e il controllo del database, che su uno grande dopo
+un aggiornamento è ciò che richiede tempo.
 
 **Root in sola lettura, nessuna capability (roadmap 9.5).** I servizi di
 `docker-compose.yml` girano con:
@@ -391,18 +394,18 @@ measure:envelope` ([9.4](development.it.md#94-test-e-controlli)) avvia entrambe 
 edizioni, compilate, contro un finto Statuspage locale con tre dimensioni di
 parco provider, e stampa questa tabella:
 
-Measured on 2026-12-06, IsItDown v2.57.1, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
+Measured on 2026-12-06, IsItDown v2.57.2, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
 Providers served by a local fake Statuspage (all operational), 2,000+ samples per size;
 growth extrapolated at the default 3-minute interval.
 
-| Edition | Providers | Startup to ready | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| Light | 10 | 230 ms | 195 MB | 8 ms | 3 ms | — | — (state file) |
-| UI | 10 | 19.4 s | 290 MB | 42 ms | 89 ms | 38.5 MB | 2.2 MB |
-| Light | 100 | 329 ms | 241 MB | 32 ms | 12 ms | — | — (state file) |
-| UI | 100 | 33.4 s | 241 MB | 201 ms | 835 ms | 392.1 MB | 1.6 MB |
-| Light | 500 | 683 ms | 342 MB | 135 ms | 54 ms | — | — (state file) |
-| UI | 500 | 99.6 s | 216 MB | 967 ms | 4.0 s | 2030.3 MB | 1.5 MB |
+| Edition | Providers | Startup to ready | Startup to settled | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| Light | 10 | 230 ms | 230 ms | 206 MB | 6 ms | 2 ms | — | — (state file) |
+| UI | 10 | 457 ms | 17.3 s | 296 MB | 20 ms | 34 ms | 38.5 MB | 2.2 MB |
+| Light | 100 | 305 ms | 305 ms | 276 MB | 27 ms | 10 ms | — | — (state file) |
+| UI | 100 | 614 ms | 18.3 s | 264 MB | 116 ms | 396 ms | 392.1 MB | 1.6 MB |
+| Light | 500 | 615 ms | 615 ms | 366 MB | 118 ms | 43 ms | — | — (state file) |
+| UI | 500 | 668 ms | 74.7 s | 284 MB | 453 ms | 1.7 s | 2007.7 MB | 1.6 MB |
 
 Il blocco è l'output dello script, lasciato in inglese perché si rigenera così
 com'è. Come leggerlo:
@@ -414,15 +417,20 @@ com'è. Come leggerlo:
   una scheda da 1 GB.
 - **CPU per ciclo**: è il lavoro di IsItDown contro un provider su loopback. Un
   parco reale aggiunge i round trip di rete alla *durata* del ciclo, non alla
-  sua CPU. Anche il valore peggiore, 967 ms ogni 3 minuti, sta sotto l'1% di
+  sua CPU. Anche il valore peggiore, 453 ms ogni 3 minuti, sta sotto l'1% di
   un core. Entrambe le edizioni crescono di pari passo con il parco:
   l'edizione Light scrive il file di stato JSON una volta per ciclo, non a ogni
   modifica.
-- **Avvio**: per l'edizione UI è soprattutto storia. Per un provider mai visto
-  ricostruisce 90 giorni di campioni dal suo elenco di incidenti prima di
-  registrare il primo ciclo, e `/ready` risponde 200 solo dopo quel ciclo. Un
-  riavvio con la storia già presente è più veloce. L'edizione Light non tiene
-  storia, quindi è pronta dopo un ciclo.
+- **Avvio**: sono due valori. *Ready* è quando passa l'healthcheck del
+  container: per l'edizione UI appena il server risponde, sotto il secondo a
+  qualunque dimensione del parco. *Settled* è quando il primo ciclo è finito e,
+  per l'edizione UI, il backfill della storia è concluso: per un provider mai
+  visto ricostruisce 90 giorni di campioni dal suo elenco di incidenti, insieme
+  al primo ciclo invece che prima. Il primo ciclo aspetta lo sfasamento per
+  provider (fino a 18 secondi con l'intervallo di 3 minuti), che è quasi tutto
+  il tempo dei 17 secondi a 10 provider; a 500 il resto è il backfill. Un
+  riavvio con la storia già presente si assesta dopo un ciclo. L'edizione Light
+  non tiene storia, quindi è l'una e l'altra cosa dopo un ciclo.
 - **Database**: la ricostruzione è il motivo per cui un nuovo parco parte da
   circa 4 MB per provider. Da lì cresce di 1,5 MB per provider al mese e si
   stabilizza alla retention (120 giorni di default): circa 6 MB per provider,

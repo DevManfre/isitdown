@@ -16,7 +16,7 @@ export const statusPaths: Json = {
       tags: ["Health"],
       summary: "Readiness: whether polling is working.",
       description:
-        "503 when no cycle has completed, the last one is more than three poll intervals old, or every provider failed in it. This is what the container healthcheck asks.",
+        "503 when the last cycle is more than three poll intervals old (or none has completed three intervals after start), or every provider failed in it. Before the first cycle a freshly started instance is ready, with lastCycleAt null. This is what the container healthcheck asks.",
       responses: {
         "200": ok(ref("Readiness")),
         "503": {

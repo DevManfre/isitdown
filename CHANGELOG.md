@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.57.3 — 2026-12-07
+
+### VISUAL
+
+- ✅ agree the backfill banner story frames
+
+### UI
+
+- ⚡️ answer ready before the history backfill and the first cycle
+
+### HTTP
+
+- ⚡️ keep connections open between poll cycles
+
 ## v2.57.2 — 2026-12-06
+
+### RELEASE
+
+- 🔖 bump the version to 2.57.2
 
 ### DOCS
 
