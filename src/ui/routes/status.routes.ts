@@ -1,6 +1,7 @@
 import { effectiveMutedUntil } from "../../core/mute.ts";
 import { authorityOf } from "../../core/authority.ts";
 import { getAdapter } from "../../adapters/index.ts";
+import { createHash } from "node:crypto";
 import { Router } from "express";
 import { deriveGroups } from "../../core/groups.ts";
 import { isActive } from "../../core/maintenance.ts";
@@ -143,7 +144,7 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
     // order the operator arranged without each one re-sorting it.
     const { fleetOrder, groupOrder } = readSettings(runtime.db, runtime.logger);
 
-    res.json({
+    const body = {
       providers: applyOrder(providers, fleetOrder),
       groups: applyOrder(groups, groupOrder),
       pollIntervalMinutes: config.polling.intervalMinutes,
@@ -160,7 +161,18 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
       // Roadmap 8.10: the 90-day history is being rebuilt from the providers'
       // feeds after boot, so the bars are still filling in.
       backfilling: runtime.backfill.running(),
-    });
+    };
+    // Roadmap 8.3: the ETag hashes everything but `serverNow`, which differs
+    // on every read and would make every read a fresh 200. Express answers
+    // `If-None-Match` with a 304 itself once the header is set. On a 304 the
+    // browser hands back its cached body, stale `serverNow` included, so the
+    // clock also travels as a header, which a 304 refreshes.
+    const { serverNow: _clock, ...stable } = body;
+    const text = JSON.stringify(stable);
+    const hash = createHash("sha1").update(text).digest("base64").slice(0, 27);
+    res.set("ETag", `W/"${Buffer.byteLength(text).toString(16)}-${hash}"`);
+    res.set("X-Server-Now", serverNow);
+    res.json(body);
   });
 
   router.post("/poll", async (_req, res) => {

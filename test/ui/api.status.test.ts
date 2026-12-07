@@ -15,6 +15,7 @@ interface Api {
   runtime: UiRuntime;
   get: (path: string) => Promise<{ status: number; body: unknown }>;
   post: (path: string) => Promise<{ status: number; body: unknown }>;
+  raw: (path: string, headers?: Record<string, string>) => Promise<Response>;
   close: () => Promise<void>;
 }
 
@@ -43,6 +44,10 @@ async function api(): Promise<Api> {
     runtime,
     get: (path) => request("GET", path),
     post: (path) => request("POST", path),
+    // `fetch` adds `Cache-Control: no-cache` to a conditional request unless
+    // one is given, and Express never 304s that; a browser revalidating its
+    // own cache sends none.
+    raw: (path, headers = {}) => fetch(`${base}${path}`, { headers: { "cache-control": "max-age=0", ...headers } }),
     close: async () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await runtime.close();
@@ -376,6 +381,38 @@ test("an unknown cross-checked pair is a 404 in the error shape every other rout
     const { status, body } = await app.get("/trust/nobody->nothing/episodes");
     assert.equal(status, 404);
     assert.equal(typeof (body as { error?: { message?: unknown } }).error?.message, "string");
+  } finally {
+    await app.close();
+  }
+});
+
+// Roadmap 8.3. The body carries `serverNow`, so a hash of the whole body
+// changed on every read and no read was ever a 304.
+test("/status keeps one ETag through a cycle and answers a repeat with 304", async () => {
+  const app = await api();
+  try {
+    await app.post("/poll");
+    const first = await app.raw("/status");
+    const etag = first.headers.get("etag");
+    assert.ok(etag !== null);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = await app.raw("/status");
+    assert.equal(second.headers.get("etag"), etag, "nothing changed but the clock");
+
+    const repeat = await app.raw("/status", { "if-none-match": etag });
+    assert.equal(repeat.status, 304);
+    assert.equal(await repeat.text(), "");
+    // A 304 hands the browser's cached body back, `serverNow` and all: the
+    // fresh clock the countdown measures skew against travels beside it.
+    const clock = repeat.headers.get("x-server-now");
+    assert.ok(clock !== null && Date.now() - Date.parse(clock) < 5_000);
+
+    await app.post("/poll");
+    const after = await app.raw("/status", { "if-none-match": etag });
+    assert.equal(after.status, 200, "a new cycle is a new answer");
+    assert.notEqual(after.headers.get("etag"), etag);
+    const body = (await after.json()) as { serverNow: string };
+    assert.equal(after.headers.get("x-server-now"), body.serverNow);
   } finally {
     await app.close();
   }
