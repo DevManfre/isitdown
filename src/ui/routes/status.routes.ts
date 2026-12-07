@@ -21,6 +21,9 @@ import type { UiRuntimeCore } from "../runtime.ts";
  */
 export function statusRoutes(runtime: UiRuntimeCore): Router {
   const router = Router();
+  // The routes are mounted while the runtime is built, before the server
+  // listens: as close to "started answering" as anything here can say.
+  const bootedAt = new Date();
 
   /**
    * Liveness, and only that: the process answers. It must never fail because a
@@ -31,16 +34,19 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
     res.json({
       status: "ok",
       providers: runtime.providerCount(),
+      // `null` until the first cycle has run — roadmap 8.10: `/ready` no longer
+      // waits for it, so this is where "has it polled yet" is read.
       lastCycleAt: runtime.lastCycleAt(),
+      backfilling: runtime.backfill.running(),
     });
   });
 
   /**
-   * Readiness: whether polling is actually working. `503` when no cycle has
-   * completed, when the last one is more than three intervals old, or when
-   * every provider failed in it — the reading the container's healthcheck asks
-   * for, since an instance whose cycle has been failing all day was reporting
-   * healthy on `/health` alone.
+   * Readiness: whether polling is actually working. `503` when the last cycle
+   * is more than three intervals old (or none has run three intervals after
+   * boot), or when every provider failed in it — the reading the container's
+   * healthcheck asks for, since an instance whose cycle has been failing all
+   * day was reporting healthy on `/health` alone.
    */
   router.get("/ready", async (_req, res) => {
     const { polling } = await runtime.configSource.load();
@@ -49,6 +55,7 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
       providerCount: runtime.providerCount(),
       intervalMinutes: polling.intervalMinutes,
       now: new Date(),
+      bootedAt,
     });
     res.status(report.status === "ready" ? 200 : 503).json(report);
   });
@@ -150,6 +157,9 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
       // agree — they drift apart across a host suspend, and a browser running
       // even minutes ahead reads every deadline as already expired.
       serverNow,
+      // Roadmap 8.10: the 90-day history is being rebuilt from the providers'
+      // feeds after boot, so the bars are still filling in.
+      backfilling: runtime.backfill.running(),
     });
   });
 

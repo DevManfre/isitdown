@@ -80,6 +80,7 @@
   "action.save": "Guardar",
   "action.cancel": "Cancelar",
   "action.undo": "Desfazer",
+  "backfill.running": "A reconstruir o histórico dos últimos 90 dias a partir dos incidentes publicados pelos fornecedores — as barras de disponibilidade ainda estão a ser preenchidas.",
   "connection.lost": "Ligação em direto perdida — o que vê pode estar desatualizado. A voltar a ligar…",
   "action.clear": "Limpar",
   "action.close": "Fechar",

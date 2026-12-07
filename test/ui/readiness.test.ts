@@ -11,6 +11,7 @@ test("a fresh cycle where every provider answered is ready", () => {
     providerCount: 3,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "ready");
@@ -25,19 +26,32 @@ test("a cycle where some providers failed is still ready — one bad provider is
     providerCount: 3,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "ready");
   assert.equal(report.failed, 1);
 });
 
-test("no cycle yet is not ready, and says so rather than reporting an age", () => {
-  const report = readiness({ cycle: null, providerCount: 3, intervalMinutes: 3, now });
+test("no cycle yet, freshly booted, is ready — the first cycle is a separate field, not a gate", () => {
+  // Roadmap 8.10: the first cycle waits out the poller's stagger, and an
+  // orchestrator counting those seconds against a start-up probe restarted the
+  // container in a loop. Answering, with the database open, is ready.
+  const report = readiness({ cycle: null, providerCount: 3, intervalMinutes: 3, now, bootedAt: new Date(ago(20)) });
+
+  assert.equal(report.status, "ready");
+  assert.equal(report.lastCycleAt, null, "and says no cycle has run, rather than reporting an age");
+  assert.equal(report.ageSeconds, null);
+  assert.equal(report.failed, null);
+  assert.equal(report.reason, undefined);
+});
+
+test("no cycle three intervals after boot is not ready, like a stale one", () => {
+  const report = readiness({ cycle: null, providerCount: 3, intervalMinutes: 3, now, bootedAt: new Date(ago(541)) });
 
   assert.equal(report.status, "not_ready");
   assert.equal(report.lastCycleAt, null);
-  assert.equal(report.ageSeconds, null);
-  assert.match(report.reason ?? "", /no poll cycle/);
+  assert.match(report.reason ?? "", /no poll cycle has completed in 541s since start, allowed 540s/);
 });
 
 test("a cycle older than three intervals is not ready, and the reason carries both figures", () => {
@@ -46,6 +60,7 @@ test("a cycle older than three intervals is not ready, and the reason carries bo
     providerCount: 3,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "not_ready");
@@ -59,6 +74,7 @@ test("a cycle exactly at the limit is still ready — the window is inclusive", 
     providerCount: 3,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "ready");
@@ -70,6 +86,7 @@ test("a cycle in which every provider failed is not ready: nothing was read", ()
     providerCount: 2,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "not_ready");
@@ -82,6 +99,7 @@ test("a cycle with nothing to poll is ready — an empty fleet is a configuratio
     providerCount: 0,
     intervalMinutes: 3,
     now,
+    bootedAt: new Date(ago(3600)),
   });
 
   assert.equal(report.status, "ready");

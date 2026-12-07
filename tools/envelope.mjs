@@ -5,8 +5,12 @@
 // local fake Statuspage, and the script reads off what an operator sizes a
 // machine by:
 //
-// - startup: process spawn until the first cycle is done (the UI's `/ready`
-//   answering 200; the Light edition's first `triggerNow` returning);
+// - startup to ready: process spawn until the container's healthcheck would
+//   pass — the UI's `/ready` answering 200, the Light edition's first
+//   `triggerNow` returning — and startup to settled: until the first cycle is
+//   done *and* the UI's history backfill is over (`/health` says
+//   `lastCycleAt` and no longer `backfilling`), which since roadmap 8.10 is no
+//   longer the same moment, and is what the figures below are measured after;
 // - resident memory (RSS) once at least a hundred cycles have run: RSS climbs
 //   for the first couple of hundred cycles as V8 and the allocator reserve
 //   memory, then levels off (the heap itself stays flat — measured, not a
@@ -85,11 +89,11 @@ export function render(rows, conditions) {
     `Providers served by a local fake Statuspage (all operational), ${conditions.samples.toLocaleString("en")}+ samples per size;`,
     "growth extrapolated at the default 3-minute interval.",
     "",
-    "| Edition | Providers | Startup to ready | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |",
-    "|---|--:|--:|--:|--:|--:|--:|--:|",
+    "| Edition | Providers | Startup to ready | Startup to settled | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |",
+    "|---|--:|--:|--:|--:|--:|--:|--:|--:|",
     ...rows.map(
       (row) =>
-        `| ${row.edition} | ${row.providers} | ${ms(row.startupMs)} | ${mb(row.rssBytes)} | ${ms(row.cpuMsPerCycle)} | ${ms(row.cycleMs)} | ${row.startBytes === null ? "—" : size(row.startBytes)} | ${row.monthlyBytes === null ? "— (state file)" : size(row.monthlyBytes)} |`,
+        `| ${row.edition} | ${row.providers} | ${ms(row.startupMs)} | ${ms(row.settledMs)} | ${mb(row.rssBytes)} | ${ms(row.cpuMsPerCycle)} | ${ms(row.cycleMs)} | ${row.startBytes === null ? "—" : size(row.startBytes)} | ${row.monthlyBytes === null ? "— (state file)" : size(row.monthlyBytes)} |`,
     ),
   ].join("\n");
 }
@@ -202,6 +206,8 @@ async function measureLight(fleet, providers, cycles, dir, clockTicks) {
     edition: "Light",
     providers,
     startupMs,
+    // No history to rebuild: ready is settled.
+    settledMs: startupMs,
     rssBytes: after.rssBytes,
     cpuMsPerCycle: (after.cpuMs - before.cpuMs) / cycles,
     cycleMs: median(durations),
@@ -268,6 +274,16 @@ async function measureUi(fleet, providers, cycles, dir, clockTicks) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   const startupMs = performance.now() - started;
+  // Roadmap 8.10: ready no longer waits for the first cycle or the backfill.
+  // Measuring before both are over would count the backfill's rows as a
+  // month's growth and its CPU as the cycles'.
+  for (;;) {
+    const health = await fetch(`${base}/health`).then((response) => response.json());
+    if (health.lastCycleAt !== null && health.backfilling !== true) break;
+    if (performance.now() - started > 30 * 60_000) throw new Error("ui: not settled after thirty minutes");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  const settledMs = performance.now() - started;
 
   const before = processUsage(child.pid, clockTicks);
   const bytesBefore = databaseBytes(dbPath);
@@ -290,6 +306,7 @@ async function measureUi(fleet, providers, cycles, dir, clockTicks) {
     edition: "UI",
     providers,
     startupMs,
+    settledMs,
     rssBytes: after.rssBytes,
     cpuMsPerCycle: (after.cpuMs - before.cpuMs) / cycles,
     cycleMs: median(durations),

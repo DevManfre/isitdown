@@ -134,8 +134,11 @@ cycle had been failing all day still looked healthy. `GET /ready` is that
 reading, on the same three-intervals-of-slack rule as the Light edition's state
 file, and it is what the container asks. Both are still there, so an
 orchestrator that wants the two probes apart can have them (`livenessProbe` on
-`/health`, `readinessProbe` on `/ready`). The longer start period is the cost:
-readiness stays 503 until the history backfill and the first cycle are done.
+`/health`, `readinessProbe` on `/ready`). Readiness passes as soon as the
+server answers: the history backfill and the first cycle run after that, and
+`lastCycleAt` on either route says whether the first cycle has happened
+(roadmap 8.10). The start period covers opening, migrating and checking the
+database, which on a large one after an upgrade is what takes the time.
 
 **Read-only root, no capabilities (roadmap 9.5).** The services in
 `docker-compose.yml` run with:
@@ -381,18 +384,18 @@ measure:envelope` ([9.4](development.md#94-tests-and-checks)) runs both editions
 built, against a local fake Statuspage at three fleet sizes, and prints this
 table:
 
-Measured on 2026-12-06, IsItDown v2.57.1, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
+Measured on 2026-12-06, IsItDown v2.57.2, Node 26.13.1, 13th Gen Intel(R) Core(TM) i7-1355U (6 threads), 10 GB RAM.
 Providers served by a local fake Statuspage (all operational), 2,000+ samples per size;
 growth extrapolated at the default 3-minute interval.
 
-| Edition | Providers | Startup to ready | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| Light | 10 | 230 ms | 195 MB | 8 ms | 3 ms | — | — (state file) |
-| UI | 10 | 19.4 s | 290 MB | 42 ms | 89 ms | 38.5 MB | 2.2 MB |
-| Light | 100 | 329 ms | 241 MB | 32 ms | 12 ms | — | — (state file) |
-| UI | 100 | 33.4 s | 241 MB | 201 ms | 835 ms | 392.1 MB | 1.6 MB |
-| Light | 500 | 683 ms | 342 MB | 135 ms | 54 ms | — | — (state file) |
-| UI | 500 | 99.6 s | 216 MB | 967 ms | 4.0 s | 2030.3 MB | 1.5 MB |
+| Edition | Providers | Startup to ready | Startup to settled | Memory (RSS) | CPU per cycle | Cycle duration | Database after startup | Database per provider per month |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| Light | 10 | 230 ms | 230 ms | 206 MB | 6 ms | 2 ms | — | — (state file) |
+| UI | 10 | 457 ms | 17.3 s | 296 MB | 20 ms | 34 ms | 38.5 MB | 2.2 MB |
+| Light | 100 | 305 ms | 305 ms | 276 MB | 27 ms | 10 ms | — | — (state file) |
+| UI | 100 | 614 ms | 18.3 s | 264 MB | 116 ms | 396 ms | 392.1 MB | 1.6 MB |
+| Light | 500 | 615 ms | 615 ms | 366 MB | 118 ms | 43 ms | — | — (state file) |
+| UI | 500 | 668 ms | 74.7 s | 284 MB | 453 ms | 1.7 s | 2007.7 MB | 1.6 MB |
 
 How to read it:
 
@@ -402,14 +405,19 @@ How to read it:
   about 300 MB per edition. Either edition fits on a 1 GB board.
 - **CPU per cycle** is IsItDown's own work against a provider on loopback. A
   real fleet adds network round trips to the cycle's *duration*, not to its
-  CPU. Even the worst figure, 967 ms every 3 minutes, is under 1% of one
+  CPU. Even the worst figure, 453 ms every 3 minutes, is under 1% of one
   core. Both editions grow in step with their fleet: the Light edition writes
   its JSON state file once per cycle, not once per change.
-- **Startup** for the UI edition is mostly history: a provider it has never
-  seen gets 90 days of samples backfilled from its own incident list before
-  the first cycle is reported, and `/ready` answers 200 only after that
-  cycle. A restart with the history already in place is faster. The Light
-  edition keeps no history, so it is ready after one cycle.
+- **Startup** is two figures. *Ready* is when the container's healthcheck
+  passes: for the UI edition, as soon as the server answers, under a second
+  at any fleet size. *Settled* is when the first cycle is done and, for the
+  UI edition, the history backfill is over — a provider it has never seen
+  gets 90 days of samples rebuilt from its own incident list, alongside the
+  first cycle rather than ahead of it. The first cycle itself waits out the
+  per-provider stagger (up to 18 seconds at the 3-minute interval), which is
+  most of the 17 seconds at 10 providers; the backfill is the rest at 500. A
+  restart with the history already in place settles after one cycle. The
+  Light edition keeps no history, so it is both after one cycle.
 - **Database.** The backfill is why a new fleet starts at about 4 MB per
   provider. After that it grows 1.5 MB per provider a month and levels off at
   the retention (120 days by default): about 6 MB per provider, so ~60 MB for

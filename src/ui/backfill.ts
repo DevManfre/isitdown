@@ -75,6 +75,12 @@ const DAY_MS = 24 * 3600 * 1000;
 export interface BackfillService {
   backfillAll(): Promise<void>;
   backfillOne(serviceId: string): Promise<void>;
+  /**
+   * Whether a reconstruction is under way — roadmap 8.10. It runs after the
+   * server answers, so the dashboard can be looking at bars that are still
+   * filling in, and says so instead of showing them as history.
+   */
+  running(): boolean;
 }
 
 export interface BackfillDeps {
@@ -142,31 +148,45 @@ export function createBackfillService(deps: BackfillDeps): BackfillService {
     }
   }
 
-  return {
-    async backfillAll(): Promise<void> {
-      try {
-        const config = await deps.configSource.load();
-        // Sequential on purpose: this is a boot-time nicety, not a poll cycle.
-        for (const service of config.services) await attempt(service, config.polling);
-      } catch (error) {
-        deps.logger.warn("history backfill failed", {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    },
+  let inFlight = 0;
+  async function counted(run: () => Promise<void>): Promise<void> {
+    inFlight += 1;
+    try {
+      await run();
+    } finally {
+      inFlight -= 1;
+    }
+  }
 
-    async backfillOne(serviceId: string): Promise<void> {
-      try {
-        const config = await deps.configSource.load();
-        const service = config.services.find((entry) => entry.id === serviceId);
-        if (service === undefined) return; // unknown or disabled: nothing to do
-        await attempt(service, config.polling);
-      } catch (error) {
-        deps.logger.warn("history backfill failed", {
-          providerId: serviceId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    },
+  return {
+    running: () => inFlight > 0,
+
+    backfillAll: () =>
+      counted(async () => {
+        try {
+          const config = await deps.configSource.load();
+          // Sequential on purpose: this is a boot-time nicety, not a poll cycle.
+          for (const service of config.services) await attempt(service, config.polling);
+        } catch (error) {
+          deps.logger.warn("history backfill failed", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }),
+
+    backfillOne: (serviceId: string) =>
+      counted(async () => {
+        try {
+          const config = await deps.configSource.load();
+          const service = config.services.find((entry) => entry.id === serviceId);
+          if (service === undefined) return; // unknown or disabled: nothing to do
+          await attempt(service, config.polling);
+        } catch (error) {
+          deps.logger.warn("history backfill failed", {
+            providerId: serviceId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }),
   };
 }

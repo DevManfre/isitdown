@@ -80,6 +80,7 @@
   "action.save": "Salva",
   "action.cancel": "Annulla",
   "action.undo": "Annulla",
+  "backfill.running": "Ricostruzione della storia degli ultimi 90 giorni dai feed degli incidenti dei provider: le barre di uptime si stanno ancora riempiendo.",
   "connection.lost": "Connessione live persa: quello che vedi potrebbe non essere aggiornato. Riconnessione in corso…",
   "action.clear": "Cancella",
   "action.close": "Chiudi",

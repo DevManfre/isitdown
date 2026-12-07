@@ -2,7 +2,7 @@ import { dirname, join } from "node:path";
 import { createLogWriter, readFileLogOptions } from "../core/logFile.ts";
 import { createLogger, parseLogLevel } from "../core/logger.ts";
 import { configureOutbound, parseAllowList, unusableAllowEntries } from "../core/outboundPolicy.ts";
-import { useEnvProxy } from "../core/proxy.ts";
+import { useHttpDispatcher } from "../core/proxy.ts";
 import { applySecretFiles } from "../core/secretEnv.ts";
 import { createChatops } from "./chatops.ts";
 import { buildUiRuntime } from "./runtime.ts";
@@ -36,7 +36,7 @@ try {
 // are refused unless EGRESS_ALLOW lists them.
 configureOutbound({ privateTargets: "deny" });
 // Roadmap 10.7: before anything reads the network, so the first request too.
-useEnvProxy(process.env, logger);
+useHttpDispatcher(process.env, logger);
 for (const entry of unusableAllowEntries(parseAllowList(process.env["EGRESS_ALLOW"]))) {
   logger.warn("EGRESS_ALLOW entry ignored: neither an address, a CIDR range nor a host name", { entry });
 }
@@ -109,8 +109,13 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   });
 }
 
-// Reconstruct the 90-day charts before the first poll writes a real sample.
-await started.backfill.backfillAll();
+// Roadmap 8.10: the 90-day charts are rebuilt alongside the first cycle, not
+// ahead of it — at 500 providers that was a minute and a half before anything
+// was polled. Safe to overlap: a provider's backfill reaches only up to its
+// earliest real sample, and never writes the state the diff engine reads, so
+// a cycle and a reconstruction cannot step on each other. backfillAll never
+// rejects; failures are logged inside the service.
+void started.backfill.backfillAll();
 await started.scheduler.start();
 
 started.mapLane.start();
