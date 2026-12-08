@@ -671,8 +671,10 @@ describe("Settings", () => {
       const card = await openChannel(i18n.t("channel.name.telegram"));
       await userEvent.click(within(card).getByRole("button", { name: i18n.t("action.save") }));
 
+      // Writes only: the section's own reads (the fire drill row's, roadmap
+      // 15.10) may land in this window and are not what is under test.
       await waitFor(() => {
-        expect(calls).toEqual([]);
+        expect(writesIn(calls)).toEqual([]);
       });
     });
 

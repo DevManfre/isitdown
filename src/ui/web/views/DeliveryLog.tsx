@@ -254,6 +254,7 @@ export function DeliveryLog() {
                   <span className="order-last min-w-0 basis-full truncate text-sm lg:order-none lg:flex-1 lg:basis-auto">
                     {notificationHeadline(record.text)}
                   </span>
+                  {record.drill === true && <Badge variant="outline">{t("drill.log-badge")}</Badge>}
                   <Badge variant={record.ok ? "muted" : "destructive"}>
                     {t(
                       record.ok
