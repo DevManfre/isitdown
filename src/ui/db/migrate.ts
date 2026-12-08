@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { rollback } from "./open.ts";
 import { snapshotInto } from "./snapshot.ts";
 
-export const SCHEMA_VERSION = 46;
+export const SCHEMA_VERSION = 47;
 
 /**
  * The `settings` row naming the IsItDown version that last moved the schema —
@@ -1100,6 +1100,34 @@ function upgrade(db: DatabaseSync, from: number): void {
         DELETE FROM day_buckets
         WHERE provider_id = NEW.provider_id AND starts_at <= NEW.observed_at AND ends_at > NEW.observed_at;
       END;
+    `);
+  }
+
+  if (from < 47) {
+    // Fire drills — roadmap 15.10. A drill is a row rather than a timer in
+    // memory so a restart in the middle of one still sends the all-clear: the
+    // people it paged are otherwise left believing in an outage that never was.
+    // `baseline` is the real reading the drill started from, which is what the
+    // all-clear is diffed back to; `reading` is the pretend one.
+    //
+    // The notification flag keeps a drill's messages in the delivery log, to
+    // show who it reached, and out of everything that counts real alerts.
+    const notificationColumns = (db.prepare("PRAGMA table_info(notifications)").all() as { name: string }[]).map(
+      (column) => column.name,
+    );
+    if (!notificationColumns.includes("drill")) {
+      db.exec("ALTER TABLE notifications ADD COLUMN drill INTEGER NOT NULL DEFAULT 0");
+    }
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS fire_drills (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        provider_id TEXT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+        started_at TEXT NOT NULL,
+        ends_at TEXT NOT NULL,
+        ended_at TEXT,
+        baseline TEXT NOT NULL,
+        reading TEXT NOT NULL
+      );
     `);
   }
 

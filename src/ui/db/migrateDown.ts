@@ -118,6 +118,7 @@ export const DOWN: Readonly<Record<number, Down>> = {
     db.exec("DROP TRIGGER IF EXISTS day_buckets_on_sample");
     dropTables("day_buckets")(db);
   },
+  47: both(dropTables("fire_drills"), dropColumns("notifications", "drill")),
 };
 
 /** The file holding the database as it was before going down to `version`. */

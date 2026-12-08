@@ -238,7 +238,8 @@ Grafana committata, poi:
   strumenti di reperibilità e di incidenti, email, SMS e chiamate — con una
   politica di consegna (riepilogo dei guasti condivisi, accorpamento degli
   aggiornamenti, un periodo di silenzio per le interruzioni note, un report
-  periodico, una rotazione di reperibilità e un test settimanale di consegna).
+  periodico, una rotazione di reperibilità, un test settimanale di consegna e
+  un'esercitazione che manda un finto disservizio, marcato, lungo il percorso reale).
 - **Dashboard**: una Overview componibile costruita da un catalogo di widget, con
   dashboard con nome, un riepilogo «mentre eri via» e numeri che rimandano alle
   loro righe; un Gantt degli incidenti, percentili di latenza, confronto a cinque,

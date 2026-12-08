@@ -183,7 +183,7 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
   );
 
   const insertNotification = db.prepare(
-    "INSERT INTO notifications (provider_id, channel, kind, text, sent_at, ok, error, attempts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO notifications (provider_id, channel, kind, text, sent_at, ok, error, attempts, drill) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   // Message editing (roadmap 3.19): one reference per channel per incident.
   // Upserted rather than inserted, because an edit can move the reference — a
@@ -506,6 +506,7 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
         // (roadmap 3.14) tried exactly once, which is what the column then
         // says — the same reading the migration gave the rows already stored.
         record.attempts ?? 1,
+        record.drill === true ? 1 : 0,
       );
     },
 
@@ -517,7 +518,7 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
       const where = scope === null ? "" : `WHERE ${scope.clause}`;
       const rows = db
         .prepare(
-          `SELECT id, provider_id, channel, kind, text, sent_at, ok, error, attempts
+          `SELECT id, provider_id, channel, kind, text, sent_at, ok, error, attempts, drill
            FROM notifications ${where} ORDER BY sent_at DESC, id DESC LIMIT ?`,
         )
         .all(...(scope?.params ?? []), limit)
@@ -549,7 +550,7 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
 
       return db
         .prepare(
-          `SELECT id, provider_id, channel, kind, text, sent_at, ok, error, attempts
+          `SELECT id, provider_id, channel, kind, text, sent_at, ok, error, attempts, drill
            FROM notifications ${where} ORDER BY sent_at DESC, id DESC ${window}`,
         )
         .all(...params)
