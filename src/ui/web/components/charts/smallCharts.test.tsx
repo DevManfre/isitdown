@@ -26,6 +26,10 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  // Since recharts 3.11.3 the container measures clientWidth/clientHeight
+  // when the observer fires, rather than reading contentRect.
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(176);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 600, height: 176, top: 0, left: 0, right: 600, bottom: 176, x: 0, y: 0, toJSON: () => ({}),
   });

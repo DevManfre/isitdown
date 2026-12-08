@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getStatus, putDashboard } from "./api.ts";
 import { DEFAULT_LAYOUT } from "../../dashboardLayout.ts";
 
-type FakeResponse = { ok: boolean; status: number; text: () => Promise<string> };
+type FakeResponse = { ok: boolean; status: number; text: () => Promise<string>; headers?: Headers };
 
 function stubFetch(response: FakeResponse): void {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ headers: new Headers(), ...response }));
 }
 
 afterEach(() => {
@@ -38,6 +38,30 @@ describe("request", () => {
       text: async () => "not json",
     });
     await expect(getStatus()).resolves.toBeUndefined();
+  });
+});
+
+describe("getStatus", () => {
+  // Roadmap 8.3: after a 304 the browser hands back the body it cached,
+  // whose `serverNow` is as old as that body; the countdown would read the
+  // whole gap as clock skew.
+  it("takes the server's clock from the response header over the cached body", async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "x-server-now": "2026-12-07T10:05:00.000Z" }),
+      text: async () => JSON.stringify({ providers: [], serverNow: "2026-12-07T10:00:00.000Z" }),
+    });
+    await expect(getStatus()).resolves.toMatchObject({ serverNow: "2026-12-07T10:05:00.000Z" });
+  });
+
+  it("keeps the body's clock when an older server sends no header", async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ providers: [], serverNow: "2026-12-07T10:00:00.000Z" }),
+    });
+    await expect(getStatus()).resolves.toMatchObject({ serverNow: "2026-12-07T10:00:00.000Z" });
   });
 });
 

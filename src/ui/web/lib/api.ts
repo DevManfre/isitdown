@@ -83,6 +83,16 @@ async function request<T>(
   body?: unknown,
   contentType?: string,
 ): Promise<T> {
+  return (await exchange<T>(method, path, body, contentType)).payload;
+}
+
+/** `request`, keeping the response's headers beside its body. */
+async function exchange<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  contentType?: string,
+): Promise<{ payload: T; headers: Headers | undefined }> {
   const response = await fetch(path, {
     method,
     ...(body === undefined
@@ -114,7 +124,7 @@ async function request<T>(
       ?.message;
     throw new ApiError(message ?? `HTTP ${response.status}`, response.status, payload);
   }
-  return payload as T;
+  return { payload: payload as T, headers: response.headers };
 }
 
 /**
@@ -132,7 +142,19 @@ export class ApiError extends Error {
   }
 }
 
-export const getStatus = () => request<StatusResponse>("GET", "/status");
+/**
+ * Roadmap 8.3: `/status` answers a repeat with a 304, and the browser then
+ * hands back the body it cached — `serverNow` as old as that body. The
+ * header is refreshed by the 304 itself, so it is the clock to measure skew
+ * against.
+ */
+export const getStatus = async (): Promise<StatusResponse> => {
+  const { payload, headers } = await exchange<StatusResponse>("GET", "/status");
+  // `?.`: the dashboard's tests stand in for `fetch` with bare objects that
+  // carry no headers at all.
+  const clock = headers?.get("x-server-now") ?? null;
+  return clock === null || payload === undefined ? payload : { ...payload, serverNow: clock };
+};
 export const pollNow = () =>
   request<{
     providers: number;

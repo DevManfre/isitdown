@@ -32,8 +32,17 @@ export const statusPaths: Json = {
       summary:
         "Current status of every provider, plus the poll clock and groups.",
       description:
-        "A pure database read: safe to poll, never reaches upstream.",
-      responses: { "200": ok(ref("StatusPayload")) },
+        "A pure database read: safe to poll, never reaches upstream. The ETag covers everything but serverNow, so a repeat with If-None-Match inside one cycle answers 304; X-Server-Now carries the server's clock on both.",
+      responses: {
+        "200": {
+          ...ok(ref("StatusPayload")),
+          headers: { "X-Server-Now": { description: "The server's clock as it answered; equals serverNow.", schema: { type: "string" } } },
+        },
+        "304": {
+          description: "Nothing but the clock changed since the ETag sent in If-None-Match.",
+          headers: { "X-Server-Now": { description: "The server's clock as it answered.", schema: { type: "string" } } },
+        },
+      },
     },
   },
 };
