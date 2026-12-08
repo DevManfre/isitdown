@@ -1,6 +1,6 @@
 {
   "name": "isitdown",
-  "version": "2.57.3",
+  "version": "2.57.4",
   "private": true,
   "description": "Polls the public status pages of third-party providers and notifies on state transitions",
   "license": "MIT",

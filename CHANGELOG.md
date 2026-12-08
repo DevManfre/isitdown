@@ -4,7 +4,30 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.57.4 — 2026-12-08
+
+### CATALOG
+
+- 🍱 regenerate the provider catalog (207 providers)
+
+### HTTP
+
+- ⚡️ compress API and asset responses and answer repeat /status reads with 304
+
+### TESTS
+
+- ✅ report the chart container size through clientWidth and clientHeight
+
+### DEPS
+
+- ⬆️ bump devDependencies (non-major)
+- ⬆️ bump dashboard stack (#69)
+
 ## v2.57.3 — 2026-12-07
+
+### RELEASE
+
+- 🔖 bump the version to 2.57.3
 
 ### VISUAL
 
