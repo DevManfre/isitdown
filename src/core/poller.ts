@@ -155,6 +155,9 @@ export function looksLikeOurOwnNetwork(results: ProviderResult[]): boolean {
   );
 }
 
+/** The store writes one provider's read owes, run inside the cycle's transaction. */
+type PendingWrite = () => Promise<{ result: ProviderResult; changes: StatusChange[] }>;
+
 export interface CycleResult {
   changes: StatusChange[];
   results: ProviderResult[];
@@ -534,11 +537,18 @@ export function createPoller(deps: PollerDeps): Poller {
     }
   }
 
+  /**
+   * A provider's read, minus its writes: what it returns is the store work the
+   * reading owes, run later by `runCycle` together with every other provider's
+   * in one transaction — ALE-242. Network first and every write after is what
+   * lets a cycle commit once rather than two or three times per provider, each
+   * commit an fsync the event loop sits through.
+   */
   async function pollOne(
     service: ServiceDefinition,
     config: RuntimeConfig,
     options: CycleOptions,
-  ): Promise<{ result: ProviderResult; changes: StatusChange[] }> {
+  ): Promise<PendingWrite> {
     // Spread the requests across the cadence rather than firing every provider
     // on the same millisecond of every cycle. A manual poll skips it: the
     // operator pressed the button and is watching, so a deliberate wait of up
@@ -592,38 +602,41 @@ export function createPoller(deps: PollerDeps): Poller {
           until: new Date(until).toISOString(),
         });
       }
-      const failureCount = await store.recordFailure(service.id);
-      logger.warn("provider poll failed", {
-        providerId: service.id,
-        failureCount,
-        attempts: config.polling.maxRetries,
-        error: message,
-      });
-
-      const changes: StatusChange[] = [];
-      if (
-        failureCount >= config.polling.failureThreshold &&
-        !before.degradedNotified
-      ) {
-        changes.push({
-          kind: "monitoring_degraded",
+      const durationMs = now() - startedAt;
+      return async () => {
+        const failureCount = await store.recordFailure(service.id);
+        logger.warn("provider poll failed", {
           providerId: service.id,
-          currentStatus: before.last?.overallStatus ?? "unknown",
           failureCount,
-          at: new Date(now()).toISOString(),
-        });
-        await store.setDegradedNotified(service.id, true);
-      }
-
-      return {
-        result: {
-          providerId: service.id,
-          ok: false,
           attempts: config.polling.maxRetries,
-          durationMs: now() - startedAt,
           error: message,
-        },
-        changes,
+        });
+
+        const changes: StatusChange[] = [];
+        if (
+          failureCount >= config.polling.failureThreshold &&
+          !before.degradedNotified
+        ) {
+          changes.push({
+            kind: "monitoring_degraded",
+            providerId: service.id,
+            currentStatus: before.last?.overallStatus ?? "unknown",
+            failureCount,
+            at: new Date(now()).toISOString(),
+          });
+          await store.setDegradedNotified(service.id, true);
+        }
+
+        return {
+          result: {
+            providerId: service.id,
+            ok: false,
+            attempts: config.polling.maxRetries,
+            durationMs,
+            error: message,
+          },
+          changes,
+        };
       };
     }
 
@@ -640,46 +653,50 @@ export function createPoller(deps: PollerDeps): Poller {
       mutedUntil: effectiveMutedUntil(service, outcome.status.fetchedAt),
     });
     const changes = gate.changes;
-    await store.saveStatus(outcome.status, {
-      latencyMs: outcome.latencyMs,
-      // Read off the adapter that took this reading, not off the service row:
-      // the service says which adapter, the adapter says which revision of it,
-      // and only the second one changes without the configuration changing.
-      adapterVersion: getAdapter(service.adapter).version ?? 1,
-    });
-    await store.saveNotifyState(service.id, gate.baseline, gate.pending);
-    // The trouble an acknowledgement was given for is over once the provider is
-    // calm *and* has nothing open — the same two things `inTrouble` reads. Judged
-    // on the reading rather than on a resolving change, because a mute or a
-    // maintenance window swallows that change, and an acknowledgement left
-    // behind would silence the escalation of the next, unrelated outage.
-    if (
-      acks !== undefined &&
-      outcome.status.overallStatus === "operational" &&
-      outcome.status.activeIncidents.length === 0
-    ) {
-      await acks.clearAck(service.id);
-    }
-    await trackFreshness(service, before, outcome.status);
-    if (before.failureCount > 0) await store.clearFailures(service.id);
-    if (before.degradedNotified)
-      await store.setDegradedNotified(service.id, false);
+    const durationMs = now() - startedAt;
+    const read = outcome;
+    return async () => {
+      await store.saveStatus(read.status, {
+        latencyMs: read.latencyMs,
+        // Read off the adapter that took this reading, not off the service row:
+        // the service says which adapter, the adapter says which revision of it,
+        // and only the second one changes without the configuration changing.
+        adapterVersion: getAdapter(service.adapter).version ?? 1,
+      });
+      await store.saveNotifyState(service.id, gate.baseline, gate.pending);
+      // The trouble an acknowledgement was given for is over once the provider is
+      // calm *and* has nothing open — the same two things `inTrouble` reads. Judged
+      // on the reading rather than on a resolving change, because a mute or a
+      // maintenance window swallows that change, and an acknowledgement left
+      // behind would silence the escalation of the next, unrelated outage.
+      if (
+        acks !== undefined &&
+        read.status.overallStatus === "operational" &&
+        read.status.activeIncidents.length === 0
+      ) {
+        await acks.clearAck(service.id);
+      }
+      await trackFreshness(service, before, read.status);
+      if (before.failureCount > 0) await store.clearFailures(service.id);
+      if (before.degradedNotified)
+        await store.setDegradedNotified(service.id, false);
 
-    return {
-      result: {
-        providerId: service.id,
-        ok: true,
-        status: outcome.status,
-        attempts: outcome.attempts,
-        durationMs: now() - startedAt,
-        ...(outcome.notModified === undefined
-          ? {}
-          : { notModified: outcome.notModified }),
-        ...(outcome.latencyMs === undefined ? {} : { latencyMs: outcome.latencyMs }),
-        ...(outcome.note === undefined ? {} : { note: outcome.note.text }),
-        ...(outcome.note?.unreachable === true ? { unreachable: true } : {}),
-      },
-      changes,
+      return {
+        result: {
+          providerId: service.id,
+          ok: true,
+          status: read.status,
+          attempts: read.attempts,
+          durationMs,
+          ...(read.notModified === undefined
+            ? {}
+            : { notModified: read.notModified }),
+          ...(read.latencyMs === undefined ? {} : { latencyMs: read.latencyMs }),
+          ...(read.note === undefined ? {} : { note: read.note.text }),
+          ...(read.note?.unreachable === true ? { unreachable: true } : {}),
+        },
+        changes,
+      };
     };
   }
 
@@ -1131,19 +1148,10 @@ export function createPoller(deps: PollerDeps): Poller {
 
       const results: ProviderResult[] = [];
       const changes: StatusChange[] = [];
-      for (const [index, outcome] of settled.entries()) {
-        if (outcome.status === "fulfilled") {
-          results.push(outcome.value.result);
-          changes.push(...outcome.value.changes);
-          continue;
-        }
-        // Only a bug in the poller itself can land here; a provider's own
-        // failure is already handled inside pollOne.
-        const service = enabled[index];
-        const message =
-          outcome.reason instanceof Error
-            ? outcome.reason.message
-            : String(outcome.reason);
+      const crashed = (service: ServiceDefinition | undefined, reason: unknown): void => {
+        // Only a bug in the poller itself, or a store that throws, can land
+        // here; a provider's own failure is already handled inside pollOne.
+        const message = reason instanceof Error ? reason.message : String(reason);
         logger.error("polling a provider crashed unexpectedly", {
           providerId: service?.id,
           error: message,
@@ -1155,6 +1163,47 @@ export function createPoller(deps: PollerDeps): Poller {
           durationMs: 0,
           error: message,
         });
+      };
+      // Every read is in, so the writes they owe go in one transaction: one
+      // commit for the cycle. Each provider's writes are a unit of their own
+      // inside it, so a write that throws costs its own provider and nothing
+      // else, as a failed read does.
+      try {
+        await store.transaction(async () => {
+          for (const [index, outcome] of settled.entries()) {
+            if (outcome.status === "rejected") {
+              crashed(enabled[index], outcome.reason);
+              continue;
+            }
+            try {
+              const written = await store.transaction(outcome.value);
+              results.push(written.result);
+              changes.push(...written.changes);
+            } catch (error) {
+              crashed(enabled[index], error);
+            }
+          }
+        });
+      } catch (error) {
+        // The commit itself failed, or the store lost the transaction under a
+        // full disk: nothing this cycle read is recorded. Nothing of it is
+        // announced either — the next cycle compares against the state before
+        // this one, so it finds the same news and says it then, once.
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error("a poll cycle's writes were lost — nothing from it is recorded or announced", {
+          error: message,
+        });
+        changes.length = 0;
+        for (const [index, result] of results.entries()) {
+          if (!result.ok) continue;
+          results[index] = {
+            providerId: result.providerId,
+            ok: false,
+            attempts: result.attempts,
+            durationMs: result.durationMs,
+            error: message,
+          };
+        }
       }
 
       if (looksLikeOurOwnNetwork(results)) {

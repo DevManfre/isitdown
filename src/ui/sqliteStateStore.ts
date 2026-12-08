@@ -29,7 +29,7 @@ import type {
   NotificationFilter,
   SampleRow,
 } from "./historyStore.interface.ts";
-import { rollback } from "./db/open.ts";
+import { rollback, savepoint } from "./db/open.ts";
 import {
   incidentsColumnSchema,
   componentsColumnSchema,
@@ -67,6 +67,18 @@ import {
 /** How many whole readings are kept per provider for the replay (roadmap 5.12). */
 export const READINGS_KEPT = 100;
 
+/**
+ * SQLite rolled a whole transaction back on its own after a failed write — what
+ * it does on a full disk or an I/O error. Says so, with the write's own error as
+ * the message: "database or disk is full" is what the operator has to read.
+ */
+export class TransactionLostError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "TransactionLostError";
+  }
+}
+
 export interface SqliteStateStoreDeps {
   /** Injected so a day or retention window does not depend on when a test runs. */
   now?: (() => Date) | undefined;
@@ -88,6 +100,8 @@ export interface SqliteStateStoreDeps {
  */
 export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreDeps = {}): HistoryStore {
   const now = deps.now ?? ((): Date => new Date());
+  /** The transaction `transaction` began, while it is open. */
+  let open: { lost: TransactionLostError | null; depth: number } | null = null;
   const selectState = db.prepare(
     `SELECT overall_status, active_incidents, components, maintenances, fetched_at, failure_count, degraded_notified,
             notify_baseline, pending_signature, pending_count, suspicions, freshness
@@ -297,8 +311,7 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
     },
 
     async saveStatus(status: NormalizedStatus, meta?: SaveStatusMeta | undefined): Promise<void> {
-      db.exec("BEGIN");
-      try {
+      savepoint(db, "save_status", () => {
         // Read before this reading overwrites it: whether anybody was watching
         // this provider before now decides whether a new incident's arrival
         // is a detection (roadmap 1.1) or just the first look at the page.
@@ -371,10 +384,47 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
             status.fetchedAt,
           );
         }
-        db.exec("COMMIT");
+      });
+    },
+
+    async transaction<T>(work: () => Promise<T>): Promise<T> {
+      if (open === null) {
+        // Inside somebody else's BEGIN: theirs to commit, so join it.
+        if (db.isTransaction) return work();
+        open = { lost: null, depth: 0 };
+        const mine = open;
+        db.exec("BEGIN");
+        try {
+          const result = await work();
+          if (mine.lost !== null) throw mine.lost;
+          db.exec("COMMIT");
+          return result;
+        } catch (error) {
+          rollback(db);
+          throw error;
+        } finally {
+          open = null;
+        }
+      }
+      // Nested: a savepoint, so a throw undoes this unit and nothing before it.
+      // Unless SQLite has already rolled the whole transaction back itself — a
+      // full disk, an I/O error — when every write before this one is gone and
+      // one more would autocommit on its own: refuse it with the cause instead.
+      const outer = open;
+      if (outer.lost !== null) throw outer.lost;
+      outer.depth += 1;
+      const name = `unit_${outer.depth}`;
+      db.exec(`SAVEPOINT ${name}`);
+      try {
+        const result = await work();
+        db.exec(`RELEASE ${name}`);
+        return result;
       } catch (error) {
-        rollback(db);
+        if (db.isTransaction) db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
+        else outer.lost ??= new TransactionLostError(error);
         throw error;
+      } finally {
+        outer.depth -= 1;
       }
     },
 

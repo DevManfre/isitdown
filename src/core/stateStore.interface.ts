@@ -73,5 +73,21 @@ export interface StateStore {
   setSuspicions(providerId: string, suspicions: Suspicion[]): Promise<void>;
   /** Replaces the provider's freshness (roadmap 1.8). */
   setFreshness(providerId: string, freshness: Freshness): Promise<void>;
+  /**
+   * Runs `work` as one unit: the writes inside it reach storage together, so a
+   * crash part-way through leaves none of them behind. The poller wraps a whole
+   * cycle's writes in one (ALE-242), so a store that commits per write pays for
+   * one commit per cycle instead of several per provider.
+   *
+   * Called again inside `work`, it makes a smaller unit: a throw out of the
+   * inner `work` undoes the inner writes only. When the outer unit can no
+   * longer land — the store lost it to a full disk — inner calls reject rather
+   * than write, and so does the outer one.
+   *
+   * `work` must only call this store (and stores sharing its storage), never
+   * wait on the network or a timer: a transaction held open across a real wait
+   * blocks every other writer for that long.
+   */
+  transaction<T>(work: () => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
