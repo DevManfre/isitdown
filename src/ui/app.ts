@@ -1,6 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { apiToken, presentedToken, readTokenPolicy, tokenIsValid } from "./apiToken.ts";
 import { authRoutes, passphraseGate, readPassphrase, RECOMMENDED_MIN_LENGTH, sessionKeys } from "./passphrase.ts";
+import { compression } from "./compression.ts";
 import { originGuard } from "./originGuard.ts";
 import { createRateLimiter, rateLimit, readRateLimits } from "./rateLimit.ts";
 import { dashboardPage, securityHeaders } from "./securityHeaders.ts";
@@ -50,6 +51,9 @@ export function createApp(runtime: UiRuntimeCore): Express {
   // Content-Security-Policy that lets a non-page response load nothing. The
   // three HTML pages set their own policy over it.
   app.use(securityHeaders());
+  // Roadmap 8.3: brotli or gzip on every GET worth it, the static bundle
+  // included; the event stream and anything already compressed pass as is.
+  app.use(compression());
   // Roadmap 9.3: who the trusted proxy says the user is — and, from anywhere
   // else, the identity header removed before any route can read it.
   const proxy = readProxyTrust(runtime.env);

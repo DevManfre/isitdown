@@ -21,6 +21,14 @@ A write whose browser `Origin` is not the dashboard's own host is refused with
 e.g. a reverse proxy's name). Requests without an `Origin` (curl, scripts) and the
 `/push/`, `/heartbeat/` and `/public` routes are unaffected.
 
+A `GET` answer of a kilobyte or more is compressed with brotli or gzip, whichever
+`Accept-Encoding` prefers — the dashboard's own files included; the event stream
+([§6.5](#65-live-updates)) never is (roadmap 8.3). Every JSON read carries an
+`ETag` and answers a repeat with `If-None-Match` with `304` and no body. On
+`/status` the `ETag` covers everything but `serverNow`, so it holds for a whole
+poll cycle; the server's clock travels in `X-Server-Now` as well, since a `304`
+hands the client back its cached `serverNow`.
+
 The outpost (shipped in the Light image) is a separate, much smaller server: `POST /probe`, behind `Authorization: Bearer $OUTPOST_TOKEN`, runs one probe the poller sends it and answers `{ status, note? }`; `GET /health` answers `{ ok: true }`. It refuses a status-page adapter (`400`) — see [Docker §4.7](docker.md#47-outposts--a-second-point-of-view-for-probes).
 
 | Method | Path | Purpose |

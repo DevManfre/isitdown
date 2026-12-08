@@ -9,7 +9,11 @@ import {
 
 // Recharts only mounts its children once its container reports a size, and
 // happy-dom has no layout: report one so the content components are reachable.
+// Since recharts 3.11.3 the container measures clientWidth/clientHeight when
+// the observer fires instead of reading contentRect, so both are stubbed.
 beforeAll(() => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(200);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -25,7 +29,10 @@ beforeAll(() => {
     },
   );
 });
-afterAll(() => vi.unstubAllGlobals());
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const config: ChartConfig = {
   up: { label: "Uptime", color: "var(--color-status-operational)" },

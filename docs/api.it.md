@@ -23,6 +23,14 @@ la dashboard può essere servita, ad es. il nome di un reverse proxy). Le richie
 senza `Origin` (curl, script) e le rotte `/push/`, `/heartbeat/` e `/public` non
 sono toccate.
 
+Una risposta a una `GET` da un kilobyte in su viene compressa con brotli o gzip,
+quello che `Accept-Encoding` preferisce, file della dashboard compresi; lo stream
+degli eventi ([§6.5](#65-aggiornamenti-live)) mai (roadmap 8.3). Ogni lettura
+JSON porta un `ETag`, e a una richiesta ripetuta con `If-None-Match` risponde `304`
+senza body. Su `/status` l'`ETag` copre tutto tranne `serverNow`, quindi resta lo
+stesso per un intero ciclo di polling; l'orologio del server viaggia anche in
+`X-Server-Now`, perché un `304` restituisce al client il `serverNow` della sua cache.
+
 L'outpost (nell'immagine Light) è un server a parte, molto più piccolo: `POST /probe`, dietro `Authorization: Bearer $OUTPOST_TOKEN`, esegue una sonda che il poller gli manda e risponde `{ status, note? }`; `GET /health` risponde `{ ok: true }`. Rifiuta un adapter di status page (`400`) — vedi [Docker §4.7](docker.it.md#47-outpost--un-secondo-punto-di-vista-per-le-sonde).
 
 | Metodo | Percorso | Scopo |
