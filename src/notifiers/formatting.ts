@@ -300,10 +300,14 @@ export function renderDigest(
   });
   const lines = items.map((item) => {
     const { emoji } = accentFor(item.change);
-    return `${emoji} ${t(locale, "notification.digest.line", {
-      provider: item.service.name,
-      what: summarise(item),
-    })}`;
+    return withDrillMarker(
+      `${emoji} ${t(locale, "notification.digest.line", {
+        provider: item.service.name,
+        what: summarise(item),
+      })}`,
+      item.change,
+      locale,
+    );
   });
   return [heading, "", ...lines].join("\n");
 }
@@ -510,7 +514,7 @@ export function templateValues(
   return {
     // Rendered with the template dropped, deliberately: this token stands for
     // the default message, and resolving it through the template would recurse.
-    message: render({ ...payload, template: undefined }, options),
+    message: renderUnmarked({ ...payload, template: undefined }, options),
     emoji: accentFor(change).emoji,
     provider: service.name,
     providerId: service.id,
@@ -535,7 +539,26 @@ export function templateValues(
   };
 }
 
+/**
+ * A fire drill's message, said to be one before anything else — roadmap 15.10.
+ * At the head of the text rather than in a footer, so the one line a lock
+ * screen shows already says it, and no channel's length cut can take it off.
+ */
+function withDrillMarker(message: string, change: StatusChange, locale: string): string {
+  return change.drill === true ? `${t(locale, "notification.drill")} ${message}` : message;
+}
+
 function render(
+  payload: NotificationPayload,
+  options: { omitUrl: boolean },
+): string {
+  // A digest marks its drill lines one by one: a window can hold a drill and a
+  // real outage side by side, and only one of them is pretend.
+  if (payload.digest !== undefined) return renderUnmarked(payload, options);
+  return withDrillMarker(renderUnmarked(payload, options), payload.change, payload.locale);
+}
+
+function renderUnmarked(
   payload: NotificationPayload,
   options: { omitUrl: boolean },
 ): string {

@@ -134,6 +134,10 @@ export function createSender(deps: SenderDeps): Sender {
   ): Promise<SentRecord> {
     const providerId = payload.change.providerId;
     const kind = payload.change.kind;
+    // A digest is a drill message only when every line in it is: one real
+    // change in the window makes it a real alert, and a real alert is counted.
+    const drill = (payload.digest?.items ?? [payload]).every((item) => item.change.drill === true);
+    const marked = drill ? { drill: true as const } : {};
     let attempts = 0;
     let failure: string | undefined;
 
@@ -155,6 +159,7 @@ export function createSender(deps: SenderDeps): Sender {
             sentAt: new Date(now()).toISOString(),
             ok: true,
             attempts: 1,
+            ...marked,
           };
           logger.info("notification edited in place", { channel: notifier.id, providerId, kind });
           await audit(record);
@@ -248,6 +253,7 @@ export function createSender(deps: SenderDeps): Sender {
         sentAt: new Date(now()).toISOString(),
         ok: failure === undefined,
         attempts,
+        ...marked,
         ...(failure === undefined ? {} : { error: failure }),
       };
 

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { BUILT_IN_CHANNEL_IDS, buildNotifiers } from "../../src/notifiers/index.ts";
 import { ChannelError } from "../../src/notifiers/errors.ts";
 import { fitText } from "../../src/notifiers/formatting.ts";
+import { t } from "../../src/core/i18n/index.ts";
 import type { Notifier } from "../../src/core/notifier.interface.ts";
 import type { NotificationPayload } from "../../src/core/types.ts";
 import { stubFetch, type CapturedRequest } from "../helpers/fetchStub.ts";
@@ -41,6 +42,16 @@ import {
  */
 
 const GOLDEN_DIR = new URL("./golden/", import.meta.url);
+
+/** What heads every message a fire drill sends (roadmap 15.10), in the fixtures' locale. */
+const DRILL_MARKER = t("en", "notification.drill");
+
+/**
+ * The words a person meets first: markup a channel wraps its heading in (`*`,
+ * `**`, `<strong>`, TwiML) and emoji a voice call cannot say are left out.
+ */
+const spoken = (text: string): string =>
+  text.replace(/<[^>]+>|\*|\p{Extended_Pictographic}|️/gu, "").trimStart();
 const UPDATE = process.env.UPDATE_GOLDEN === "1";
 
 function build(id: string, contract: ContractCase): Notifier {
@@ -119,6 +130,17 @@ for (const [id, contract] of Object.entries(CASES)) {
       assert.ok(text.includes(service.name), `a rendering omits the provider: ${text}`);
       assert.ok(text.includes(INCIDENT_TITLE), `a rendering omits the incident: ${text}`);
     }
+  });
+
+  test(`${id}: a fire drill's message says so at its head, in every rendering`, async () => {
+    const drill = { ...opened, change: { ...opened.change, drill: true as const } };
+    const renderings = contract.readable(last(await deliver(build(id, contract), drill, contract.ok)));
+    assert.ok(renderings.length > 0);
+    for (const text of renderings) {
+      assert.ok(spoken(text).startsWith(spoken(DRILL_MARKER)), `a rendering does not lead with the marker: ${text}`);
+    }
+    const real = contract.readable(last(await deliver(build(id, contract), opened, contract.ok)));
+    for (const text of real) assert.ok(!text.includes(DRILL_MARKER), "a real alert carries the drill marker");
   });
 
   test(`${id}: every capped field fits, however long the message`, async () => {

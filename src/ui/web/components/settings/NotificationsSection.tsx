@@ -8,6 +8,7 @@ import {
   ChannelSummary,
   channelRank,
 } from "@/components/settings/ChannelRow.tsx";
+import { FireDrillRow } from "@/components/settings/FireDrillRow.tsx";
 import { MessagePreviewDialog } from "@/components/settings/MessagePreviewDialog.tsx";
 import { RecipientsDialog } from "@/components/settings/RecipientsDialog.tsx";
 import { RoutingRulesDialog } from "@/components/settings/RoutingRulesDialog.tsx";
@@ -157,6 +158,12 @@ export function NotificationsSection({
         align="top"
       >
         <RecipientsDialog recipients={config.recipients ?? []} channels={config.channels} />
+      </SettingRow>
+
+      {/* Roadmap 15.10, last: the rules above say what should happen when
+          something breaks, and this is how to find out whether it does. */}
+      <SettingRow label={t("drill.title")} description={t("drill.hint")} align="top">
+        <FireDrillRow services={config.services} />
       </SettingRow>
     </SettingsSection>
   );

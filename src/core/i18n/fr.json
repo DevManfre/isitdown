@@ -67,6 +67,8 @@
   "notification.digest.channel-failing": "canal {channel} en panne — {count} message(s) d’affilée perdus",
   "notification.digest.report": "rapport périodique — disponibilité de la flotte {uptime} %",
   "notification.delivery-test": "IsItDown — test de livraison de routine\n\nCeci est le test hebdomadaire programmé du canal {channel}. Rien ne cloche : si vous lisez ce message, la livraison fonctionne.",
+  "notification.drill": "🧯 EXERCICE — pas une vraie panne ·",
+  "notification.drill-incident": "Exercice : une panne simulée lancée depuis le tableau de bord",
   "notification.digest.delivery-test": "test de livraison de routine de {channel}",
 
   "notification.suppressed": "{count} autres alertes pour ce fournisseur ont été supprimées par la limite horaire.",

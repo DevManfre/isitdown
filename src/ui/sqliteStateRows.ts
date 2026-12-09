@@ -129,6 +129,8 @@ export const notificationRowSchema = z.object({
    * as one attempt, which is what it was.
    */
   attempts: z.coerce.number().int().positive().catch(1),
+  /** A fire drill's message (roadmap 15.10); 0 on every row from before drills. */
+  drill: z.number().catch(0),
 });
 
 const bucketRowSchema = z.object({
@@ -292,6 +294,7 @@ export function toSentRecord(row: z.infer<typeof notificationRowSchema>): SentRe
     sentAt: row.sent_at,
     ok: row.ok === 1,
     attempts: row.attempts,
+    ...(row.drill === 1 ? { drill: true as const } : {}),
     ...(row.error === null ? {} : { error: row.error }),
   };
 }

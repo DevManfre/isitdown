@@ -233,7 +233,8 @@ committed Grafana dashboard, then:
 - **Notifications**: over thirty channels held to one contract — chat, push, on-call
   and incident tools, email, SMS and calls — with a delivery policy (shared-failure
   summary, update coalescing, a quiet period for known outages, a periodic report,
-  an on-call rotation and a weekly routine delivery test).
+  an on-call rotation, a weekly routine delivery test and a fire drill that sends a
+  marked pretend outage down the real path).
 - **Dashboard**: a composable Overview built from a widget catalogue, with named
   dashboards, a "while you were away" summary and numbers that link to their rows;
   an incident Gantt, latency percentiles, five-way compare, zoomable history,

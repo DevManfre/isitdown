@@ -91,6 +91,12 @@ differiscono solo per il `ConfigSource` e lo `StateStore` che iniettano.
    noto è ciò che impedisce al poll riuscito successivo di essere riportato come un
    ripristino mai avvenuto.
 
+   Un ciclo prima legge tutti i provider e poi scrive, tutto in una sola transazione:
+   un commit — un fsync — per ciclo, non due o tre per provider. Le scritture di ogni
+   provider sono un'unità al suo interno, quindi una che fallisce costa solo quel
+   provider. Se fallisce il commit stesso (disco pieno), del ciclo non resta nulla e
+   nulla viene annunciato; il ciclo successivo trova la stessa novità e la dice allora.
+
 5. **Diff Engine** — puro, sincrono, e unica autorità su se qualcosa notifichi. Vedi
    [7.3](#73-quando-scatta-una-notifica).
 

@@ -10,6 +10,7 @@ import { SetupWizard } from "@/components/SetupWizard.tsx";
 import { DashboardActions } from "@/components/dashboards/DashboardActions.tsx";
 import { Rail } from "@/components/Rail.tsx";
 import { BackfillBanner } from "@/components/BackfillBanner.tsx";
+import { FireDrillBanner } from "@/components/FireDrillBanner.tsx";
 import { ConnectionBanner } from "@/components/ConnectionBanner.tsx";
 import { Header } from "@/components/Header.tsx";
 import { MobileNav } from "@/components/MobileNav.tsx";
@@ -127,6 +128,7 @@ export function App() {
       <SidebarInset className="min-w-0 bg-transparent">
         <ConnectionBanner />
         <BackfillBanner />
+        <FireDrillBanner />
           <Header view={view} />
         {/* Roadmap 8.4. Outside the frame, not inside it: a view still
             arriving as a chunk must not start the frame's readiness gate,

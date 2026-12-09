@@ -67,6 +67,10 @@ const change = z.object({
     })
     .optional()
     .describe("On silent_outage."),
+  drill: z
+    .literal(true)
+    .optional()
+    .describe("Present on a fire drill's changes: pretend, started from the dashboard. Route or drop on it."),
   sla: z
     .object({
       month: z.string().describe("`YYYY-MM`, UTC."),

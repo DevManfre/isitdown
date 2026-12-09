@@ -636,3 +636,40 @@ test("a template places impact and owner itself, so they are not appended twice"
   });
   assert.equal(message, "GitHub: Degraded (deploys blocked, ask @alice)");
 });
+
+// Roadmap 15.10.
+test("a fire drill leads with the marker once, a template's {{message}} included", () => {
+  const drill: StatusChange = {
+    kind: "incident_opened",
+    providerId: "github",
+    currentStatus: "major_outage",
+    incident,
+    at: incident.updatedAt,
+    drill: true,
+  };
+  const marker = "🧯 ESERCITAZIONE — non è un vero disservizio ·";
+  const plain = renderMessage(payloadFor(drill, "it"));
+  assert.ok(plain.startsWith(`${marker} `), plain);
+  assert.ok(renderParts(payloadFor(drill, "it")).heading.startsWith(marker));
+
+  const templated = renderMessage(payloadFor(drill, "it", { template: "PAGE {{message}}" }));
+  assert.ok(templated.startsWith(`${marker} PAGE `), templated);
+  assert.equal(templated.split(marker).length - 1, 1, "the marker appears once");
+});
+
+test("a digest marks only its drill lines, not its heading", () => {
+  const real: StatusChange = {
+    kind: "incident_opened",
+    providerId: "github",
+    currentStatus: "major_outage",
+    incident,
+    at: incident.updatedAt,
+  };
+  const drill = payloadFor({ ...real, drill: true });
+  const other = payloadFor({ ...real, providerId: "slack" }, "en", { service: { ...service, id: "slack", name: "Slack" } });
+  const message = renderMessage({ ...drill, digest: { items: [drill, other], windowMinutes: 15 } });
+  const marked = message.split("\n").filter((line) => line.startsWith("🧯 FIRE DRILL"));
+  assert.equal(marked.length, 1, message);
+  assert.ok(marked[0]?.includes("GitHub"));
+  assert.ok(!message.split("\n")[0]?.includes("FIRE DRILL"), "the digest's own heading is not marked");
+});

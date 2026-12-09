@@ -22,6 +22,7 @@ import { buildNotifiers } from "../notifiers/index.ts";
 import { createApp } from "./app.ts";
 import { createAdapterDebugStore, type AdapterDebugStore } from "./adapterDebug.ts";
 import { seedSelfMonitor, useSelfMonitor } from "./selfMonitor.ts";
+import { createFireDrills, type FireDrills } from "./fireDrill.ts";
 import { createBackupScheduler, type BackupScheduler } from "./backupSchedule.ts";
 import { createBackfillService, type BackfillService } from "./backfill.ts";
 import { readSettings, writeSettings } from "./dbSettings.ts";
@@ -137,6 +138,8 @@ export interface UiRuntimeCore {
   revisions: RevisionService;
   configSource: ConfigSource;
   scheduler: Scheduler;
+  /** Fire drills — roadmap 15.10. */
+  drills: FireDrills;
   /** Built here, run by the server at boot — never by the runtime builder, so tests stay offline. */
   backfill: BackfillService;
   mapStore: MapStore;
@@ -307,6 +310,9 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
     escalation: {
       isAcked: async (providerId) => (await store.getAck(providerId)) !== null,
       inTrouble: async (providerId) => {
+        // A running drill is trouble to escalation and to nothing else: it is
+        // what the drill exists to find out about (roadmap 15.10).
+        if (drills.isRunning(providerId)) return true;
         const last = (await store.getState(providerId)).last;
         if (last === null) return false;
         // `unknown` is not trouble: it is a page we could not read, which the
@@ -336,6 +342,23 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   });
 
   const interactiveChannels = new Set<string>(["webpush"]);
+
+  // Roadmap 15.10. The drill's changes go to the same dispatcher, with the same
+  // context a cycle builds, so they meet the routing, quiet hours and channels
+  // a real outage would.
+  const drills = createFireDrills({
+    db,
+    logger,
+    lastReading: async (providerId) => (await store.getState(providerId)).last,
+    locale: async () => (await configSource.load()).locale,
+    dispatch: async (changes) => {
+      const config = await configSource.load();
+      return dispatcher.dispatch(
+        changes,
+        dispatchContextOf(config, buildAllNotifiers(config.channels), [...interactiveChannels]),
+      );
+    },
+  });
 
   let lastCycle: CycleResult | undefined;
   const scheduler = createScheduler({
@@ -397,6 +420,9 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
     await reportPeriodic();
     await reportDeliveryTest();
       await rebuildTrust();
+      // The drill's own timer ends it on time; this catches one whose timer a
+      // suspended laptop or a restart lost.
+      await drills.sweep();
     },
   });
 
@@ -638,6 +664,10 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const backups = createBackupScheduler({ db, dbPath: options.dbPath, env: options.env, logger, timeZone });
   if (options.dbPath !== ":memory:") backups.start();
 
+  // A drill a restart interrupted: ended now if its time ran out meanwhile, its
+  // timer armed again if not.
+  await drills.sweep();
+
   const core: UiRuntimeCore = {
     db,
     dbPath: options.dbPath,
@@ -659,6 +689,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
     revisions,
     configSource,
     scheduler,
+    drills,
     backfill,
     mapStore,
     apiTokens: createApiTokenStore(db),
@@ -696,6 +727,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       clearInterval(catalogFeedTimer);
       backups.stop();
       mapLane.stop();
+      drills.stop();
       scheduler.stop();
       await scheduler.settled();
       // The last cycle's spans are the interesting ones when a container is

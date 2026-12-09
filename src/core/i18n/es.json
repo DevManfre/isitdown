@@ -67,6 +67,8 @@
   "notification.digest.channel-failing": "el canal {channel} falla — {count} mensaje(s) seguidos perdidos",
   "notification.digest.report": "informe periódico — disponibilidad de la flota {uptime}%",
   "notification.delivery-test": "IsItDown — prueba de entrega rutinaria\n\nEsta es la prueba semanal programada del canal {channel}. No pasa nada: si puedes leer esto, la entrega funciona.",
+  "notification.drill": "🧯 SIMULACRO — no es una caída real ·",
+  "notification.drill-incident": "Simulacro: una caída ficticia iniciada desde el panel",
   "notification.digest.delivery-test": "prueba de entrega rutinaria de {channel}",
 
   "notification.suppressed": "Se han suprimido otros {count} avisos de este proveedor por el límite horario.",

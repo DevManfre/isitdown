@@ -73,3 +73,22 @@ export function openDatabase(path: string): DatabaseSync {
 export function rollback(db: DatabaseSync): void {
   if (db.isTransaction) db.exec("ROLLBACK");
 }
+
+/**
+ * Runs `work` all-or-nothing whether or not a transaction is already open —
+ * ALE-242. Alone it commits like `BEGIN … COMMIT`; inside a poll cycle's
+ * transaction a throw undoes only `work`'s writes, not the providers written
+ * before it.
+ */
+export function savepoint<T>(db: DatabaseSync, name: string, work: () => T): T {
+  db.exec(`SAVEPOINT ${name}`);
+  try {
+    const result = work();
+    db.exec(`RELEASE ${name}`);
+    return result;
+  } catch (error) {
+    // Same reason as `rollback`: a full disk has already undone everything.
+    if (db.isTransaction) db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
+    throw error;
+  }
+}

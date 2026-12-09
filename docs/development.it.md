@@ -78,7 +78,7 @@ isitdown/
 │       ├── app.ts                     app Express: route, dashboard statica, errori JSON
 │       ├── routePaths.ts              la tabella delle route della dashboard, condivisa col router client
 │       ├── healthcheck.ts             interroga /health
-│       ├── sqliteStateStore.ts        StateStore + cronologia, una transazione per salvataggio
+│       ├── sqliteStateStore.ts        StateStore + cronologia, una transazione per ciclo di poll
 │       ├── sqliteStateRows.ts         gli schemi di riga e gli helper SQL con cui lo store rilegge
 │       ├── historyStore.interface.ts  il contratto della cronologia (la UI ne è l'unico consumatore)
 │       ├── history.ts                 aggregazione di uptime e incidenti
