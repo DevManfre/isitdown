@@ -397,6 +397,57 @@ export const operationsPaths: Json = {
       },
     },
   },
+  "/drills/current": {
+    get: {
+      tags: ["Providers"],
+      summary: "The running fire drill, or else the last one, and who it reached.",
+      description:
+        "Roadmap 15.10. `{ drill, reached }`: `drill` is null when there has never been one; `endedAt` is null while it runs. `reached` is the delivery log's drill rows for it, per channel — `{ channel, sent, failed }`.",
+      responses: { "200": ok(ref("FireDrillState")) },
+    },
+  },
+  "/drills": {
+    post: {
+      tags: ["Providers"],
+      summary: "Start a fire drill: a pretend outage sent down the real path.",
+      description:
+        "Roadmap 15.10. `{ providerId, minutes? }` (1 to 120, default 15). The diff engine announces a pretend major outage of the provider, every message marked as a drill, through the real routing, quiet hours, escalation and channels; after `minutes` the all-clear follows. Nothing is written to the history, the uptime or the provider's state. Sends real messages to real people. One drill at a time.",
+      requestBody: {
+        required: true,
+        ...json({
+          type: "object",
+          required: ["providerId"],
+          properties: { providerId: { type: "string" }, minutes: { type: "integer", minimum: 1, maximum: 120 } },
+        }),
+      },
+      responses: {
+        "201": ok({ type: "object", required: ["drill"], properties: { drill: ref("FireDrill") } }, "The drill is running."),
+        "400": badRequest,
+        "404": notFound,
+        "409": {
+          description: "A drill is already running: `{ error, drill }`, `drill` being that one.",
+          ...json({
+            type: "object",
+            required: ["error", "drill"],
+            properties: { error: { type: "object", properties: { message: { type: "string" } } }, drill: ref("FireDrill") },
+          }),
+        },
+      },
+    },
+  },
+  "/drills/{id}/end": {
+    post: {
+      tags: ["Providers"],
+      summary: "End a running fire drill now, sending its all-clear.",
+      description: "Roadmap 15.10. Answers `{ drill }` with `endedAt` set.",
+      parameters: [path("id", "Drill id.")],
+      responses: {
+        "200": ok({ type: "object", required: ["drill"], properties: { drill: ref("FireDrill") } }, "The drill is over."),
+        "400": badRequest,
+        "404": notFound,
+      },
+    },
+  },
   "/config/heartbeats": {
     get: {
       tags: ["Diagnostics"],
@@ -732,6 +783,32 @@ export const operationsPaths: Json = {
 
 /** Shapes this module's operations answer with, referenced as `#/components/schemas/<name>`. */
 export const operationsSchemas: Json = {
+  FireDrill: {
+    type: "object",
+    required: ["id", "providerId", "startedAt", "endsAt", "endedAt"],
+    properties: {
+      id: { type: "integer" },
+      providerId: { type: "string" },
+      startedAt: { type: "string", format: "date-time" },
+      endsAt: { type: "string", format: "date-time" },
+      endedAt: { type: ["string", "null"], format: "date-time" },
+    },
+  },
+  FireDrillState: {
+    type: "object",
+    required: ["drill", "reached"],
+    properties: {
+      drill: { oneOf: [ref("FireDrill"), { type: "null" }] },
+      reached: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["channel", "sent", "failed"],
+          properties: { channel: { type: "string" }, sent: { type: "integer" }, failed: { type: "integer" } },
+        },
+      },
+    },
+  },
   OperationsPreferences: {
     type: "object",
     required: [

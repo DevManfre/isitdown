@@ -10,6 +10,7 @@ import { DEFAULT_LAYOUT } from "../../dashboardLayout.ts";
 
 export type FixtureKey =
   | "status"
+  | "fireDrill"
   | "config"
   | "ai"
   | "operatorSeries"
@@ -59,6 +60,7 @@ export interface Fixtures {
   notifications?: unknown;
   /** `/notifications/log`, matched before `/notifications` — the log is a nested path with its own shape. */
   deliveryLog?: unknown;
+  fireDrill?: unknown;
   componentHistory?: unknown;
   /** `/history/calendar`, matched before `/history` — the year heat calendar's own shape. */
   providerCalendar?: unknown;
@@ -132,7 +134,9 @@ export interface Fixtures {
 
 /** Which fixture a request path reads. Order matters: nested paths first. */
 export function fixtureKeyFor(path: string): FixtureKey {
-  return path.endsWith("/replay")
+  return path.startsWith("/drills")
+    ? "fireDrill"
+    : path.endsWith("/replay")
     ? "replay"
     : path.startsWith("/incidents/") && path.endsWith("/summary")
     ? "summary"
@@ -279,6 +283,8 @@ export async function fakeResponse(
       damping: { confirmSamples: 1, count: 0, held: false },
     },
     trust: { days: 90, windows: [30, 90, 365], cards: [] },
+    // No drill ever run: no banner, and Settings offers to start one.
+    fireDrill: { drill: null, reached: [] },
     aiModels: { models: [] },
     // No metric declared: the timeline draws no metric lane.
     operatorSeries: { series: [] },

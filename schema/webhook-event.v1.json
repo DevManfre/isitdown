@@ -216,6 +216,11 @@
             "probeId"
           ]
         },
+        "drill": {
+          "description": "Present on a fire drill's changes: pretend, started from the dashboard. Route or drop on it.",
+          "type": "boolean",
+          "const": true
+        },
         "sla": {
           "description": "On sla_burn. Percentages as numbers: 99.9.",
           "type": "object",

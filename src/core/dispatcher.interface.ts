@@ -25,6 +25,11 @@ export interface SentRecord {
    * spent and the message is gone.
    */
   attempts: number;
+  /**
+   * A fire drill's message (roadmap 15.10): kept in the delivery log, to show
+   * who the drill reached, and left out of every count built from it.
+   */
+  drill?: true | undefined;
 }
 
 export interface DispatchContext {

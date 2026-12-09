@@ -4,10 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.58.0 — 2026-12-09
+
+### UI
+
+- ✨ start, follow and end a fire drill from Settings → Notifications
+
+### FIRE DRILL
+
+- ✨ send a pretend outage down the real notification path
+
+### POLLER
+
+- ⚡️ write a whole poll cycle in one transaction
+
 ## v2.57.4 — 2026-12-08
+
+### RELEASE
+
+- 🔖 bump the version to 2.57.4
 
 ### CATALOG
 
+- 🍱 publish the signed provider catalog
 - 🍱 regenerate the provider catalog (207 providers)
 
 ### HTTP

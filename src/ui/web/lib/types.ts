@@ -474,6 +474,8 @@ export interface SentRecord {
    * record with more than one attempt is a dead letter: every try was spent.
    */
   attempts?: number;
+  /** A fire drill's message (roadmap 15.10). */
+  drill?: true;
 }
 
 /** Which slice of the delivery log the view is asking for. */
@@ -1389,4 +1391,19 @@ export interface ApiTokenList {
 /** `POST /config/tokens` — the only response that ever carries the token. */
 export interface CreatedApiToken extends ApiToken {
   token: string;
+}
+
+/** A fire drill — roadmap 15.10. `endedAt` is null while it runs. */
+export interface FireDrill {
+  id: number;
+  providerId: string;
+  startedAt: string;
+  endsAt: string;
+  endedAt: string | null;
+}
+
+/** The running drill, or else the last one, and who it reached per channel. */
+export interface FireDrillState {
+  drill: FireDrill | null;
+  reached: { channel: string; sent: number; failed: number }[];
 }

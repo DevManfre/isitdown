@@ -88,6 +88,12 @@ in the `ConfigSource` and `StateStore` they inject.
    what stops the next successful poll from being reported as a recovery that never
    happened.
 
+   A cycle reads every provider first and writes after, all in one transaction: one
+   commit — one fsync — per cycle, not two or three per provider. Each provider's
+   writes are a unit inside it, so one that fails costs that provider only. If the
+   commit itself fails (a full disk), nothing from the cycle is recorded and nothing
+   is announced; the next cycle finds the same news and says it then.
+
 5. **Diff Engine** — pure, synchronous, and the single authority on whether anything
    notifies. See [7.3](#73-when-a-notification-fires).
 

@@ -100,6 +100,9 @@ export const ROUTE_SCOPES: readonly { method: string; path: string; scope: ApiSc
   { method: "POST", path: "/auth/logout", scope: "read" },
 
   // Everything else that writes is the operator's.
+  // A fire drill (roadmap 15.10) pages real people: never a script's to start.
+  { method: "POST", path: "/drills", scope: "admin" },
+  { method: "POST", path: "/drills/:id/end", scope: "admin" },
   { method: "GET", path: "/config/tokens", scope: "admin" },
   { method: "POST", path: "/config/tokens", scope: "admin" },
   { method: "DELETE", path: "/config/tokens/:id", scope: "admin" },

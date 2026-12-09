@@ -166,6 +166,9 @@ export async function createFileStateStore(path: string): Promise<FileStateStore
       markDirty();
     },
 
+    // Already one write per cycle: nothing reaches the file before `flush`.
+    transaction: (work) => work(),
+
     async getRef(channel: string, providerId: string, incidentId: string): Promise<string | null> {
       return messageRefs.get(refKey(channel, providerId, incidentId)) ?? null;
     },

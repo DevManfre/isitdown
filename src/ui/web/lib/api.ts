@@ -41,6 +41,8 @@ import type {
   OverallStatus,
   Preferences,
   MessagePreview,
+  FireDrill,
+  FireDrillState,
   ProviderCalendar,
   CoincidenceReport,
   DashboardResponse,
@@ -241,6 +243,16 @@ export const getMessagePreview = (kind: string) =>
     "GET",
     `/notifications/preview?kind=${encodeURIComponent(kind)}`,
   );
+
+/** The running fire drill, or else the last one — roadmap 15.10. */
+export const getFireDrill = () => request<FireDrillState>("GET", "/drills/current");
+
+/** Starts a fire drill: real, marked messages go out now. */
+export const startFireDrill = (providerId: string, minutes: number) =>
+  request<{ drill: FireDrill }>("POST", "/drills", { providerId, minutes });
+
+/** Ends a running drill now, sending its all-clear. */
+export const endFireDrill = (id: number) => request<{ drill: FireDrill }>("POST", `/drills/${id}/end`);
 
 /** Per-provider MTTR and MTBF, and incidents by weekday and hour — roadmap 12.2, 12.3. */
 export const getCoincidence = (days: number) =>

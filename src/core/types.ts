@@ -176,6 +176,13 @@ export interface StatusChange {
       }
     | undefined;
   /**
+   * Set on every change a fire drill makes — roadmap 15.10. The change is
+   * otherwise the one a real outage would make, and goes the same way; this is
+   * what puts the drill marker at the head of every message and keeps the
+   * delivery out of the statistics.
+   */
+  drill?: true | undefined;
+  /**
    * Present for sla_burn only (roadmap 4.13): the provider's monthly target,
    * how much of the error budget the month has spent, and where the month ends
    * up if it carries on at this rate.

@@ -335,6 +335,44 @@ export const useMessagePreview = (kind: string, enabled: boolean) =>
   });
 
 /**
+ * The fire drill — roadmap 15.10. Re-read every 15 s while one runs, so the
+ * "who it reached" counts and the countdown's end follow the sends; not at all
+ * otherwise, since nothing changes a finished drill.
+ */
+export const useFireDrill = () =>
+  useQuery({
+    queryKey: ["fire-drill"],
+    queryFn: api.getFireDrill,
+    // Never thrown: the banner reads this on every view, and a drill endpoint
+    // that fails must not take the view down with it. The Settings row shows
+    // its own error.
+    throwOnError: false,
+    // Every minute otherwise: a drill started from another tab, or through the
+    // API, still raises the banner on this one.
+    refetchInterval: (query) =>
+      query.state.data?.drill != null && query.state.data.drill.endedAt === null ? 15_000 : 60_000,
+  });
+
+/** Start and end a drill; both refresh the drill and the delivery log. */
+export function useFireDrillActions() {
+  const client = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["fire-drill"] }),
+      client.invalidateQueries({ queryKey: ["notifications"] }),
+      client.invalidateQueries({ queryKey: ["delivery-log"] }),
+    ]);
+  return {
+    start: useMutation({
+      mutationFn: ({ providerId, minutes }: { providerId: string; minutes: number }) =>
+        api.startFireDrill(providerId, minutes),
+      onSettled: refresh,
+    }),
+    end: useMutation({ mutationFn: (id: number) => api.endFireDrill(id), onSettled: refresh }),
+  };
+}
+
+/**
  * Supplier reliability and the weekday-hour grid — roadmap 12.2 and 12.3.
  *
  * One query for both, because the server answers both from one walk of the

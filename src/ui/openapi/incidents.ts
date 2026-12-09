@@ -431,6 +431,7 @@ export const incidentsSchemas: Json = {
       ok: { type: "boolean" },
       error: { type: "string", description: "Why a send failed." },
       attempts: { type: "integer", description: "Tries spent before this outcome." },
+      drill: { type: "boolean", const: true, description: "A fire drill's message (roadmap 15.10); absent on real ones." },
     },
   },
   IncidentNote: {
