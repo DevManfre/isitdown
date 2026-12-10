@@ -6,6 +6,7 @@ import { IMPORT_USAGE, main as runImportCommand } from "./import/run.ts";
 import { MCP_USAGE, main as runMcpCommand } from "./mcp/run.ts";
 import { STATUS_USAGE, main as runStatusCommand } from "./status/run.ts";
 import { DOCTOR_USAGE, main as runDoctorCommand } from "./doctor/run.ts";
+import { INIT_USAGE, main as runInitCommand } from "./init/run.ts";
 
 /**
  * `isitdown` — the terminal client (roadmap 17.7), a third entrypoint beside
@@ -13,11 +14,12 @@ import { DOCTOR_USAGE, main as runDoctorCommand } from "./doctor/run.ts";
  * `src/ui` itself (golden rule, `CLAUDE.md`) and carries no adapter, no
  * notifier, no state store of its own.
  *
- * Six subcommands: `watch` reads an instance, and so does `mcp` (roadmap
+ * Seven subcommands: `watch` reads an instance, and so does `mcp` (roadmap
  * 7.1), for an assistant rather than a person, `status` (roadmap 12.2),
  * once, for a script, and `doctor` (roadmap 12.5), for its housekeeping;
  * `discover` (roadmap 2.3) reads a project's files and `import` (roadmap 2.4)
- * another monitoring tool's export, and neither needs an instance at all.
+ * another monitoring tool's export, and neither needs an instance at all;
+ * `init` (roadmap 12.6) writes a Light edition's `config.yml` and `.env`.
  */
 const USAGE = t(SOURCE_LOCALE, "cli.usage");
 
@@ -80,6 +82,14 @@ if (command === "doctor") {
     process.exit(0);
   }
   process.exit(await runDoctorCommand(rest, process.env));
+}
+
+if (command === "init") {
+  if (rest.includes("--help") || rest.includes("-h")) {
+    process.stdout.write(INIT_USAGE);
+    process.exit(0);
+  }
+  process.exit(await runInitCommand(rest, process.env));
 }
 
 if (command === "--help" || command === "-h" || command === undefined) {

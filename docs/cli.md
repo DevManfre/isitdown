@@ -354,3 +354,35 @@ error — so it fits a cron job as well as a terminal. Read-only, like every
 command here: it sends `GET /config/doctor` and `GET /config/health` and
 nothing else, so a read-only token is enough. `--url` and `--token` fall back
 to the same variables as [`status`](#108-isitdown-status).
+
+### 10.10 `isitdown init`
+
+```
+usage: isitdown init [--dir <path>]
+```
+
+The Light edition's [base path](configuration.md#30-the-base-path) as three
+questions instead of a YAML file (roadmap 12.6). It needs no instance, and
+runs from a clone after `npm ci && npm run build:cli`:
+
+1. **Providers** — type part of a name to search the bundled catalog, then
+   pick by number; or paste any status page URL. One the catalog knows is
+   taken from it; any other is read once to find the adapter that understands
+   it. An empty line moves on.
+2. **Channel** — Telegram, ntfy, Discord, Slack, a webhook or email: the ones
+   whose setup fits the base path's ten-key ceiling. Email asks for host, user
+   name, password, sender and recipients, and uses port 587 with STARTTLS;
+   another port, and every other channel, are in
+   [3.6](configuration.md#36-notification-channels), after this.
+3. **Credentials** — asked one by one, with the variable each goes in.
+
+Then it writes `config.yml` — the `$schema` line first, so an editor checks it
+as it is typed, and every credential as a `${VAR}` reference — and `.env`, with
+mode `0600`, the only place a secret goes. It runs the Light edition's own
+[`check`](configuration.md#39-validating-a-configyml--the-check-command) on both and offers to send a test message through
+the channel just configured.
+
+Nothing is written until every question is answered: Ctrl-D, or input that
+ends, cancels with the folder as it was. An existing `config.yml` or `.env` is
+replaced only after a yes. Exit code `0` when the files were written and the
+check and the test passed, `1` otherwise.

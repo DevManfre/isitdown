@@ -364,3 +364,37 @@ d'uso — così va bene in un job cron come in un terminale. Sola lettura, come
 ogni comando qui: manda `GET /config/doctor` e `GET /config/health` e
 nient'altro, quindi basta un token di sola lettura. `--url` e `--token` ricadono
 sulle stesse variabili di [`status`](#108-isitdown-status).
+
+### 10.10 `isitdown init`
+
+```
+utilizzo: isitdown init [--dir <percorso>]
+```
+
+Il [percorso base](configuration.it.md#30-il-percorso-base) della Light edition
+come tre domande invece di un file YAML (roadmap 12.6). Non serve un'istanza, e
+si lancia da un clone dopo `npm ci && npm run build:cli`:
+
+1. **Provider** — scrivi parte di un nome per cercare nel catalogo incluso, poi
+   scegli per numero; oppure incolla l'URL di una qualunque pagina di stato.
+   Uno che il catalogo conosce viene preso da lì; ogni altro viene letto una
+   volta per trovare l'adapter che lo capisce. Una riga vuota va avanti.
+2. **Canale** — Telegram, ntfy, Discord, Slack, un webhook o l'email: quelli la
+   cui configurazione sta nel tetto di dieci chiavi del percorso base. L'email
+   chiede host, nome utente, password, mittente e destinatari, e usa la porta
+   587 con STARTTLS; un'altra porta, e tutti gli altri canali, sono in
+   [3.6](configuration.it.md#36-canali-di-notifica), dopo.
+3. **Credenziali** — chieste una per una, con la variabile in cui finisce
+   ciascuna.
+
+Poi scrive `config.yml` — prima la riga `$schema`, così un editor lo controlla
+mentre lo si scrive, e ogni credenziale come riferimento `${VAR}` — e `.env`,
+con permessi `0600`, l'unico posto in cui va un segreto. Lancia su entrambi il
+[`check`](configuration.it.md#39-validare-un-configyml--il-comando-check) della
+Light edition e propone di mandare un messaggio di prova sul canale appena
+configurato.
+
+Non si scrive nulla finché ogni domanda non ha una risposta: Ctrl-D, o un input
+che finisce, annulla e lascia la cartella com'era. Un `config.yml` o un `.env`
+esistente viene sostituito solo dopo un sì. Exit code `0` quando i file sono
+stati scritti e il check e la prova sono passati, `1` altrimenti.

@@ -130,7 +130,7 @@ export const CONCEPTS = {
     "why did I get this alert",
     "postmortem export",
   ],
-  cli: ["isitdown watch", "isitdown discover", "isitdown import", "isitdown doctor"],
+  cli: ["isitdown watch", "isitdown discover", "isitdown import", "isitdown doctor", "isitdown init"],
   outpost: ["outpost", "outpost token"],
   packaging: ["edition (Light / UI)", "image tag", "compose profile", "data volume", "single binary (SEA)", "Helm chart", "Unraid template", "Home Assistant add-on"],
 };

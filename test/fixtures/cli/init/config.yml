@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DevManfre/isitdown/main/schema/config.schema.json
+# Written by 'isitdown init'. Secrets live in .env, never here.
+
+services:
+  - id: github
+    name: GitHub
+    adapter: statuspage
+    baseUrl: https://www.githubstatus.com
+  - id: cloudflare
+    name: Cloudflare
+    adapter: statuspage
+    baseUrl: https://www.cloudflarestatus.com
+  - id: example
+    name: status.example.com
+    adapter: statuspage
+    baseUrl: https://status.example.com
+notifications:
+  telegram:
+    enabled: true
+    botToken: ${TELEGRAM_BOT_TOKEN}
+    chatId: ${TELEGRAM_CHAT_ID}
