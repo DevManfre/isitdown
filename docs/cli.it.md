@@ -317,3 +317,50 @@ case $? in
   *) exit 0 ;;   # su, degradato, o istanza spenta: il push non si blocca
 esac
 ```
+
+### 10.9 `isitdown doctor`
+
+```
+utilizzo: isitdown doctor [--url <url>] [--token <token>]
+```
+
+La manutenzione dell'installazione, da terminale (roadmap 12.5): una riga per
+controllo, `✓` superato, `✗` da sistemare — con cosa fare nella riga sotto —
+e `·` per qualcosa che non si può dimostrare né in un senso né nell'altro e non
+fa fallire.
+
+```
+✓ l'istanza su http://localhost:3000 risponde, versione 2.59.0
+✗ è disponibile la versione 2.60.0
+    → scarica la nuova immagine e ricrea il container: docker compose pull && docker compose --profile ui up -d
+✓ ultimo ciclo di polling concluso 2 min fa
+✓ telegram: ultimo messaggio consegnato 3 giorni fa
+· ntfy: non ha mai consegnato un messaggio
+    → manda una prova da Impostazioni → Notifiche per verificare che funzioni
+✓ nessun messaggio perso nelle ultime 24 ore
+✓ 20.0 GiB liberi sul volume dati, database 12.0 MiB
+✓ integrità del database: ok (quick_check)
+✗ nessun heartbeat in uscita: nessuno si accorge se questa istanza muore
+    → imposta HEARTBEAT_URL su un URL push di Healthchecks.io o Uptime Kuma
+✓ ultimo backup 10 h fa
+✓ checklist dell'installazione: 6/6 ok
+```
+
+| Riga | ✗ quando |
+|---|---|
+| Istanza | Non si riesce a leggerla: irraggiungibile, token rifiutato, una risposta dalla forma sbagliata. In quel caso non si controlla altro. |
+| Versione | È uscita una release più recente. `·` quando il controllo aggiornamenti è spento o non ha ancora risposto. |
+| Ciclo di polling | Nessuno si è concluso, oppure l'ultimo è più vecchio di tre intervalli — la stessa regola di `/ready`. |
+| Canali | Nessuno è attivo. Ogni canale attivo ha la sua riga; uno che non ha mai consegnato un messaggio è `·`. |
+| Messaggi persi | Un messaggio ha esaurito tutti i tentativi ed è andato perso nelle ultime 24 ore. |
+| Disco | Meno di 256 MiB liberi sul volume dati — la stessa soglia del self-monitor. |
+| Integrità | `PRAGMA quick_check` ha trovato un problema: vedi [4.8](docker.it.md#48-un-database-che-non-si-apre). |
+| Heartbeat | Nessun `HEARTBEAT_URL` ([3.39](configuration.it.md#339-ping-in-uscita--il-dead-mans-switch-di-isitdown)): nessuno, da fuori, si accorge di un'istanza morta. |
+| Backup | Ancora nessun backup — programmato, o scaricato dalle Impostazioni — quello programmato è fallito l'ultima volta, o il più recente ha più di 30 giorni. |
+| Checklist | La checklist dell'installazione nelle Impostazioni (roadmap 5.16) ha una voce da guardare, o un provider sembra abbandonato. |
+
+Exit code `0` se nessuna riga è `✗`, `1` se almeno una lo è, `64` per un errore
+d'uso — così va bene in un job cron come in un terminale. Sola lettura, come
+ogni comando qui: manda `GET /config/doctor` e `GET /config/health` e
+nient'altro, quindi basta un token di sola lettura. `--url` e `--token` ricadono
+sulle stesse variabili di [`status`](#108-isitdown-status).

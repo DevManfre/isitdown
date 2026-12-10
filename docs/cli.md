@@ -308,3 +308,49 @@ case $? in
   *) exit 0 ;;   # up, degraded, or the instance is off: don't block the push
 esac
 ```
+
+### 10.9 `isitdown doctor`
+
+```
+usage: isitdown doctor [--url <url>] [--token <token>]
+```
+
+The installation's housekeeping, from a terminal (roadmap 12.5): one line per
+check, `✓` passed, `✗` needs fixing — with what to do on the line below it —
+and `·` for something that cannot be proven either way and does not fail.
+
+```
+✓ instance at http://localhost:3000 answers, version 2.59.0
+✗ version 2.60.0 is available
+    → pull the new image and recreate the container: docker compose pull && docker compose --profile ui up -d
+✓ last poll cycle finished 2 min ago
+✓ telegram: last message delivered 3 days ago
+· ntfy: has never delivered a message
+    → send a test from Settings → Notifications to prove it works
+✓ no dead letters in the last 24 hours
+✓ 20.0 GiB free on the data volume, database 12.0 MiB
+✓ database integrity: ok (quick_check)
+✗ no outbound heartbeat: nothing notices if this instance dies
+    → set HEARTBEAT_URL to a Healthchecks.io or Uptime Kuma push URL
+✓ last backup 10 h ago
+✓ installation checklist: 6/6 ok
+```
+
+| Line | ✗ when |
+|---|---|
+| Instance | It cannot be read: unreachable, token rejected, an answer of the wrong shape. Nothing else is checked then. |
+| Version | A newer release is out. `·` when the update check is off or has not answered yet. |
+| Poll cycle | None has finished, or the last one is older than three intervals — the same rule as `/ready`. |
+| Channels | None is enabled. Each enabled channel gets its own line; one that has never delivered a message is `·`. |
+| Dead letters | A message spent every retry and was lost in the last 24 hours. |
+| Disk | Less than 256 MiB free on the data volume — the self-monitor's own threshold. |
+| Integrity | `PRAGMA quick_check` found a problem: see [4.8](docker.md#48-a-database-that-will-not-open). |
+| Heartbeat | No `HEARTBEAT_URL` ([3.39](configuration.md#339-pinging-out--isitdowns-own-dead-mans-switch)): nothing outside notices a dead instance. |
+| Backup | No backup yet — scheduled, or downloaded from Settings — the scheduled one failed last time, or the newest is more than 30 days old. |
+| Checklist | Settings' installation checklist (roadmap 5.16) has an item to look at, or a provider looks abandoned. |
+
+Exit code `0` when nothing is `✗`, `1` when something is, `64` on a usage
+error — so it fits a cron job as well as a terminal. Read-only, like every
+command here: it sends `GET /config/doctor` and `GET /config/health` and
+nothing else, so a read-only token is enough. `--url` and `--token` fall back
+to the same variables as [`status`](#108-isitdown-status).

@@ -331,6 +331,62 @@ export const settingsPaths: Json = {
       },
     },
   },
+  "/config/doctor": {
+    get: {
+      tags: ["Configuration"],
+      summary:
+        "Roadmap 12.5: what `isitdown doctor` reads beside `/config/health` — running version and update check, last finished cycle, last successful send per enabled channel, dead letters in the last 24 hours, database size, free disk on the data volume, `PRAGMA quick_check`, whether an outbound heartbeat is set, last backup. Read-only; `quick_check` reads the whole file, so it is not for polling.",
+      responses: {
+        "200": ok({
+          type: "object",
+          required: ["version", "update", "lastCycleAt", "intervalMinutes", "channels", "deadLetters", "storage", "heartbeat", "backup"],
+          properties: {
+            version: { type: "string" },
+            update: {
+              type: "object",
+              required: ["status", "latestVersion"],
+              properties: {
+                status: { type: "string", enum: ["unknown", "current", "available", "failed"] },
+                latestVersion: { type: ["string", "null"] },
+              },
+            },
+            lastCycleAt: { type: ["string", "null"], format: "date-time" },
+            intervalMinutes: { type: "number" },
+            channels: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["id", "lastOkAt"],
+                properties: {
+                  id: { type: "string" },
+                  lastOkAt: { type: ["string", "null"], format: "date-time" },
+                },
+              },
+            },
+            deadLetters: { type: "integer", description: "Failed sends whose every attempt was spent, last 24 hours, drills left out." },
+            storage: {
+              type: "object",
+              required: ["dbBytes", "freeBytes", "quickCheck"],
+              properties: {
+                dbBytes: { type: "integer" },
+                freeBytes: { type: ["integer", "null"], description: "Null for an in-memory database." },
+                quickCheck: { type: "string", description: "SQLite's own words: `ok`, or the problems it found." },
+              },
+            },
+            heartbeat: { type: "boolean" },
+            backup: {
+              type: "object",
+              required: ["lastOkAt", "lastError"],
+              properties: {
+                lastOkAt: { type: ["string", "null"], format: "date-time" },
+                lastError: { type: ["string", "null"] },
+              },
+            },
+          },
+        }),
+      },
+    },
+  },
   "/config/health": {
     get: {
       tags: ["Configuration"],
