@@ -164,7 +164,7 @@ L'outpost (nell'immagine Light) è un server a parte, molto più piccolo: `POST 
 | `GET`, `POST` | `/heartbeat/:providerId?token=` | Il ping dead-man's switch di un job — roadmap 2.5. Registra la chiamata e legge subito quel solo provider `heartbeat`, così un job in ritardo che ha chiamato si risolve all'istante; il verdetto è dell'adapter, attraverso il diff engine. Richiede `HEARTBEAT_TOKEN` impostato e corrispondente, altrimenti `404`/`401`; un provider che non è un heartbeat attivo risponde `404`. Le chiamate entro dieci secondi da una lettura rispondono `202 recorded`. Non protetta dal token API in sola lettura. Vedi [3.19](configuration.it.md#319-heartbeat--il-dead-mans-switch). |
 | `GET` | `/config/heartbeats` | L'URL di ping di ogni provider heartbeat — roadmap 2.5. `{ enabled, tokenRevealed, heartbeats: [{ providerId, url, lastPingAt, pings }] }`. `enabled` dice se `HEARTBEAT_TOKEN` è impostato; `url` è `null` finché non lo è, o finché il provider è disattivato. Il token compare nell'URL solo per una richiesta che potrebbe anche scrivere; chi ha un `API_TOKEN` in sola lettura riceve `<HEARTBEAT_TOKEN>`, e `tokenRevealed` dice quale. |
 | `POST` | `/poll` | Esegue subito un ciclo, tramite lo scheduler. Restituisce il riepilogo del ciclo. |
-| `GET` | `/events` | Server-sent events, una risposta long-lived per tab aperta. `hello` alla connessione (`lastPollAt`, `nextPollAt`, `serverNow`), poi `cycle` alla fine di ogni ciclo (`finishedAt`, `providers`, `failed`, `changedProviders` — nessuna scadenza: lo scheduler ri-arma dopo l'evento, quindi quella nuova arriva con la rilettura). Lo stream è un corriere, non una fonte di verità: dice cosa è cambiato, la dashboard lo rilegge. Non JSON — vedi [6.5](#65-aggiornamenti-live). |
+| `GET` | `/events` | Server-sent events, una risposta long-lived per tab aperta. `hello` alla connessione (`lastPollAt`, `nextPollAt`, `serverNow` e la posizione dello stream: `stream`, `seq`), poi `cycle` alla fine di ogni ciclo (`finishedAt`, `providers`, `failed`, `changedProviders` e `status` — le righe di `/status` che il ciclo ha mosso, roadmap 8.7), e `schedule` (`nextPollAt`) appena lo scheduler ha armato la scadenza successiva. Ogni evento porta `seq`. Non JSON — vedi [6.5](#65-aggiornamenti-live). |
 | `GET` | `/metrics` | Esposizione Prometheus. L'unico endpoint non JSON — vedi [6.4](#64-metriche-prometheus). |
 | `GET` | `/badge.svg` | Un badge SVG per l'intero parco provider: la lettura peggiore in circolazione. Non JSON — vedi [6.6](#66-badge-e-riepilogo-widget). |
 | `GET` | `/badge/:providerId.svg` | Lo stesso per un singolo provider. `404` (comunque come badge) se quell'id non esiste. |
@@ -338,15 +338,20 @@ pubblicare la porta 3000 su una rete di cui non ti fidi.
 
 ### 6.5 Aggiornamenti live
 
-La dashboard viene notificata invece di interrogare: apre `/events` una volta e
-rilegge ciò che l'evento nomina.
+La dashboard viene notificata invece di interrogare: apre `/events` una volta,
+aggiorna la sua copia di `/status` con ciò che un ciclo ha mosso e rilegge il
+resto che l'evento nomina.
 
 ```bash
 curl -N localhost:3000/events
 #   event: hello
-#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"..."}
+#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"...","stream":"...","seq":12}
 #   event: cycle
-#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"]}
+#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"],
+#          "status":{"providers":[{"id":"github",...}],"reads":{"base":"...","offsets":[null,0,1830,412]},
+#                    "pollIntervalMinutes":3,"lastPollAt":"...","backfilling":false},"seq":13}
+#   event: schedule
+#   data: {"nextPollAt":"...","serverNow":"...","seq":14}
 ```
 
 Server-sent events, non WebSocket: niente di ciò che la dashboard invia ha
@@ -354,7 +359,26 @@ bisogno di un socket — ogni sua scrittura è già una richiesta HTTP — e gli
 viaggiano su HTTP semplice con la riconnessione gestita dal browser, quindi non
 costano una dipendenza nuova.
 
-Un evento `cycle` rilegge le chiavi economiche (stato, incidenti, notifiche,
+Dalla roadmap 8.7 un evento `cycle` porta `status`: le righe di `/status` che
+quel ciclo ha mosso, intere e costruite dalla stessa funzione della route, più
+`reads` — le righe rilette senza cambiare, come un istante e lo scarto di ogni
+riga da esso in millisecondi, nell'ordine della flotta (`null` per una riga che
+non si è mossa). Lo stream non è compresso, quindi gli orari di lettura viaggiano
+in forma compatta. La dashboard aggiorna la sua copia invece di rileggere la
+flotta; la scadenza successiva arriva come `schedule`, perché lo scheduler la
+arma solo dopo che l'evento del ciclo è partito. Su 100 provider, un ciclo che ne
+muove uno manda circa 1,4 KB, dove la rilettura che sostituisce era una richiesta
+più circa 2 KB di `/status` compresso.
+
+Le patch tornano solo se applicate in ordine, tutte, quindi ogni evento è
+numerato. Una tab che salta un numero, o che si riconnette a un `hello` il cui
+`stream` o `seq` non è dove l'aveva lasciato (un riavvio, un ciclo perso mentre
+era via), butta la sua copia e rilegge tutto. Lo stesso fa `status:
+{"resync":true}`, che il server manda quando non ha niente con cui confrontare —
+il primo ciclo dopo che si è connessa la prima tab — o quando dei provider sono
+stati aggiunti, rimossi o riordinati.
+
+Un evento `cycle` rilegge anche le chiavi economiche (incidenti, notifiche,
 manutenzioni); i 90 giorni di cronologia e la mappa solo quando
 `changedProviders` non è vuoto, che per la maggior parte dei cicli non lo è. Il
 polling non scompare, arretra: con lo stream connesso ogni query scende a un

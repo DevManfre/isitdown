@@ -162,7 +162,7 @@ The outpost (shipped in the Light image) is a separate, much smaller server: `PO
 | `GET`, `POST` | `/heartbeat/:providerId?token=` | A job's dead-man's-switch ping — roadmap 2.5. Records the call and reads that one `heartbeat` provider now, so a late job that has called resolves at once; the verdict is the adapter's, through the diff engine. Needs `HEARTBEAT_TOKEN` set and matched, or `404`/`401`; a provider that is not an enabled heartbeat is `404`. Calls within ten seconds of a read are `202 recorded`. Not gated by the read-only API token. See [3.19](configuration.md#319-heartbeats--the-dead-mans-switch). |
 | `GET` | `/config/heartbeats` | Every heartbeat provider's ping URL — roadmap 2.5. `{ enabled, tokenRevealed, heartbeats: [{ providerId, url, lastPingAt, pings }] }`. `enabled` is whether `HEARTBEAT_TOKEN` is set; `url` is `null` while it is not, or while the provider is disabled. The token is in the URL only for a request that could also write; a read-only `API_TOKEN` holder gets `<HEARTBEAT_TOKEN>`, and `tokenRevealed` says which. |
 | `POST` | `/poll` | Run a cycle now, through the scheduler. Returns the cycle summary. |
-| `GET` | `/events` | Server-sent events, one long-lived response per open tab. `hello` on connect (`lastPollAt`, `nextPollAt`, `serverNow`), then `cycle` as each cycle finishes (`finishedAt`, `providers`, `failed`, `changedProviders` — no deadline: the scheduler re-arms after the event, so the fresh one comes with the re-read). The stream is a courier, not a source of truth: it says what changed, and the dashboard re-reads it. Not JSON — see [6.5](#65-live-updates). |
+| `GET` | `/events` | Server-sent events, one long-lived response per open tab. `hello` on connect (`lastPollAt`, `nextPollAt`, `serverNow`, and the stream's position: `stream`, `seq`), then `cycle` as each cycle finishes (`finishedAt`, `providers`, `failed`, `changedProviders`, and `status` — the `/status` rows the cycle moved, roadmap 8.7), and `schedule` (`nextPollAt`) once the scheduler has armed the next deadline. Every event carries `seq`. Not JSON — see [6.5](#65-live-updates). |
 | `GET` | `/metrics` | Prometheus exposition. The one non-JSON endpoint — see [6.4](#64-prometheus-metrics). |
 | `GET` | `/badge.svg` | An SVG badge for the whole fleet: the worst reading anything is showing. Not JSON — see [6.6](#66-badges-and-the-widget-summary). |
 | `GET` | `/badge/:providerId.svg` | The same for one provider. `404` (still as a badge) when nothing knows that id. |
@@ -333,22 +333,45 @@ publish port 3000 to a network you do not trust.
 
 ### 6.5 Live updates
 
-The dashboard is pushed to rather than polling: it opens `/events` once and
-re-reads what an event names.
+The dashboard is pushed to rather than polling: it opens `/events` once,
+patches its copy of `/status` with what a cycle moved, and re-reads the rest
+an event names.
 
 ```bash
 curl -N localhost:3000/events
 #   event: hello
-#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"..."}
+#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"...","stream":"...","seq":12}
 #   event: cycle
-#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"]}
+#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"],
+#          "status":{"providers":[{"id":"github",...}],"reads":{"base":"...","offsets":[null,0,1830,412]},
+#                    "pollIntervalMinutes":3,"lastPollAt":"...","backfilling":false},"seq":13}
+#   event: schedule
+#   data: {"nextPollAt":"...","serverNow":"...","seq":14}
 ```
 
 Server-sent events, not a WebSocket: nothing the dashboard sends needs a socket
 — every write it makes is already an HTTP request — and SSE rides plain HTTP
 with reconnection handled by the browser, so it costs no new dependency.
 
-A cycle event re-reads the cheap keys (status, incidents, notifications,
+Since roadmap 8.7 a cycle event carries `status`: the `/status` rows that cycle
+moved, whole and built by the same function as the route, plus `reads` — rows
+read again without changing, as one instant and each row's offset from it in
+milliseconds, in fleet order (`null` for a row that did not move). The stream is
+not compressed, so the read times travel compactly. The dashboard patches its
+copy instead of re-reading the fleet; the next deadline follows as `schedule`,
+because the scheduler arms it only after the cycle event has gone out. On a
+100-provider fleet a cycle that moves one provider sends about 1.4 KB, where the
+re-read it replaces was a request plus about 2 KB of gzipped `/status`.
+
+Patches only add up applied in order, every one of them, so every event is
+numbered. A tab that skips a number, or reconnects to a `hello` whose `stream`
+or `seq` is not where it left off (a restart, a cycle missed while it was
+away), throws its copy away and re-reads everything. So does `status:
+{"resync":true}`, which the server sends when it has nothing to diff against —
+the first cycle after the first tab connects — or when providers were added,
+removed or reordered.
+
+A cycle event also re-reads the cheap keys (incidents, notifications,
 maintenance); the 90-day history and the map are re-read only when
 `changedProviders` is non-empty, which for most cycles it is not. Polling does
 not go away, it steps back: with the stream connected every query drops to a

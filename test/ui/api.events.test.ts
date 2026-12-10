@@ -147,3 +147,32 @@ test("a closed stream is forgotten instead of written to forever", async () => {
     await app.close();
   }
 });
+
+// Roadmap 8.7: the stream carries the /status rows a cycle moved, numbered.
+test("cycle events carry a numbered /status patch, and the deadline follows as its own event", async () => {
+  const app = await api();
+  const controller = new AbortController();
+  try {
+    const stream = readEvents(app.url, 5, controller);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(await app.post("/poll"), 200);
+    assert.equal(await app.post("/poll"), 200);
+    const [hello, firstCycle, firstSchedule, secondCycle, secondSchedule] = await stream;
+
+    assert.equal(typeof hello?.data["stream"], "string");
+    const start = hello?.data["seq"] as number;
+    assert.deepEqual(
+      [firstCycle, firstSchedule, secondCycle, secondSchedule].map((event) => [event?.type, event?.data["seq"]]),
+      [["cycle", start + 1], ["schedule", start + 2], ["cycle", start + 3], ["schedule", start + 4]],
+    );
+    // No body to diff the first one against: the tab is told to read in full.
+    assert.deepEqual(firstCycle?.data["status"], { resync: true });
+    const patch = secondCycle?.data["status"] as Record<string, unknown>;
+    assert.deepEqual(patch["providers"], [], "nothing moved, so no rows");
+    assert.equal(typeof patch["lastPollAt"], "string");
+    assert.equal(typeof secondSchedule?.data["nextPollAt"], "string");
+  } finally {
+    controller.abort();
+    await app.close();
+  }
+});

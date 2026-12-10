@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/queryClient.ts";
 import { LOST_AFTER_MS, LiveProvider, useLive, useStreamLost } from "./useLive.tsx";
+import type { StatusResponse } from "@/lib/types.ts";
 
 /**
  * happy-dom ships no `EventSource`, which is also the production fallback path
@@ -53,7 +54,7 @@ function renderProvider() {
       </LiveProvider>
     </QueryClientProvider>,
   );
-  return { invalidate };
+  return { invalidate, client };
 }
 
 /** The query keys a spy on `invalidateQueries` was actually called with. */
@@ -176,5 +177,117 @@ describe("LiveProvider", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // Roadmap 8.7: the cycle event carries the /status rows it moved.
+  describe("patching /status from the stream", () => {
+    const row = (id: string, overallStatus = "operational") =>
+      ({ id, name: id, overallStatus, fetchedAt: "2026-09-07T10:00:00Z" }) as unknown as StatusResponse["providers"][number];
+    const fleet = (count: number): StatusResponse => ({
+      providers: Array.from({ length: count }, (_, index) => row(`p${index}`)),
+      groups: [],
+      pollIntervalMinutes: 3,
+      lastPollAt: "2026-09-07T10:00:00Z",
+      nextPollAt: "2026-09-07T10:03:00Z",
+    });
+    const patch = (providers: unknown[], reads: { base: string; offsets: (number | null)[] } | null = null) => ({
+      providers,
+      reads,
+      pollIntervalMinutes: 3,
+      lastPollAt: "2026-09-07T10:03:00Z",
+      backfilling: false,
+    });
+    const statusReads = (invalidate: { mock: { calls: unknown[][] } }) =>
+      keysFrom(invalidate).filter((key) => key === JSON.stringify(["status"])).length;
+    const fullReads = (invalidate: { mock: { calls: unknown[][] } }) =>
+      invalidate.mock.calls.filter((call) => typeof (call[0] as { predicate?: unknown } | undefined)?.predicate === "function").length;
+
+    it("one provider moving out of a hundred patches that one row and fetches nothing", async () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      const { invalidate, client } = renderProvider();
+      client.setQueryData(["status"], fleet(100));
+      act(() => FakeEventSource.last!.emit("hello", { stream: "run-1", seq: 4 }));
+      invalidate.mockClear();
+
+      act(() =>
+        FakeEventSource.last!.emit("cycle", {
+          seq: 5,
+          changedProviders: ["p42"],
+          serverNow: "2026-09-07T10:03:01Z",
+          status: patch([row("p42", "major_outage")], {
+            base: "2026-09-07T10:03:00.000Z",
+            offsets: Array.from({ length: 100 }, (_, index) => (index === 7 ? 0 : null)),
+          }),
+        }),
+      );
+
+      const after = client.getQueryData<StatusResponse>(["status"])!;
+      expect(after.providers).toHaveLength(100);
+      expect(after.providers[42]!.overallStatus).toBe("major_outage");
+      expect(after.providers[7]!.fetchedAt).toBe("2026-09-07T10:03:00.000Z");
+      expect(after.providers[8]!.fetchedAt).toBe("2026-09-07T10:00:00Z");
+      expect(after.lastPollAt).toBe("2026-09-07T10:03:00Z");
+      expect(after.serverNow).toBe("2026-09-07T10:03:01Z");
+      expect(statusReads(invalidate)).toBe(0);
+      expect(fullReads(invalidate)).toBe(0);
+    });
+
+    it("the next deadline is pushed into the copy, not re-read", () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      const { invalidate, client } = renderProvider();
+      client.setQueryData(["status"], fleet(3));
+      act(() => FakeEventSource.last!.emit("hello", { stream: "run-1", seq: 0 }));
+      invalidate.mockClear();
+
+      act(() => FakeEventSource.last!.emit("schedule", { seq: 1, nextPollAt: "2026-09-07T10:06:00Z" }));
+
+      expect(client.getQueryData<StatusResponse>(["status"])!.nextPollAt).toBe("2026-09-07T10:06:00Z");
+      expect(statusReads(invalidate) + fullReads(invalidate)).toBe(0);
+    });
+
+    it("a skipped event number throws the copy away and re-reads everything", () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      const { invalidate, client } = renderProvider();
+      client.setQueryData(["status"], fleet(3));
+      act(() => FakeEventSource.last!.emit("hello", { stream: "run-1", seq: 1 }));
+      invalidate.mockClear();
+
+      act(() => FakeEventSource.last!.emit("cycle", { seq: 3, status: patch([row("p1", "major_outage")]) }));
+
+      expect(fullReads(invalidate)).toBe(1);
+      expect(client.getQueryData<StatusResponse>(["status"])!.providers[1]!.overallStatus).toBe("operational");
+    });
+
+    it("reconnecting past a missed event, or to a restarted server, re-reads everything", () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      const { invalidate } = renderProvider();
+      const source = FakeEventSource.last!;
+      act(() => source.emit("hello", { stream: "run-1", seq: 2 }));
+      invalidate.mockClear();
+
+      // Same run, same number: the blip cost nothing.
+      act(() => source.emit("hello", { stream: "run-1", seq: 2 }));
+      expect(fullReads(invalidate)).toBe(0);
+      // A cycle ran while the tab was away.
+      act(() => source.emit("hello", { stream: "run-1", seq: 3 }));
+      expect(fullReads(invalidate)).toBe(1);
+      // The server restarted and counts from zero again.
+      act(() => source.emit("hello", { stream: "run-2", seq: 3 }));
+      expect(fullReads(invalidate)).toBe(2);
+    });
+
+    it("a patch for a provider the tab has never seen re-reads /status instead", () => {
+      vi.stubGlobal("EventSource", FakeEventSource);
+      const { invalidate, client } = renderProvider();
+      client.setQueryData(["status"], fleet(3));
+      act(() => FakeEventSource.last!.emit("hello", { stream: "run-1", seq: 0 }));
+      invalidate.mockClear();
+
+      act(() => FakeEventSource.last!.emit("cycle", { seq: 1, status: patch([row("newcomer")]) }));
+      expect(statusReads(invalidate)).toBe(1);
+
+      act(() => FakeEventSource.last!.emit("cycle", { seq: 2, status: { resync: true } }));
+      expect(statusReads(invalidate)).toBe(2);
+    });
   });
 });
