@@ -56,7 +56,8 @@ in the `ConfigSource` and `StateStore` they inject.
    under its own timeout. On exhausted retries it records the failure and leaves the
    stored status untouched. It also decides who is *due*: a provider is polled when
    its own cadence has elapsed — its `intervalMinutes`, the global one when it names
-   none, or `adaptiveIntervalMinutes` while it has an open incident — so a tick
+   none, `adaptiveIntervalMinutes` while it has an open incident, or up to
+   `calmCeilingMinutes` once it has kept saying the same thing (roadmap 8.5) — so a tick
    pulled down to a minute by one provider in trouble does not sweep the whole fleet
    along with it.
 

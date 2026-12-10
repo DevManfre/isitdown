@@ -554,6 +554,8 @@
   "mute.for-480": "Pendant 8 heures",
   "mute.for-1440": "Pendant 24 heures",
   "field.adaptive-interval.hint": "Jamais plus lente que l'intervalle propre du fournisseur, donc ceci ne peut que le surveiller de plus près.",
+  "field.calm-ceiling": "Ralentir les fournisseurs stables jusqu'\u00e0",
+  "field.calm-ceiling.hint": "Un fournisseur qui dit toujours la m\u00eame chose est lu moins souvent, jusqu'\u00e0 ce nombre de minutes. Le moindre changement le remet aussit\u00f4t \u00e0 sa propre cadence ; les sondes ne ralentissent jamais. 0 d\u00e9sactive.",
   "field.retries": "Tentatives maximales",
   "field.interval.hint": "Les requêtes sont échelonnées et l'intervalle porte du jitter, donc les fournisseurs ne sont jamais sollicités au même instant.",
   "field.timeout.hint": "Un fournisseur plus lent que cela compte comme un relevé échoué, pas comme une panne.",

@@ -37,6 +37,8 @@ import { costRatesOf } from "./outageCost.ts";
 import { createReliabilityService } from "./reliability.ts";
 import { createCoincidenceService } from "./coincidence.ts";
 import { createLiveEvents, type LiveEvents } from "./liveEvents.ts";
+import { buildStatusBody, type StatusBody } from "./statusBody.ts";
+import { diffStatus, type StatusPatch } from "./statusDiff.ts";
 import type { HistoryStore } from "./historyStore.interface.ts";
 import { createMapLane, type MapLane } from "./mapLane.ts";
 import { createMapStore, type MapStore } from "./mapStore.ts";
@@ -288,6 +290,8 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
 
   const poller = createPoller({ getAdapter, store, logger, outposts: readOutposts(options.env), acks: store });
   const live = createLiveEvents();
+  /** The `/status` body the last cycle event was diffed into — roadmap 8.7. */
+  let lastStatusBody: StatusBody | undefined;
 
   const metrics = createMetricsRegistry({
     store,
@@ -370,6 +374,10 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
     buildNotifiers: buildAllNotifiers,
     interactiveChannels: () => [...interactiveChannels],
     logger,
+    // Roadmap 8.7: the deadline the cycle event cannot carry, sent the moment
+    // the scheduler re-arms, so a tab's countdown needs no re-read of `/status`.
+    onArm: (nextPollAt) =>
+      live.publish({ type: "schedule", data: { nextPollAt, serverNow: new Date().toISOString() } }),
     onCycle: async (result) => {
       lastCycle = result;
       metrics.recordCycle(result);
@@ -395,6 +403,17 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       // Published after the metrics are recorded and `lastCycle` is set, so a
       // client that re-reads the moment it hears about the cycle cannot be
       // answered with the previous one's numbers.
+      // Roadmap 8.7: the rows this cycle moved, built only while a tab is
+      // listening — nobody watching costs nothing, and the next tab to connect
+      // is told to read in full once, since there is no body to diff against.
+      let status: StatusPatch = { resync: true };
+      if (live.subscriberCount() > 0) {
+        const body = await buildStatusBody(core);
+        status = diffStatus(lastStatusBody, body);
+        lastStatusBody = body;
+      } else {
+        lastStatusBody = undefined;
+      }
       live.publish({
         type: "cycle",
         data: {
@@ -402,17 +421,15 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
           finishedAt: result.finishedAt,
           // No `nextPollAt` here, unlike the greeting: the scheduler re-arms
           // *after* this callback returns, so the deadline readable now is the
-          // one that just expired. A client that drew a countdown from it
-          // would sit at zero until its own re-read of `/status` landed. The
-          // fresh deadline is in that read, which this event is asking for
-          // anyway.
+          // one that just expired. The fresh one follows as a `schedule` event.
           serverNow: new Date().toISOString(),
           providers: result.results.length,
           failed: result.results.filter((entry) => !entry.ok).length,
-          // Which providers to re-read, rather than "something changed": a
-          // cycle where nothing moved is the common case, and it should cost a
+          // Which providers moved, for the views keyed on history: a cycle
+          // where nothing moved is the common case, and it should cost a
           // client nothing but a new countdown.
           changedProviders: [...new Set(result.changes.map((change) => change.providerId))],
+          status,
         },
       });
 

@@ -17,11 +17,11 @@ const frame = (type: string, data: unknown): string => `event: ${type}\ndata: ${
  * response per open tab; the client re-reads what the event says changed
  * instead of asking on a timer.
  *
- * The stream is a courier, not a source of truth: an event carries what
- * changed and when the next cycle is due, never the provider payloads
- * themselves. A dashboard that rendered from pushed state would have two
- * copies of the fleet to keep in step, and a reconnect would have to reconcile
- * them; re-reading `/status` cannot drift.
+ * Since roadmap 8.7 a cycle event carries the `/status` rows it moved, built
+ * by the same function as the route, so a tab patches its copy rather than
+ * re-reading the fleet. Two copies can drift, so every event is numbered and
+ * the greeting says where the stream stands: a tab that skipped a number, or
+ * reconnected to a different run, throws its copy away and re-reads `/status`.
  */
 export function eventsRoutes(runtime: UiRuntimeCore): Router {
   const router = Router();
@@ -44,11 +44,15 @@ export function eventsRoutes(runtime: UiRuntimeCore): Router {
         lastPollAt: runtime.lastCycleAt(),
         nextPollAt: runtime.scheduler.nextRunAt(),
         serverNow: new Date().toISOString(),
+        // Roadmap 8.7: where the stream stands, so a tab coming back can tell
+        // whether it missed a patch. Read in the same tick as the subscription
+        // below, so no event can fall between the two.
+        ...runtime.live.position(),
       }),
     );
 
     const unsubscribe = runtime.live.subscribe((event) => {
-      res.write(frame(event.type, event.data));
+      res.write(frame(event.type, { ...event.data, seq: event.seq }));
     });
 
     const heartbeat = setInterval(() => {

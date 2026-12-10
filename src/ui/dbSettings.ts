@@ -7,7 +7,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { THEME_MODES, type ThemeMode } from "./themeModes.ts";
 import { AI_PROVIDERS } from "./aiSettings.ts";
-import { localeSchema } from "../core/config.schema.ts";
+import { CALM_CEILING_MAX_MINUTES, localeSchema } from "../core/config.schema.ts";
 import type { Logger } from "../core/logger.ts";
 import { SEVERITY_FLOORS } from "../core/routing.ts";
 
@@ -91,6 +91,8 @@ const settingsSchema = z.object({
     .positive()
     .max(1440)
     .catch(1),
+  /** Stable providers read less often (roadmap 8.5); 0 is off, and the default. */
+  calmCeilingMinutes: z.coerce.number().int().min(0).max(CALM_CEILING_MAX_MINUTES).catch(0),
   /**
    * Flap damping (roadmap 2.5): consecutive polls that must agree before a
    * transition notifies. Off by default — one sample is what every existing

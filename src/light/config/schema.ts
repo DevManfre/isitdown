@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  CALM_CEILING_MAX_MINUTES,
   deliverySchema,
   recipientsSchema,
   localeSchema,
@@ -457,6 +458,13 @@ export const fileConfigSchema = z.object({
     .describe("Poll a provider with an open incident on adaptiveIntervalMinutes instead of its own cadence. Default true."),
   adaptiveIntervalMinutes: positiveInt.max(1440).optional()
     .describe("Cadence for a provider in trouble, 1–1440; never slower than its own. Default 1."),
+  /**
+   * Stable providers read less often (roadmap 8.5): the slowest a provider
+   * that keeps saying the same thing may be read, in minutes. Omitted, not
+   * defaulted, like the keys above.
+   */
+  calmCeilingMinutes: z.number().int().min(0).max(CALM_CEILING_MAX_MINUTES).optional()
+    .describe("Slow a provider that keeps saying the same thing down to this many minutes (×1.5 every three calm reads); any change puts it straight back on its own cadence. Probes are never slowed. 0–15, default 0 (off)."),
   /** Consecutive agreeing polls before a transition notifies. 1 is off. */
   confirmSamples: positiveInt.max(10).optional()
     .describe("Consecutive polls that must agree before a change notifies, 1–10. Default 1 (off)."),

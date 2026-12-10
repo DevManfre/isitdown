@@ -134,6 +134,7 @@ export function createDbConfigSource(
           failureThreshold: settings.failureThreshold,
           adaptivePolling: settings.adaptivePolling,
           adaptiveIntervalMinutes: settings.adaptiveIntervalMinutes,
+          calmCeilingMinutes: settings.calmCeilingMinutes,
           confirmSamples: settings.confirmSamples,
           correlationThreshold: settings.correlationThreshold,
           correlationWindowMinutes: settings.correlationWindowMinutes,

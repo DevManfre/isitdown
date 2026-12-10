@@ -172,6 +172,7 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
         failureThreshold: settings.failureThreshold,
         adaptivePolling: settings.adaptivePolling,
         adaptiveIntervalMinutes: settings.adaptiveIntervalMinutes,
+        calmCeilingMinutes: settings.calmCeilingMinutes,
         confirmSamples: settings.confirmSamples,
         correlationThreshold: settings.correlationThreshold,
         correlationWindowMinutes: settings.correlationWindowMinutes,
@@ -242,6 +243,9 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
       ...(parsed.data.adaptiveIntervalMinutes === undefined
         ? {}
         : { adaptiveIntervalMinutes: parsed.data.adaptiveIntervalMinutes }),
+      ...(parsed.data.calmCeilingMinutes === undefined
+        ? {}
+        : { calmCeilingMinutes: parsed.data.calmCeilingMinutes }),
       ...(parsed.data.confirmSamples === undefined
         ? {}
         : { confirmSamples: parsed.data.confirmSamples }),
@@ -278,6 +282,7 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
         failureThreshold: settings.failureThreshold,
         adaptivePolling: settings.adaptivePolling,
         adaptiveIntervalMinutes: settings.adaptiveIntervalMinutes,
+        calmCeilingMinutes: settings.calmCeilingMinutes,
         confirmSamples: settings.confirmSamples,
         correlationThreshold: settings.correlationThreshold,
         correlationWindowMinutes: settings.correlationWindowMinutes,

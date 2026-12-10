@@ -53,6 +53,7 @@ maxRetries: 3               # attempts per provider per cycle, with backoff
 failureThreshold: 5         # consecutive failures before a "monitoring degraded" warning
 adaptivePolling: true       # while a provider has an open incident, poll it on the cadence below
 adaptiveIntervalMinutes: 1  # that cadence; never slower than the provider's own interval
+calmCeilingMinutes: 0       # slow a provider that keeps saying the same thing down to this; 0 is off
 confirmSamples: 1           # consecutive polls that must agree before a change notifies
 correlationThreshold: 0     # providers that must go bad together before one shared-failure alert replaces them; 0 is off
 correlationWindowMinutes: 10 # how wide "together" is
@@ -99,6 +100,7 @@ notifications:
 | `failureThreshold` | `5` | Consecutive failed cycles before one "monitoring degraded" warning. |
 | `adaptivePolling` | `true` | While a provider has an open incident — or any status worse than operational — poll it on `adaptiveIntervalMinutes` instead of its own cadence. `false` leaves every provider on the cadence it was configured with. |
 | `adaptiveIntervalMinutes` | `1` | 1–1440. Taken as a *minimum* against the provider's own interval, so it can only ever watch a provider more closely. A provider that has never answered stays on its configured cadence: `unknown` is not an incident. |
+| `calmCeilingMinutes` | `0` | 0–15. Stable providers read less often (roadmap 8.5): after three calm reads that all said the same thing, a provider's interval grows ×1.5, and again after three more, up to this many minutes — never past 15. Any change, a failed read, an open incident, or trouble on a provider it `dependsOn` puts it straight back on its own cadence. Probes (HTTP, TCP, DNS…) are never slowed. **The trade:** a change on a slowed page is seen up to this many minutes after it happens rather than one interval after; the trust card's detection delay shows what it costs. `0`, the default, is off; a ceiling no higher than the provider's own interval does nothing. |
 | `confirmSamples` | `1` | 1–10. Flap damping: how many consecutive polls must agree on a reading before the change is announced. `1` notifies immediately; `2` ignores a page that disagrees with itself for one cycle, at the cost of one poll of delay. |
 | `correlationThreshold` | `0` | 0–100. Correlated-outage detection (roadmap 2.7): how many providers have to go bad inside `correlationWindowMinutes` before the cycle sends one "this looks like a shared failure" alert instead of one per provider. `0` and `1` are off, which is the default — this is the only setting here that *replaces* alerts. |
 | `correlationWindowMinutes` | `10` | 1–1440. How wide that window is. Wider catches a shared failure that rolls across status pages slowly, and risks folding two unrelated bad days into one. |

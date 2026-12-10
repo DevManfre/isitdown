@@ -33,6 +33,8 @@ const ADAPTIVE_BOUNDS = { min: 1, max: 1440 } as const;
  * mute is a control of its own.
  */
 const CONFIRM_BOUNDS = { min: 1, max: 10 } as const;
+/** Roadmap 8.5: 0 is off, 15 the server's ceiling for any ceiling. */
+const CALM_BOUNDS = { min: 0, max: 15 } as const;
 
 /** Long enough that a two-keystroke number is one save, short enough to feel immediate. */
 const POLLING_DEBOUNCE_MS = 600;
@@ -53,6 +55,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
   const [confirmSamples_, setConfirmSamples] = useState<number | undefined>(
     undefined,
   );
+  const [calmCeiling_, setCalmCeiling] = useState<number | undefined>(undefined);
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -73,6 +76,9 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
   // Defaulted for the same reason as the two above: a server from before flap
   // damping answers without the field, and one sample is what it was doing.
   const confirmSamples = confirmSamples_ ?? config.polling.confirmSamples ?? 1;
+  // Same again for slowing stable providers (roadmap 8.5): off is what a
+  // server from before it does.
+  const calmCeiling = calmCeiling_ ?? config.polling.calmCeilingMinutes ?? 0;
 
   const commitPolling = (next: {
     intervalMinutes: number;
@@ -154,25 +160,23 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
     });
   };
 
-  const commitConfirm = (samples: number): void => {
-    if (
-      !Number.isInteger(samples) ||
-      samples < CONFIRM_BOUNDS.min ||
-      samples > CONFIRM_BOUNDS.max
-    ) {
+  /** One whole-number setting written on its own, refused here when out of range. */
+  const commitBounded = (
+    key: "confirmSamples" | "calmCeilingMinutes",
+    value: number,
+    bounds: { min: number; max: number },
+    field: string,
+  ): void => {
+    if (!Number.isInteger(value) || value < bounds.min || value > bounds.max) {
       toast("engine", {
-        text: t("settings.out-of-range", {
-          field: t("field.confirm-samples"),
-          min: CONFIRM_BOUNDS.min,
-          max: CONFIRM_BOUNDS.max,
-        }),
+        text: t("settings.out-of-range", { field, min: bounds.min, max: bounds.max }),
         tone: "error",
       });
       return;
     }
     toast("engine", undefined);
     settingsMutation.mutate(
-      { confirmSamples: samples },
+      { [key]: value },
       {
         onSuccess: () =>
           toast("engine", { text: t("settings.saved"), tone: "ok" }),
@@ -295,6 +299,26 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
         </SettingRow>
       </Reveal>
       <SettingRow
+        label={t("field.calm-ceiling")}
+        description={t("field.calm-ceiling.hint")}
+        align="top"
+      >
+        <NumberSetting
+          id="calm-ceiling"
+          label={t("field.calm-ceiling")}
+          unit={t("unit.minutes")}
+          min={CALM_BOUNDS.min}
+          max={CALM_BOUNDS.max}
+          value={calmCeiling}
+          onChange={setCalmCeiling}
+          onCommit={(value) =>
+            commitBounded("calmCeilingMinutes", value, CALM_BOUNDS, t("field.calm-ceiling"))
+          }
+          onFocus={fieldProps.onFocus}
+          onBlur={fieldProps.onBlur}
+        />
+      </SettingRow>
+      <SettingRow
         label={t("field.confirm-samples")}
         description={t("field.confirm-samples.hint")}
         align="top"
@@ -307,7 +331,9 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
           max={CONFIRM_BOUNDS.max}
           value={confirmSamples}
           onChange={setConfirmSamples}
-          onCommit={commitConfirm}
+          onCommit={(value) =>
+            commitBounded("confirmSamples", value, CONFIRM_BOUNDS, t("field.confirm-samples"))
+          }
           onFocus={fieldProps.onFocus}
           onBlur={fieldProps.onBlur}
         />

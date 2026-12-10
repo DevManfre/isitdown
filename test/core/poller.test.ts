@@ -2197,3 +2197,118 @@ test("an acknowledgement is also let go while the provider is muted, where no al
     await store.close();
   }
 });
+
+/**
+ * Stable providers slow down (roadmap 8.5). One fake adapter per provider whose
+ * page the test sets by hand, and a clock the test moves one minute at a time,
+ * so each case reads as "which minutes was this provider read on".
+ */
+async function calmRun(opts: {
+  ceiling: number;
+  minutes: number;
+  kind?: "page" | "probe";
+  dependsOn?: string[];
+  /** What each provider says at a given minute; calm unless it says otherwise. */
+  page?: (providerId: string, minute: number) => { indicator: "operational" | "major_outage" };
+}): Promise<{ readAt: Record<string, number[]> }> {
+  const store = await freshStore();
+  const clock = fakeClock();
+  let minute = 0;
+  const fake = (kind: "page" | "probe"): Adapter => ({
+    id: kind,
+    kind,
+    fetchStatus: async (svc) => ({
+      provider: svc.id,
+      overallStatus: opts.page?.(svc.id, minute).indicator ?? "operational",
+      activeIncidents: [],
+      components: [],
+      maintenances: [],
+      fetchedAt: new Date(clock.now()).toISOString(),
+    }),
+  });
+  const adapters = { page: fake("page"), probe: fake("probe") };
+  const poller = createPoller({
+    getAdapter: (id) => adapters[id as "page" | "probe"],
+    store,
+    logger: silent,
+    clock,
+  });
+  const services = [
+    service("upstream", "http://upstream.invalid", { adapter: "page" }),
+    service("watched", "http://watched.invalid", {
+      adapter: opts.kind ?? "page",
+      ...(opts.dependsOn === undefined ? {} : { dependsOn: opts.dependsOn }),
+    }),
+  ];
+  const cfg = config(services, { intervalMinutes: 1, calmCeilingMinutes: opts.ceiling });
+  const readAt: Record<string, number[]> = { upstream: [], watched: [] };
+  try {
+    for (minute = 0; minute < opts.minutes; minute++) {
+      const cycle = await poller.runCycle(cfg);
+      for (const result of cycle.results) readAt[result.providerId]?.push(minute);
+      clock.advance(60_000);
+    }
+  } finally {
+    await store.close();
+  }
+  return { readAt };
+}
+
+for (const { name, run, expected } of [
+  {
+    name: "off by default: a calm provider is read on every tick",
+    run: { ceiling: 0, minutes: 12 },
+    expected: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  },
+  {
+    // Three reads at each step: 1 min, then 1.5, then 2.25, then the 3-minute
+    // ceiling. On a one-minute tick 1.5 and 2.25 both land on every second
+    // minute — the poller's due slack lets 2.25 go at 2 — and 3 on every third.
+    name: "slows ×1.5 every three calm reads and stops at the ceiling",
+    run: { ceiling: 3, minutes: 24 },
+    expected: [0, 1, 2, 4, 6, 8, 10, 12, 14, 17, 20, 23],
+  },
+  {
+    name: "a probe is never slowed: its delay is the operator's own detection",
+    run: { ceiling: 3, minutes: 8, kind: "probe" as const },
+    expected: [0, 1, 2, 3, 4, 5, 6, 7],
+  },
+  {
+    // Slowed to 1.5 min by minute 4; the page changes at minute 6 and the
+    // read that sees it puts the provider straight back on every minute.
+    name: "any change puts the provider straight back on its own cadence",
+    run: {
+      ceiling: 3,
+      minutes: 12,
+      page: (id: string, minute: number) => ({
+        indicator: id === "watched" && minute >= 6 ? ("major_outage" as const) : ("operational" as const),
+      }),
+    },
+    expected: [0, 1, 2, 4, 6, 7, 8, 9, 10, 11],
+  },
+  {
+    // The upstream goes bad at minute 6: the provider built on it is back on
+    // every minute from the next tick, though its own page never moved.
+    name: "trouble on a provider it runs on puts it back on its own cadence",
+    run: {
+      ceiling: 3,
+      minutes: 12,
+      dependsOn: ["upstream"],
+      page: (id: string, minute: number) => ({
+        indicator: id === "upstream" && minute >= 6 ? ("major_outage" as const) : ("operational" as const),
+      }),
+    },
+    expected: [0, 1, 2, 4, 6, 7, 8, 9, 10, 11],
+  },
+]) {
+  test(`stable providers (8.5): ${name}`, async () => {
+    const { readAt } = await calmRun(run);
+    assert.deepEqual(readAt.watched, expected);
+  });
+}
+
+test("stable providers (8.5): the ceiling is never above fifteen minutes, whatever is configured", async () => {
+  const { readAt } = await calmRun({ ceiling: 60, minutes: 60 });
+  const gaps = readAt.watched.slice(1).map((at, index) => at - (readAt.watched[index] ?? 0));
+  assert.ok(Math.max(...gaps) <= 15, `gaps ${gaps.join(",")}`);
+});

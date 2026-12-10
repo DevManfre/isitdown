@@ -63,6 +63,12 @@ export interface SchedulerDeps {
   interactiveChannels?: (() => readonly string[]) | undefined;
   logger: Logger;
   onCycle?: ((result: CycleResult) => void | Promise<void>) | undefined;
+  /**
+   * Told each time the timer is armed, with the deadline `nextRunAt` now
+   * reads — roadmap 8.7: the dashboard's countdown is pushed the moment it
+   * exists rather than re-read after every cycle.
+   */
+  onArm?: ((nextRunAt: string) => void) | undefined;
   /** Injected so tests get an exact arming delay. */
   random?: (() => number) | undefined;
   /**
@@ -250,6 +256,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
     timer = clock.setTimeout(() => {
       void tick();
     }, delay);
+    deps.onArm?.(new Date(armedFor).toISOString());
   }
 
   async function tick(): Promise<void> {

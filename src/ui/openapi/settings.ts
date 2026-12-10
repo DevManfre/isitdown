@@ -20,6 +20,7 @@ export const settingsPaths: Json = {
             failureThreshold: { type: "integer", minimum: 1, maximum: 100 },
             adaptivePolling: { type: "boolean" },
             adaptiveIntervalMinutes: { type: "integer", minimum: 1, maximum: 1440 },
+          calmCeilingMinutes: { type: "integer", minimum: 0, maximum: 15 },
             confirmSamples: { type: "integer", minimum: 1, maximum: 10 },
             correlationThreshold: { type: "integer", minimum: 0, maximum: 100 },
             correlationWindowMinutes: { type: "integer", minimum: 1, maximum: 1440 },
@@ -854,7 +855,7 @@ export const settingsSchemas: Json = {
         type: "object",
         required: [
           "intervalMinutes", "requestTimeoutSeconds", "maxRetries", "failureThreshold", "adaptivePolling",
-          "adaptiveIntervalMinutes", "confirmSamples", "correlationThreshold", "correlationWindowMinutes",
+          "adaptiveIntervalMinutes", "calmCeilingMinutes", "confirmSamples", "correlationThreshold", "correlationWindowMinutes",
         ],
         properties: {
           intervalMinutes: { type: "number" },
@@ -863,6 +864,7 @@ export const settingsSchemas: Json = {
           failureThreshold: { type: "integer" },
           adaptivePolling: { type: "boolean" },
           adaptiveIntervalMinutes: { type: "number" },
+          calmCeilingMinutes: { type: "integer" },
           confirmSamples: { type: "integer" },
           correlationThreshold: { type: "integer" },
           correlationWindowMinutes: { type: "integer" },

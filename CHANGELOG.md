@@ -4,7 +4,21 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.59.0 — 2026-12-10
+
+### LIVE EVENTS
+
+- ⚡️ push the /status rows a cycle moved instead of a full re-read
+
+### POLLER
+
+- ✨ read stable providers less often, up to a configurable calm ceiling
+
 ## v2.58.0 — 2026-12-09
+
+### RELEASE
+
+- 🔖 bump the version to 2.58.0
 
 ### UI
 

@@ -14,34 +14,52 @@
  */
 
 export interface LiveEvent {
-  /** `hello` on connect, `cycle` when one finishes. */
-  type: "hello" | "cycle";
+  /**
+   * `hello` on connect, `cycle` when one finishes, `schedule` when the
+   * scheduler arms its next deadline (roadmap 8.7).
+   */
+  type: "hello" | "cycle" | "schedule";
   data: Record<string, unknown>;
+}
+
+/** A published event as listeners receive it: numbered, so a gap shows. */
+export interface NumberedEvent extends LiveEvent {
+  seq: number;
 }
 
 export interface LiveEvents {
   /** Returns the unsubscribe; a stream that has gone away must not be written to. */
-  subscribe(listener: (event: LiveEvent) => void): () => void;
+  subscribe(listener: (event: NumberedEvent) => void): () => void;
   publish(event: LiveEvent): void;
-  /** Open streams. Read by the tests, and by nothing that behaves differently for it. */
+  /** Open streams. Read by tests, and by the cycle deciding whether a diff is worth building. */
   subscriberCount(): number;
+  /**
+   * Where the stream stands (roadmap 8.7): this process's id and the last
+   * event number. A client that saw a different id, or a number it skipped,
+   * missed something and re-reads in full — the patches only make sense
+   * applied in order, every one of them.
+   */
+  position(): { stream: string; seq: number };
 }
 
 export function createLiveEvents(): LiveEvents {
-  const listeners = new Set<(event: LiveEvent) => void>();
-
+  const listeners = new Set<(event: NumberedEvent) => void>();
+  // A restart starts counting again, so the boot instant tells two runs apart.
+  const stream = new Date().toISOString();
+  let seq = 0;
   return {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-
     publish(event) {
-      // A copy, because a listener that unsubscribes on delivery — a stream
-      // that has just died — would otherwise mutate the set being walked.
-      for (const listener of [...listeners]) listener(event);
+      seq += 1;
+      const numbered = { ...event, seq };
+      // A copy, because a listener unsubscribes on delivery — its stream has
+      // just died — which would otherwise mutate the set being walked.
+      for (const listener of [...listeners]) listener(numbered);
     },
-
     subscriberCount: () => listeners.size,
+    position: () => ({ stream, seq }),
   };
 }

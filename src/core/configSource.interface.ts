@@ -21,6 +21,12 @@ export interface PollingConfig {
    */
   adaptiveIntervalMinutes: number;
   /**
+   * The slowest a provider that keeps saying the same thing may be read, in
+   * minutes (roadmap 8.5). Absent or 0 is off; see `calmIntervalMinutes` in the
+   * poller.
+   */
+  calmCeilingMinutes?: number | undefined;
+  /**
    * Flap damping: consecutive polls that must agree on a reading before a
    * transition notifies. 1 is off. See `confirmedChanges` in the diff engine.
    */
