@@ -1020,16 +1020,19 @@ Misurata il 2026-11-18:
 | Packaging | 1,308 | — | — | 1 | — | 8 | 9 |
 | **Total** | 94,004 | 57,250 | 249 | 38 | 141 | 94 | 13 |
 
-Base path (`config.example.yml`, Light): 7 keys, ceiling 7.
+Base path (`config.example.yml`, Light): 7 keys, ceiling 10.
 
 Il percorso base è la configurazione della
 [3.0](configuration.it.md#30-il-percorso-base) — ciò che `config.example.yml`
 imposta fuori da un commento. Un test
 (`test/tools/complexityInventory.test.ts`) fallisce quando supera il tetto. Il
-tetto è sette, non cinque: un provider del catalogo costa `id`, `name`,
-`adapter` e `baseUrl`, e un canale `enabled` e le sue due credenziali; per
-abbassarlo serve una modifica che tolga una di quelle chiavi, mai spostare una
-chiave fuori dal percorso base.
+tetto è dieci, non cinque: un provider del catalogo costa `id`, `name`,
+`adapter` e `baseUrl`, e il canale più caro che scrive `isitdown init` —
+l'email — `enabled`, `host`, `username`, `password`, `from` e `to`
+([10.10](cli.it.md#1010-isitdown-init)). Il file di
+esempio resta a sette: un provider e Telegram. Per abbassare il tetto serve una
+modifica che tolga una di quelle chiavi, mai spostare una chiave fuori dal
+percorso base.
 
 Un concetto entra nella lista dello script nello stesso commit della funzione
 che obbliga qualcuno a impararlo.

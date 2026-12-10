@@ -973,15 +973,17 @@ Measured on 2026-11-18:
 | Packaging | 1,308 | — | — | 1 | — | 8 | 9 |
 | **Total** | 94,004 | 57,250 | 249 | 38 | 141 | 94 | 13 |
 
-Base path (`config.example.yml`, Light): 7 keys, ceiling 7.
+Base path (`config.example.yml`, Light): 7 keys, ceiling 10.
 
 The base path is the configuration in [3.0](configuration.md#30-the-base-path)
 — what `config.example.yml` sets outside a comment. A test
 (`test/tools/complexityInventory.test.ts`) fails when it grows past the
-ceiling. That ceiling is seven, not five: one catalog provider costs `id`,
-`name`, `adapter` and `baseUrl`, and one channel `enabled` and its two
-credentials; lowering it takes a change that removes one of those keys, never
-moving a key out of the base path.
+ceiling. That ceiling is ten, not five: one catalog provider costs `id`,
+`name`, `adapter` and `baseUrl`, and the dearest channel `isitdown init`
+writes — email — `enabled`, `host`, `username`, `password`, `from` and `to`
+([10.10](cli.md#1010-isitdown-init)). The example file
+itself stays at seven: one provider and Telegram. Lowering the ceiling takes a
+change that removes one of those keys, never moving a key out of the base path.
 
 A concept goes into the script's list in the same commit as the feature that
 makes someone learn it.

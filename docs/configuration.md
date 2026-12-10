@@ -32,7 +32,7 @@ works the same way: `enabled: true` and its variables (see
 [3.6](#36-notification-channels)). Everything else in `config.example.yml` is
 commented out under the base path, one block per setting, ready to uncomment.
 
-A test keeps the base path at seven keys or fewer
+A test keeps the base path at ten keys or fewer
 ([9.8](development.md#98-complexity-inventory)).
 
 **UI edition** — nothing to write. A fresh database opens on the first-run
