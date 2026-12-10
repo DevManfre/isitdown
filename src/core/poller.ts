@@ -6,6 +6,7 @@ import {
   type RuntimeConfig,
   type ServiceDefinition,
 } from "./configSource.interface.ts";
+import { CALM_CEILING_MAX_MINUTES } from "./config.schema.ts";
 import {
   confirmedChanges,
   correlatedOutage,
@@ -49,6 +50,13 @@ const MAX_STAGGER_MS = 20_000;
  * second cycle, which is the opposite of what configuring an interval means.
  */
 const DUE_SLACK = 0.15;
+/**
+ * Stable providers slow down (roadmap 8.5): after this many calm reads in a row
+ * that all said the same thing, the provider's interval grows by `CALM_STEP`,
+ * and again after as many more, up to `polling.calmCeilingMinutes`.
+ */
+const CALM_READS_PER_STEP = 3;
+const CALM_STEP = 1.5;
 const BACKOFF_BASE_MS = 500;
 const BACKOFF_JITTER_MS = 250;
 
@@ -719,22 +727,94 @@ export function createPoller(deps: PollerDeps): Poller {
   }
 
   /**
+   * How long each stable provider has kept saying the same thing (roadmap 8.5):
+   * what its last calm reading said, and how many calm reads in a row said it.
+   *
+   * In memory like the maps above: after a restart every provider is back on
+   * its own cadence and has to earn the slowdown again, which is the safe
+   * direction.
+   */
+  const calm = new Map<string, { said: string; reads: number }>();
+
+  /** What a reading says, without when it was taken — two identical pages compare equal. */
+  function sayingOf(last: NormalizedStatus): string {
+    return JSON.stringify([last.overallStatus, last.activeIncidents, last.components, last.maintenances]);
+  }
+
+  /**
+   * Counts a cycle's reads towards each provider's calm streak. A failed read,
+   * a reading in trouble, or one that says anything new ends the streak — the
+   * provider is back on its own cadence for its very next read.
+   */
+  async function countCalm(results: readonly ProviderResult[]): Promise<void> {
+    for (const result of results) {
+      const state = result.ok ? await store.getState(result.providerId) : null;
+      const last = state?.last ?? null;
+      if (state === null || last === null || inTrouble(state)) {
+        calm.delete(result.providerId);
+        continue;
+      }
+      const said = sayingOf(last);
+      const before = calm.get(result.providerId);
+      calm.set(result.providerId, {
+        said,
+        reads: before !== undefined && before.said === said ? before.reads + 1 : 1,
+      });
+    }
+  }
+
+  /**
+   * How far a stable provider has been slowed, as an interval in minutes, or
+   * `undefined` when it is not slowed at all (roadmap 8.5).
+   *
+   * Never for a probe: an HTTP, TCP or DNS check is the operator's own
+   * detection, and its delay is the whole point of it. Never while a provider
+   * this one runs on is in trouble either — "GitHub is down" is exactly when the
+   * things built on it have to be watched at their own pace again.
+   */
+  async function calmIntervalMinutes(
+    service: ServiceDefinition,
+    config: RuntimeConfig,
+    configured: number,
+  ): Promise<number | undefined> {
+    const ceiling = Math.min(config.polling.calmCeilingMinutes ?? 0, CALM_CEILING_MAX_MINUTES);
+    if (ceiling <= configured) return undefined;
+    const steps = Math.floor((calm.get(service.id)?.reads ?? 0) / CALM_READS_PER_STEP);
+    if (steps === 0) return undefined;
+    let kind: string | undefined;
+    try {
+      kind = getAdapter(service.adapter).kind;
+    } catch {
+      return undefined;
+    }
+    if (kind === "probe") return undefined;
+    for (const upstream of service.dependsOn ?? []) {
+      if (inTrouble(await store.getState(upstream))) return undefined;
+    }
+    return Math.min(ceiling, configured * CALM_STEP ** steps);
+  }
+
+  /**
    * How often this provider wants to be polled: its own interval, the global
-   * one when it has none, and the adaptive cadence while it is in trouble.
+   * one when it has none, the adaptive cadence while it is in trouble, and a
+   * slower one once it has been calm for long enough (roadmap 8.5).
    *
    * The adaptive value is taken as a *minimum* against what was configured,
    * never as a replacement: a provider deliberately put on an hourly cadence
    * still gets watched closely through its incident, and one already polled
    * more often than the adaptive cadence is not slowed down by having one.
    */
-  function effectiveIntervalMinutes(
+  async function effectiveIntervalMinutes(
     service: ServiceDefinition,
     config: RuntimeConfig,
     state: ProviderRuntimeState,
-  ): number {
+  ): Promise<number> {
     const configured = configuredIntervalMinutes(service, config.polling);
-    if (!config.polling.adaptivePolling || !inTrouble(state)) return configured;
-    return Math.min(configured, config.polling.adaptiveIntervalMinutes);
+    if (inTrouble(state)) {
+      if (!config.polling.adaptivePolling) return configured;
+      return Math.min(configured, config.polling.adaptiveIntervalMinutes);
+    }
+    return (await calmIntervalMinutes(service, config, configured)) ?? configured;
   }
 
   /**
@@ -760,7 +840,7 @@ export function createPoller(deps: PollerDeps): Poller {
     }
     const last = lastAttemptAt.get(service.id);
     if (last === undefined) return true;
-    const interval = effectiveIntervalMinutes(
+    const interval = await effectiveIntervalMinutes(
       service,
       config,
       await store.getState(service.id),
@@ -1083,7 +1163,7 @@ export function createPoller(deps: PollerDeps): Poller {
         if (!service.enabled) continue;
         shortest = Math.min(
           shortest,
-          effectiveIntervalMinutes(
+          await effectiveIntervalMinutes(
             service,
             config,
             await store.getState(service.id),
@@ -1127,6 +1207,9 @@ export function createPoller(deps: PollerDeps): Poller {
       }
       for (const id of holdUntil.keys()) {
         if (!known.has(id)) holdUntil.delete(id);
+      }
+      for (const id of calm.keys()) {
+        if (!known.has(id)) calm.delete(id);
       }
 
       const settled = await Promise.allSettled(
@@ -1205,6 +1288,8 @@ export function createPoller(deps: PollerDeps): Poller {
           };
         }
       }
+
+      await countCalm(results);
 
       if (looksLikeOurOwnNetwork(results)) {
         // Said once, with the fleet as the evidence. Every reading in the cycle

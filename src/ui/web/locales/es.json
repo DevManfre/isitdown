@@ -554,6 +554,8 @@
   "mute.for-480": "Durante 8 horas",
   "mute.for-1440": "Durante 24 horas",
   "field.adaptive-interval.hint": "Nunca más lenta que el intervalo del propio proveedor, así que esto solo puede vigilarlo más de cerca.",
+  "field.calm-ceiling": "Ralentizar proveedores estables hasta",
+  "field.calm-ceiling.hint": "Un proveedor que sigue diciendo lo mismo se lee con menos frecuencia, hasta estos minutos. Cualquier cambio lo devuelve enseguida a su cadencia; las sondas nunca se ralentizan. 0 lo desactiva.",
   "field.retries": "Reintentos máximos",
   "field.interval.hint": "Las peticiones se escalonan y el intervalo lleva jitter, así que los proveedores nunca se consultan al unísono.",
   "field.timeout.hint": "Un proveedor más lento que esto cuenta como sondeo fallido, no como interrupción.",

@@ -554,6 +554,8 @@
   "mute.for-480": "For 8 hours",
   "mute.for-1440": "For 24 hours",
   "field.adaptive-interval.hint": "Never slower than the provider\u2019s own interval, so this can only watch it more closely.",
+  "field.calm-ceiling": "Slow down stable providers to",
+  "field.calm-ceiling.hint": "A provider that keeps saying the same thing is read less often, up to this many minutes. Any change puts it straight back on its own cadence; probes are never slowed. 0 is off.",
   "field.retries": "Max retries",
   "field.interval.hint": "Requests are staggered and the interval carries jitter, so providers are never hit in lockstep.",
   "field.timeout.hint": "A provider slower than this counts as a failed poll, not an outage.",

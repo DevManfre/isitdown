@@ -81,7 +81,7 @@ The outpost (shipped in the Light image) is a separate, much smaller server: `PO
 | `GET` | `/notifications?limit=` | What was actually sent, newest first. Capped at 200. |
 | `GET` | `/notifications/log?state=&channel=&page=&pageSize=` | One page of the delivery log: `{ page: { items, page, pageSize, total }, counts: { all, sent, failed } }`. `state` is `all` (default), `sent` or `failed`; `channel` narrows to one channel; `pageSize` defaults to 25 and is capped at 200. A nonsense `page`, `pageSize` or `state` falls back rather than 400s. `counts` carries every outcome whatever the filter. Each item carries `attempts`: a failed send with more than one is a dead letter. |
 | `GET` | `/notifications/:id/replay` | Why did I get this alert? (roadmap 5.12, [3.31](configuration.md#331-why-did-i-get-this-alert)) The delivery log row `id` is the one `/notifications/log` returns. The provider's saved readings are played back through the live diff engine, flap damping, routing and quiet hours, and the answer is `{ notification, replayedWith, replayable, available, reproduced, previous, trigger, path }`, `path` being the decisions in order. It replays with the settings in force **now** (`replayedWith: "current-settings"`): `reproduced: false` says they would not produce that alert, `available: false` says the readings were trimmed, `replayable: false` is a report or a failing channel. Sends nothing and records nothing. `400` for an id that is not a positive integer, `404` for a row that does not exist. |
-| `GET` | `/config` | Services, polling settings (`adaptivePolling` and `adaptiveIntervalMinutes` included), `retention`, `delivery` (quiet hours, digest, cap, `updateInPlace`, `maintenanceNotice` — see [3.8](configuration.md#38-delivery-policy--quiet-hours-digests-caps)), channels, routing, `publicPage` (`enabled`: whether `PUBLIC_PAGE` is on, roadmap 9.12), and `removed` — providers taken out but still restorable. Channel credentials appear as variable **names** with an `isSet` flag — never values. |
+| `GET` | `/config` | Services, polling settings (`adaptivePolling`, `adaptiveIntervalMinutes` and `calmCeilingMinutes` included), `retention`, `delivery` (quiet hours, digest, cap, `updateInPlace`, `maintenanceNotice` — see [3.8](configuration.md#38-delivery-policy--quiet-hours-digests-caps)), channels, routing, `publicPage` (`enabled`: whether `PUBLIC_PAGE` is on, roadmap 9.12), and `removed` — providers taken out but still restorable. Channel credentials appear as variable **names** with an `isSet` flag — never values. |
 | `GET` | `/config/export` | The whole configuration as a Light edition `config.yml`, as a download (roadmap 4.3) — polling, delivery, services, routing and channels. Credentials leave as `${VAR}` references, never values, and `webpush` is skipped: a browser subscription has no meaning in an edition with no browser. The file starts the Light image as it stands. |
 | `POST` | `/config/import` | The same file, read back. Takes the YAML as the request body (`text/yaml`) or as `{ yaml }`. Validated through the Light edition's own file schema before anything is written, so a bad file changes nothing; a literal credential is refused outright. A service the file does not mention is removed the way the dashboard removes one — soft, restorable, history intact — and an absent `routing` block leaves the rules alone. Answers `{ added, updated, removed, channels, routingRules, settings }`. |
 | `POST` | `/config/import/preview` | What `POST /config/import` would do with the same body, without doing it (roadmap 5.9). Refuses exactly what the import refuses. `{ services: { added, removed, changed: [{ id, changes: [{ path, from, to }] }] }, settings: [{ path, from, to }], channels: [{ id, changes }], routing, recipients, empty }` — `routing` and `recipients` are `{ from, to }` counts when the file would replace them and `null` when it leaves them alone; `empty` is true when the import would change nothing. |
@@ -113,7 +113,7 @@ The outpost (shipped in the Light image) is a separate, much smaller server: `PO
 | `GET` | `/config/services/:id/impact` | What a permanent removal would take, read before the confirmation names it: `{ samples, componentSamples, incidents, maintenances, routingRules, historyDays }`. `404` on an unknown id. |
 | `POST` | `/config/services/:id/restore` | Undo a removal inside its window. Nothing was taken, so nothing is rebuilt; the gap in history from the days it was removed is backfilled. `404` if it is not a removed service. |
 | `DELETE` | `/config/services/:id/permanently` | The destructive half, on its own path so nothing reaches it by accident: cascades to that provider's samples, incidents, maintenances, state and routing rules. This also happens on its own once the restore window closes. |
-| `PATCH` | `/config/settings` | Polling settings — including `adaptivePolling` and `adaptiveIntervalMinutes` (1–1440) — `retentionDays`, how long history is kept, 7 to 3650 days, and `delivery`, the policy of [3.8](configuration.md#38-delivery-policy--quiet-hours-digests-caps). The delivery patch is partial at every level, so one field can be changed without writing back the rest. Two switches sit beside them: `updateCheckEnabled` (roadmap 15.11a) and `catalogFeedEnabled` (roadmap 2.2) — turning the second on starts a catalog check at once, in the background. `GET /config` reports both, with their last result, as `updateCheck` and `catalogFeed`. |
+| `PATCH` | `/config/settings` | Polling settings — including `adaptivePolling`, `adaptiveIntervalMinutes` (1–1440) and `calmCeilingMinutes` (0–15) — `retentionDays`, how long history is kept, 7 to 3650 days, and `delivery`, the policy of [3.8](configuration.md#38-delivery-policy--quiet-hours-digests-caps). The delivery patch is partial at every level, so one field can be changed without writing back the rest. Two switches sit beside them: `updateCheckEnabled` (roadmap 15.11a) and `catalogFeedEnabled` (roadmap 2.2) — turning the second on starts a catalog check at once, in the background. `GET /config` reports both, with their last result, as `updateCheck` and `catalogFeed`. |
 | `PUT` | `/config/routing` | Replaces every routing rule at once, in order — `{ rules }`. A rule naming a channel that does not exist is a `400` that says which rule, and nothing is written. Answers the stored routing, as `GET /config` carries it. |
 | `PUT` | `/config/recipients` | Replaces every recipient at once — roadmap 3.5, [3.21](configuration.md#321-recipients--one-person-several-channels): `{ recipients: [{ id, name, channels }] }`, channels in order of preference. At least two channels each, a channel in at most one recipient, every channel one that exists — anything else is `400` and writes nothing. Answers the stored list; `GET /config` carries it as `recipients`. |
 | `GET` | `/config/ai` | Settings → AI implementation (roadmap 6.10): `{ provider, model, baseUrl, defaults, key, cliToken, claudeCli }`, each credential `{ envVar, set, saved }`. Never carries a value; `saved` is true only when the dashboard saved it. |
@@ -162,7 +162,7 @@ The outpost (shipped in the Light image) is a separate, much smaller server: `PO
 | `GET`, `POST` | `/heartbeat/:providerId?token=` | A job's dead-man's-switch ping — roadmap 2.5. Records the call and reads that one `heartbeat` provider now, so a late job that has called resolves at once; the verdict is the adapter's, through the diff engine. Needs `HEARTBEAT_TOKEN` set and matched, or `404`/`401`; a provider that is not an enabled heartbeat is `404`. Calls within ten seconds of a read are `202 recorded`. Not gated by the read-only API token. See [3.19](configuration.md#319-heartbeats--the-dead-mans-switch). |
 | `GET` | `/config/heartbeats` | Every heartbeat provider's ping URL — roadmap 2.5. `{ enabled, tokenRevealed, heartbeats: [{ providerId, url, lastPingAt, pings }] }`. `enabled` is whether `HEARTBEAT_TOKEN` is set; `url` is `null` while it is not, or while the provider is disabled. The token is in the URL only for a request that could also write; a read-only `API_TOKEN` holder gets `<HEARTBEAT_TOKEN>`, and `tokenRevealed` says which. |
 | `POST` | `/poll` | Run a cycle now, through the scheduler. Returns the cycle summary. |
-| `GET` | `/events` | Server-sent events, one long-lived response per open tab. `hello` on connect (`lastPollAt`, `nextPollAt`, `serverNow`), then `cycle` as each cycle finishes (`finishedAt`, `providers`, `failed`, `changedProviders` — no deadline: the scheduler re-arms after the event, so the fresh one comes with the re-read). The stream is a courier, not a source of truth: it says what changed, and the dashboard re-reads it. Not JSON — see [6.5](#65-live-updates). |
+| `GET` | `/events` | Server-sent events, one long-lived response per open tab. `hello` on connect (`lastPollAt`, `nextPollAt`, `serverNow`, and the stream's position: `stream`, `seq`), then `cycle` as each cycle finishes (`finishedAt`, `providers`, `failed`, `changedProviders`, and `status` — the `/status` rows the cycle moved, roadmap 8.7), and `schedule` (`nextPollAt`) once the scheduler has armed the next deadline. Every event carries `seq`. Not JSON — see [6.5](#65-live-updates). |
 | `GET` | `/metrics` | Prometheus exposition. The one non-JSON endpoint — see [6.4](#64-prometheus-metrics). |
 | `GET` | `/badge.svg` | An SVG badge for the whole fleet: the worst reading anything is showing. Not JSON — see [6.6](#66-badges-and-the-widget-summary). |
 | `GET` | `/badge/:providerId.svg` | The same for one provider. `404` (still as a badge) when nothing knows that id. |
@@ -333,22 +333,45 @@ publish port 3000 to a network you do not trust.
 
 ### 6.5 Live updates
 
-The dashboard is pushed to rather than polling: it opens `/events` once and
-re-reads what an event names.
+The dashboard is pushed to rather than polling: it opens `/events` once,
+patches its copy of `/status` with what a cycle moved, and re-reads the rest
+an event names.
 
 ```bash
 curl -N localhost:3000/events
 #   event: hello
-#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"..."}
+#   data: {"lastPollAt":"...","nextPollAt":"...","serverNow":"...","stream":"...","seq":12}
 #   event: cycle
-#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"]}
+#   data: {"startedAt":"...","finishedAt":"...","providers":4,"failed":0,"changedProviders":["github"],
+#          "status":{"providers":[{"id":"github",...}],"reads":{"base":"...","offsets":[null,0,1830,412]},
+#                    "pollIntervalMinutes":3,"lastPollAt":"...","backfilling":false},"seq":13}
+#   event: schedule
+#   data: {"nextPollAt":"...","serverNow":"...","seq":14}
 ```
 
 Server-sent events, not a WebSocket: nothing the dashboard sends needs a socket
 — every write it makes is already an HTTP request — and SSE rides plain HTTP
 with reconnection handled by the browser, so it costs no new dependency.
 
-A cycle event re-reads the cheap keys (status, incidents, notifications,
+Since roadmap 8.7 a cycle event carries `status`: the `/status` rows that cycle
+moved, whole and built by the same function as the route, plus `reads` — rows
+read again without changing, as one instant and each row's offset from it in
+milliseconds, in fleet order (`null` for a row that did not move). The stream is
+not compressed, so the read times travel compactly. The dashboard patches its
+copy instead of re-reading the fleet; the next deadline follows as `schedule`,
+because the scheduler arms it only after the cycle event has gone out. On a
+100-provider fleet a cycle that moves one provider sends about 1.4 KB, where the
+re-read it replaces was a request plus about 2 KB of gzipped `/status`.
+
+Patches only add up applied in order, every one of them, so every event is
+numbered. A tab that skips a number, or reconnects to a `hello` whose `stream`
+or `seq` is not where it left off (a restart, a cycle missed while it was
+away), throws its copy away and re-reads everything. So does `status:
+{"resync":true}`, which the server sends when it has nothing to diff against —
+the first cycle after the first tab connects — or when providers were added,
+removed or reordered.
+
+A cycle event also re-reads the cheap keys (incidents, notifications,
 maintenance); the 90-day history and the map are re-read only when
 `changedProviders` is non-empty, which for most cycles it is not. Polling does
 not go away, it steps back: with the stream connected every query drops to a

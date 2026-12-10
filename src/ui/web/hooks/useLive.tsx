@@ -1,14 +1,50 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { applyStatusPatch, readStatusPatch } from "@/lib/statusPatch.ts";
+import type { StatusResponse } from "@/lib/types.ts";
 
 /**
- * What a cycle event carries. Deliberately small: it says *that* something
- * happened and what to re-read, never the provider payloads themselves —
- * rendering from pushed state would leave two copies of the fleet to keep in
- * step and a reconnect to reconcile them.
+ * What a cycle event carries: which providers moved, for the views keyed on
+ * history, and — roadmap 8.7 — the `/status` rows themselves, so the fleet
+ * view is patched rather than re-read. `seq` numbers every event; a gap means
+ * one was missed and the patches no longer add up.
  */
 interface CycleEvent {
   changedProviders?: string[];
+  status?: unknown;
+  serverNow?: string;
+  seq?: number;
+}
+
+/** The next deadline, pushed the moment the scheduler arms it (roadmap 8.7). */
+interface ScheduleEvent {
+  nextPollAt?: string | null;
+  serverNow?: string;
+  seq?: number;
+}
+
+const parse = <T,>(event: Event): T | null => {
+  try {
+    return JSON.parse((event as MessageEvent<string>).data) as T;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Patches `["status"]` in place, or re-reads it when that cannot be trusted:
+ * no copy yet, a patch that does not fit it, or a read already in flight —
+ * that read started before this cycle and would land on top of the patch with
+ * the fleet as it was.
+ */
+function patchStatus(
+  client: QueryClient,
+  patch: (old: StatusResponse) => StatusResponse | null,
+): void {
+  const old = client.getQueryData<StatusResponse>(["status"]);
+  const next = old === undefined || client.isFetching({ queryKey: ["status"] }) > 0 ? null : patch(old);
+  if (next === null) void client.invalidateQueries({ queryKey: ["status"] });
+  else client.setQueryData(["status"], next);
 }
 
 /**
@@ -17,7 +53,7 @@ interface CycleEvent {
  * refetch under an operator's open form — which is exactly what `useBusy`
  * exists to prevent.
  */
-const CYCLE_KEYS = [["status"], ["incidents"], ["incident"], ["notifications"], ["delivery-log"], ["maintenances"]];
+const CYCLE_KEYS = [["incidents"], ["incident"], ["notifications"], ["delivery-log"], ["maintenances"]];
 
 /** Re-read only when something actually moved: uptime bars are 90 days of rows. */
 const CHANGE_KEYS = [["history"], ["map"]];
@@ -46,6 +82,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState(false);
   const [lost, setLost] = useState(false);
   const wasLost = useRef(false);
+  /** Which server run, and the last event number, this tab has seen (roadmap 8.7). */
+  const position = useRef<{ stream: string; seq: number } | undefined>(undefined);
 
   useEffect(() => {
     // No EventSource means a test environment or a browser old enough that
@@ -73,22 +111,69 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       for (const key of keys) void client.invalidateQueries({ queryKey: key });
     };
 
+    const resyncAll = (): void => {
+      void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "config" });
+    };
+    // Whether an event follows the last one seen, recorded either way. An
+    // event with no number comes from a server before roadmap 8.7, and is
+    // never in order: the caller falls back to re-reading.
+    const follows = (seq: number | undefined): boolean => {
+      const at = position.current;
+      if (at === undefined || seq === undefined) return false;
+      const next = seq === at.seq + 1;
+      at.seq = seq;
+      return next;
+    };
+
     source.addEventListener("open", alive);
     // The greeting proves the stream is delivering, not merely open, and it
-    // carries the deadline a tab that connected between cycles needs.
-    source.addEventListener("hello", alive);
+    // carries the deadline a tab that connected between cycles needs. It also
+    // says where the stream stands: a tab coming back to a different run, or
+    // to a number it did not reach, missed patches and re-reads in full.
+    source.addEventListener("hello", (event) => {
+      alive();
+      const hello = parse<{ stream?: string; seq?: number }>(event);
+      if (typeof hello?.stream !== "string" || typeof hello.seq !== "number") return;
+      const at = position.current;
+      if (at !== undefined && (at.stream !== hello.stream || at.seq !== hello.seq)) resyncAll();
+      position.current = { stream: hello.stream, seq: hello.seq };
+    });
 
     source.addEventListener("cycle", (event) => {
       alive();
-      let payload: CycleEvent = {};
-      try {
-        payload = JSON.parse((event as MessageEvent<string>).data) as CycleEvent;
-      } catch {
-        // A frame we cannot read is still evidence the cycle ran; re-read the
-        // cheap keys rather than ignore it.
+      const payload = parse<CycleEvent>(event);
+      const moved = (payload?.changedProviders ?? []).length > 0;
+      if (payload?.seq !== undefined && !follows(payload.seq)) {
+        // A number skipped: the patches no longer add up to what the server
+        // holds, so everything is read again.
+        resyncAll();
+        return;
       }
       invalidate(CYCLE_KEYS);
-      if ((payload.changedProviders ?? []).length > 0) invalidate(CHANGE_KEYS);
+      if (moved) invalidate(CHANGE_KEYS);
+      if (payload === null || payload.seq === undefined) {
+        // Unreadable, or from a server before roadmap 8.7: still evidence a
+        // cycle ran, so `/status` is re-read rather than patched.
+        invalidate([["status"]]);
+        return;
+      }
+      const patch = readStatusPatch(payload.status);
+      patchStatus(client, (old) => (patch === null ? null : applyStatusPatch(old, patch, payload.serverNow)));
+    });
+
+    source.addEventListener("schedule", (event) => {
+      alive();
+      const payload = parse<ScheduleEvent>(event);
+      if (payload === null || !follows(payload.seq)) {
+        resyncAll();
+        return;
+      }
+      const nextPollAt = payload.nextPollAt;
+      patchStatus(client, (old) =>
+        nextPollAt === undefined
+          ? null
+          : { ...old, nextPollAt, ...(payload.serverNow === undefined ? {} : { serverNow: payload.serverNow }) },
+      );
     });
 
     source.addEventListener("error", () => {

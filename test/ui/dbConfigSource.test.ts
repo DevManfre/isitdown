@@ -62,6 +62,8 @@ test("load maps the seeded database onto a usable runtime config", async () => {
     adaptivePolling: true,
     confirmSamples: 1,
     adaptiveIntervalMinutes: 1,
+    // Stable providers keep their own cadence until asked (roadmap 8.5).
+    calmCeilingMinutes: 0,
     correlationThreshold: 0,
     correlationWindowMinutes: 10,
   });

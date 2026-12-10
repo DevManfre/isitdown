@@ -11,6 +11,13 @@ import { EVENT_CLASSES, SEVERITY_FLOORS } from "./routing.ts";
 /** The fastest cadence a probe may ask for (roadmap 1.6). */
 export const MIN_INTERVAL_SECONDS = 10;
 
+/**
+ * The slowest a stable provider may be read (roadmap 8.5), whatever ceiling the
+ * operator asks for: past a quarter of an hour the detection delay stops being
+ * a trade and becomes a blind spot.
+ */
+export const CALM_CEILING_MAX_MINUTES = 15;
+
 const slug = z
   .string()
   .regex(
@@ -342,6 +349,14 @@ export const pollingSchema = z.object({
    * raising this can only ever mean "less closely".
    */
   adaptiveIntervalMinutes: z.number().int().positive().max(1440).default(1),
+  /**
+   * Stable providers read less often (roadmap 8.5): a provider that keeps
+   * saying the same thing is slowed step by step, ×1.5 every three calm reads,
+   * up to this many minutes. Any change, a failed read, or trouble on a
+   * provider it runs on puts it straight back on its own cadence. Probes are
+   * never slowed. 0 — the default — is off; never above 15.
+   */
+  calmCeilingMinutes: z.number().int().min(0).max(CALM_CEILING_MAX_MINUTES).default(0),
   /**
    * Flap damping: how many consecutive polls must agree on a reading before a
    * transition notifies. 1 is off, and off is the default — damping trades

@@ -153,6 +153,8 @@ test("polling schema fills every default", () => {
     adaptivePolling: true,
     confirmSamples: 1,
     adaptiveIntervalMinutes: 1,
+    // Stable providers keep their own cadence until asked (roadmap 8.5).
+    calmCeilingMinutes: 0,
     // Correlated-outage detection is off until asked for (roadmap 2.7): it is
     // the one polling setting that replaces alerts rather than adding them.
     correlationThreshold: 0,

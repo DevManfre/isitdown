@@ -56,6 +56,7 @@ maxRetries: 3               # tentativi per provider per ciclo, con backoff
 failureThreshold: 5         # fallimenti consecutivi prima dell'avviso "monitoring degraded"
 adaptivePolling: true       # con un incidente aperto, interroga il provider con la cadenza sotto
 adaptiveIntervalMinutes: 1  # quella cadenza; mai più lenta dell'intervallo del provider
+calmCeilingMinutes: 0       # rallenta fin qui un provider che dice sempre la stessa cosa; 0 è spento
 confirmSamples: 1           # poll consecutivi che devono concordare prima di notificare
 correlationThreshold: 0     # provider che devono peggiorare insieme perché un unico avviso di guasto condiviso li sostituisca; 0 è spento
 correlationWindowMinutes: 10 # quanto è larga quella finestra
@@ -101,6 +102,7 @@ notifications:
 | `failureThreshold` | `5` | Cicli falliti consecutivi prima di **un** avviso "monitoring degraded". |
 | `adaptivePolling` | `true` | Mentre un provider ha un incidente aperto — o uno stato peggiore di operativo — lo interroga con `adaptiveIntervalMinutes` invece della sua cadenza. `false` lascia ogni provider sulla cadenza configurata. |
 | `adaptiveIntervalMinutes` | `1` | 1–1440. Preso come **minimo** rispetto all'intervallo del provider, quindi può solo osservarlo più da vicino. Un provider che non ha mai risposto resta sulla sua cadenza: `unknown` non è un incidente. |
+| `calmCeilingMinutes` | `0` | 0–15. I provider stabili vengono letti meno spesso (roadmap 8.5): dopo tre letture calme che hanno detto tutte la stessa cosa, l'intervallo di un provider cresce di ×1,5, e ancora dopo altre tre, fino a questi minuti — mai oltre 15. Qualunque cambiamento, una lettura fallita, un incidente aperto o un problema su un provider di cui fa `dependsOn` lo riporta subito alla sua cadenza. Le sonde (HTTP, TCP, DNS…) non rallentano mai. **Il prezzo:** un cambiamento su una pagina rallentata si vede fino a questi minuti dopo, invece che un intervallo dopo; il ritardo di rilevamento nella trust card mostra quanto costa. `0`, il default, è spento; un tetto non più alto dell'intervallo del provider non fa nulla. |
 | `confirmSamples` | `1` | 1–10. Smorzamento dei rimbalzi: quanti poll consecutivi devono concordare su una lettura prima che il cambio venga annunciato. `1` notifica subito; `2` ignora una pagina che si contraddice per un ciclo, al costo di un poll di ritardo. |
 | `correlationThreshold` | `0` | 0–100. Rilevamento dei guasti correlati (roadmap 2.7): quanti provider devono peggiorare entro `correlationWindowMinutes` perché il ciclo mandi un unico avviso "sembra un guasto condiviso" invece di uno per provider. `0` e `1` sono spento, che è il default — è l'unica impostazione qui che *sostituisce* avvisi. |
 | `correlationWindowMinutes` | `10` | 1–1440. Quanto è larga quella finestra. Più larga intercetta un guasto condiviso che attraversa lentamente le status page, e rischia di unire due giornate storte non collegate. |

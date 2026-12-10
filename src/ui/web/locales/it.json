@@ -554,6 +554,8 @@
   "mute.for-480": "Per 8 ore",
   "mute.for-1440": "Per 24 ore",
   "field.adaptive-interval.hint": "Mai pi\u00f9 lenta dell\u2019intervallo del provider: pu\u00f2 solo osservarlo pi\u00f9 da vicino.",
+  "field.calm-ceiling": "Rallenta i provider stabili fino a",
+  "field.calm-ceiling.hint": "Un provider che continua a dire la stessa cosa viene letto meno spesso, fino a questi minuti. Qualunque cambiamento lo riporta subito alla sua cadenza; le sonde non rallentano mai. 0 lo spegne.",
   "field.retries": "Tentativi massimi",
   "field.interval.hint": "Le richieste sono distribuite e l'intervallo porta jitter, così i provider non vengono mai interrogati all'unisono.",
   "field.timeout.hint": "Un provider più lento di così conta come poll fallito, non come disservizio.",
