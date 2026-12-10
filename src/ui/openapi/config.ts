@@ -18,6 +18,7 @@ const configPolling = obj({
   failureThreshold: int,
   adaptivePolling: bool,
   adaptiveIntervalMinutes: int,
+  calmCeilingMinutes: int,
   confirmSamples: int,
   correlationThreshold: int,
   correlationWindowMinutes: int,

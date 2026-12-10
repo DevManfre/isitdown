@@ -50,6 +50,7 @@ notifications:
 # failureThreshold: 5         # consecutive failures before a "monitoring degraded" warning
 # adaptivePolling: true       # while a provider has an open incident, poll it on the cadence below
 # adaptiveIntervalMinutes: 1  # that cadence; never slower than the provider's own interval
+# calmCeilingMinutes: 0       # slow a provider that keeps saying the same thing down to this; 0 is off
 # confirmSamples: 1           # consecutive polls that must agree before a change notifies (1 = off)
 # Correlated-outage detection (roadmap 2.7): when this many providers go bad
 # inside the window below, one "this looks like a shared failure" alert replaces

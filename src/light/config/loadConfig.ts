@@ -131,6 +131,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
       ...(file.adaptiveIntervalMinutes === undefined
         ? {}
         : { adaptiveIntervalMinutes: file.adaptiveIntervalMinutes }),
+      ...(file.calmCeilingMinutes === undefined ? {} : { calmCeilingMinutes: file.calmCeilingMinutes }),
       ...(file.confirmSamples === undefined ? {} : { confirmSamples: file.confirmSamples }),
       ...(file.correlationThreshold === undefined
         ? {}

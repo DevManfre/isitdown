@@ -554,6 +554,8 @@
   "mute.for-480": "Durante 8 horas",
   "mute.for-1440": "Durante 24 horas",
   "field.adaptive-interval.hint": "Nunca mais lenta do que o intervalo do próprio fornecedor, por isso isto só pode vigiar mais de perto.",
+  "field.calm-ceiling": "Abrandar fornecedores est\u00e1veis at\u00e9",
+  "field.calm-ceiling.hint": "Um fornecedor que continua a dizer o mesmo \u00e9 lido com menos frequ\u00eancia, at\u00e9 estes minutos. Qualquer mudan\u00e7a devolve-o logo \u00e0 sua pr\u00f3pria cad\u00eancia; as sondas nunca abrandam. 0 desliga.",
   "field.retries": "Tentativas máximas",
   "field.interval.hint": "Os pedidos são escalonados e o intervalo leva jitter, por isso os fornecedores nunca são consultados em uníssono.",
   "field.timeout.hint": "Um fornecedor mais lento do que isto conta como recolha falhada, não como falha de serviço.",

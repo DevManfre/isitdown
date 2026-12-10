@@ -62,6 +62,8 @@ test("a full file maps onto a runtime config with the polling keys flattened", a
     adaptivePolling: true,
     confirmSamples: 1,
     adaptiveIntervalMinutes: 1,
+    // Stable providers keep their own cadence until asked (roadmap 8.5).
+    calmCeilingMinutes: 0,
     correlationThreshold: 0,
     correlationWindowMinutes: 10,
   });
@@ -133,6 +135,8 @@ test("omitted optional keys fall back to the documented defaults", async () => {
     adaptivePolling: true,
     confirmSamples: 1,
     adaptiveIntervalMinutes: 1,
+    // Stable providers keep their own cadence until asked (roadmap 8.5).
+    calmCeilingMinutes: 0,
     correlationThreshold: 0,
     correlationWindowMinutes: 10,
   });

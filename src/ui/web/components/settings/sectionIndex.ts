@@ -32,6 +32,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
       "field.timeout",
       "field.adaptive",
       "field.adaptive-interval",
+      "field.calm-ceiling",
       "field.confirm-samples",
       "field.retries",
     ],

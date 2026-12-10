@@ -554,6 +554,8 @@
   "mute.for-480": "Für 8 Stunden",
   "mute.for-1440": "Für 24 Stunden",
   "field.adaptive-interval.hint": "Nie langsamer als das eigene Intervall des Anbieters, dieser Wert kann also nur genauer hinsehen.",
+  "field.calm-ceiling": "Stabile Anbieter verlangsamen bis",
+  "field.calm-ceiling.hint": "Ein Anbieter, der immer dasselbe meldet, wird seltener gelesen, bis zu so vielen Minuten. Jede \u00c4nderung setzt ihn sofort auf seinen eigenen Takt zur\u00fcck; Sonden werden nie verlangsamt. 0 schaltet es ab.",
   "field.retries": "Maximale Versuche",
   "field.interval.hint": "Anfragen werden gestaffelt und das Intervall trägt Jitter, Anbieter werden also nie im Gleichschritt belastet.",
   "field.timeout.hint": "Ein Anbieter, der langsamer ist als das, zählt als fehlgeschlagener Abruf, nicht als Ausfall.",

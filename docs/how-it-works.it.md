@@ -57,8 +57,9 @@ differiscono solo per il `ConfigSource` e lo `StateStore` che iniettano.
    ogni richiesta col proprio timeout. Esauriti i tentativi registra il fallimento e
    lascia intatto lo stato salvato. Decide anche chi è *dovuto*: un provider viene
    interrogato quando la sua cadenza è trascorsa — il suo `intervalMinutes`, quella
-   globale se non ne nomina una, oppure `adaptiveIntervalMinutes` mentre ha un
-   incidente aperto — così un tick portato a un minuto da un provider in difficoltà
+   globale se non ne nomina una, `adaptiveIntervalMinutes` mentre ha un
+   incidente aperto, oppure fino a `calmCeilingMinutes` quando continua a dire la
+   stessa cosa (roadmap 8.5) — così un tick portato a un minuto da un provider in difficoltà
    non si trascina dietro tutto il parco provider.
 
 3. **Adapter** — trasformano la risposta grezza di un provider nella forma

@@ -39,6 +39,12 @@
       "maximum": 1440,
       "description": "Cadence for a provider in trouble, 1–1440; never slower than its own. Default 1."
     },
+    "calmCeilingMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15,
+      "description": "Slow a provider that keeps saying the same thing down to this many minutes (×1.5 every three calm reads); any change puts it straight back on its own cadence. Probes are never slowed. 0–15, default 0 (off)."
+    },
     "confirmSamples": {
       "type": "integer",
       "exclusiveMinimum": 0,

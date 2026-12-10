@@ -30,7 +30,10 @@ export const BUDGET = {
   // 253 -> 256 (+3: publicPage.visible, .alias, .detail): per-provider privacy
   // on the public status page, ALE-102 (roadmap 9.12) — an operator who
   // publishes the page must be able to keep a provider off it or renamed.
-  configKeys: 256,
+  // 256 -> 257 (+1: calmCeilingMinutes): stable providers read less often,
+  // ALE-109 (roadmap 8.5). One number, 0 = off, rather than a switch plus a
+  // ceiling: the ceiling is the only thing an operator has to decide.
+  configKeys: 257,
   // +3 (HEARTBEAT_URL, _FAIL_URL, _METHOD), same issue: the UI edition has no
   // config.yml, so the environment is its only way in. The proxy variables of
   // ALE-141 (10.7) are read by Node itself and add nothing here.

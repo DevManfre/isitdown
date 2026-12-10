@@ -776,6 +776,8 @@ export interface RuntimeConfigResponse {
     /** Poll a provider with an open incident on the cadence below — roadmap 2.3. */
     adaptivePolling?: boolean;
     adaptiveIntervalMinutes?: number;
+    /** Slowest a stable provider may be read, minutes; 0 is off — roadmap 8.5. */
+    calmCeilingMinutes?: number;
     /** Consecutive agreeing polls before a transition notifies. 1 is off. */
     confirmSamples?: number;
   };
