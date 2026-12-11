@@ -7,7 +7,10 @@ terminale aperto accanto ai propri log invece di una scheda del browser
 (roadmap 17.7). Il suo comando `watch` è un **client di sola lettura** dell'API HTTP dell'edizione
 UI — non una seconda dashboard e non un secondo motore — quindi tutto ciò che
 mostra compare anche su `http://localhost:3000`, e niente di quello che fa può
-modificare l'istanza a cui si collega.
+modificare l'istanza a cui si collega. I pochi comandi che scrivono — `mute`,
+`unmute`, `poll`, `annotate` ([10.11](#1011-isitdown-mute-unmute-poll-annotate)) —
+sono separati, richiedono un token con lo scope giusto e chiedono conferma
+prima di agire.
 
 ```bash
 node dist/cli/index.js watch --url http://localhost:3000
@@ -398,3 +401,92 @@ Non si scrive nulla finché ogni domanda non ha una risposta: Ctrl-D, o un input
 che finisce, annulla e lascia la cartella com'era. Un `config.yml` o un `.env`
 esistente viene sostituito solo dopo un sì. Exit code `0` quando i file sono
 stati scritti e il check e la prova sono passati, `1` altrimenti.
+
+### 10.11 `isitdown mute`, `unmute`, `poll`, `annotate`
+
+```
+usage: isitdown mute <provider> [<duration>]
+       isitdown unmute <provider>
+       isitdown poll [<provider>]
+       isitdown annotate <label> [--provider <id>] [--at <time>]
+```
+
+Gli unici comandi che modificano l'istanza a cui puntano (roadmap 12.1) —
+tenuti separati da `watch`, `status`, `doctor` e `mcp`, che per costruzione
+non possono scrivere e restano così.
+
+| Comando | Invia | Scope del token |
+|---|---|---|
+| `mute github 2h` | `POST /providers/github/mute` con `{ minutes: 120 }`; senza durata valgono le due ore del server. Durate: `90m`, `2h`, `1d`, `1h30m`, o minuti senza unità. | `mute` |
+| `unmute github` | `DELETE /providers/github/mute` | `mute` |
+| `poll` / `poll github` | `POST /poll` — tutta la flotta, o `{ provider }` per quel solo provider | `push` |
+| `annotate "deploy v3" --provider github --at 2026-12-11T09:30+01:00` | `POST /annotations` — senza `--provider` vale per tutta la flotta, senza `--at` vale adesso | `annotations:write` |
+
+Lanciato da un terminale, ognuno chiede prima conferma — `Mute github for 120
+minutes on http://localhost:3000? [y/N]` — e qualsiasi risposta diversa da `y`
+non cambia nulla. `--yes` (`-y`) salta la domanda; a uno script il cui stdin
+non è un terminale non viene mai chiesta. `--url` e `--token` ripiegano sulle
+stesse variabili di [`status`](#108-isitdown-status); il token deve avere lo
+scope della tabella (i token API di [3.12](configuration.it.md#312-raggiungere-lapi-da-un-altro-host)), e uno
+mancante o senza quello scope viene rifiutato con la frase che lo nomina.
+Sulla macchina dell'istanza, senza `API_TOKEN` impostato, il token non serve,
+come per la dashboard.
+
+Exit code `0` a lavoro fatto, `1` se rifiutato, irraggiungibile o annullato,
+`64` per un errore d'uso. Il marcatore di una pipeline di deploy, senza
+nessuno davanti:
+
+```bash
+node dist/cli/index.js annotate "deploy $CI_COMMIT_SHORT_SHA" --yes
+```
+
+### 10.12 `isitdown prompt`
+
+```
+usage: isitdown prompt [--url <url>] [--token <token>] [--format <template>]
+```
+
+Lo stato peggiore della flotta come un breve simbolo, per il prompt della
+shell o la barra di stato di tmux (roadmap 12.3): **niente** quando ogni
+provider è operativo, `◐ 2` quando due sono degradati, `● GitHub` quando
+GitHub è giù (`● GitHub +1` quando lo è anche un altro). `--format` accetta un
+modello con `{symbol}`, `{count}` e `{name}`, ad esempio `--format '[{symbol}
+{name}]'`.
+
+Non aspetta mai la rete. Risponde da una cache,
+`$XDG_CACHE_HOME/isitdown/prompt.json` (`~/.cache/isitdown/` di default), e
+quando ha più di un minuto lancia in background un `isitdown prompt --refresh`
+staccato e risponde con quello che la cache dice adesso — il prompt è indietro
+di un aggiornamento, mai in ritardo. Un'istanza irraggiungibile non stampa
+nulla ed esce con `0`: un prompt non è il posto per un errore. Il lavoro del
+comando in sé dura circa 20 ms; l'avvio di Node ne aggiunge una sessantina
+prima, quindi su una macchina lenta conviene lo `status-interval` di tmux o il
+`command_timeout` di Starship piuttosto che un prompt a ogni tasto.
+
+**Starship** — `~/.config/starship.toml`:
+
+```toml
+[custom.isitdown]
+command = "isitdown prompt"
+when = true
+format = "[$output]($style) "
+style = "bold yellow"
+```
+
+**oh-my-zsh** — `~/.zshrc`:
+
+```zsh
+setopt PROMPT_SUBST
+RPROMPT='$(isitdown prompt)'
+```
+
+**tmux** — `~/.tmux.conf`:
+
+```tmux
+set -g status-right '#(isitdown prompt) %H:%M'
+set -g status-interval 15
+```
+
+`isitdown` sta per il modo in cui qui si lancia la CLI — `node
+/path/to/isitdown/dist/cli/index.js`, o un alias. `ISITDOWN_URL` e
+`ISITDOWN_TOKEN` nell'ambiente della shell la puntano all'istanza.
