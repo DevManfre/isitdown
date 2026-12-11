@@ -308,3 +308,81 @@ case $? in
   *) exit 0 ;;   # up, degraded, or the instance is off: don't block the push
 esac
 ```
+
+### 10.9 `isitdown doctor`
+
+```
+usage: isitdown doctor [--url <url>] [--token <token>]
+```
+
+The installation's housekeeping, from a terminal (roadmap 12.5): one line per
+check, `✓` passed, `✗` needs fixing — with what to do on the line below it —
+and `·` for something that cannot be proven either way and does not fail.
+
+```
+✓ instance at http://localhost:3000 answers, version 2.59.0
+✗ version 2.60.0 is available
+    → pull the new image and recreate the container: docker compose pull && docker compose --profile ui up -d
+✓ last poll cycle finished 2 min ago
+✓ telegram: last message delivered 3 days ago
+· ntfy: has never delivered a message
+    → send a test from Settings → Notifications to prove it works
+✓ no dead letters in the last 24 hours
+✓ 20.0 GiB free on the data volume, database 12.0 MiB
+✓ database integrity: ok (quick_check)
+✗ no outbound heartbeat: nothing notices if this instance dies
+    → set HEARTBEAT_URL to a Healthchecks.io or Uptime Kuma push URL
+✓ last backup 10 h ago
+✓ installation checklist: 6/6 ok
+```
+
+| Line | ✗ when |
+|---|---|
+| Instance | It cannot be read: unreachable, token rejected, an answer of the wrong shape. Nothing else is checked then. |
+| Version | A newer release is out. `·` when the update check is off or has not answered yet. |
+| Poll cycle | None has finished, or the last one is older than three intervals — the same rule as `/ready`. |
+| Channels | None is enabled. Each enabled channel gets its own line; one that has never delivered a message is `·`. |
+| Dead letters | A message spent every retry and was lost in the last 24 hours. |
+| Disk | Less than 256 MiB free on the data volume — the self-monitor's own threshold. |
+| Integrity | `PRAGMA quick_check` found a problem: see [4.8](docker.md#48-a-database-that-will-not-open). |
+| Heartbeat | No `HEARTBEAT_URL` ([3.39](configuration.md#339-pinging-out--isitdowns-own-dead-mans-switch)): nothing outside notices a dead instance. |
+| Backup | No backup yet — scheduled, or downloaded from Settings — the scheduled one failed last time, or the newest is more than 30 days old. |
+| Checklist | Settings' installation checklist (roadmap 5.16) has an item to look at, or a provider looks abandoned. |
+
+Exit code `0` when nothing is `✗`, `1` when something is, `64` on a usage
+error — so it fits a cron job as well as a terminal. Read-only, like every
+command here: it sends `GET /config/doctor` and `GET /config/health` and
+nothing else, so a read-only token is enough. `--url` and `--token` fall back
+to the same variables as [`status`](#108-isitdown-status).
+
+### 10.10 `isitdown init`
+
+```
+usage: isitdown init [--dir <path>]
+```
+
+The Light edition's [base path](configuration.md#30-the-base-path) as three
+questions instead of a YAML file (roadmap 12.6). It needs no instance, and
+runs from a clone after `npm ci && npm run build:cli`:
+
+1. **Providers** — type part of a name to search the bundled catalog, then
+   pick by number; or paste any status page URL. One the catalog knows is
+   taken from it; any other is read once to find the adapter that understands
+   it. An empty line moves on.
+2. **Channel** — Telegram, ntfy, Discord, Slack, a webhook or email: the ones
+   whose setup fits the base path's ten-key ceiling. Email asks for host, user
+   name, password, sender and recipients, and uses port 587 with STARTTLS;
+   another port, and every other channel, are in
+   [3.6](configuration.md#36-notification-channels), after this.
+3. **Credentials** — asked one by one, with the variable each goes in.
+
+Then it writes `config.yml` — the `$schema` line first, so an editor checks it
+as it is typed, and every credential as a `${VAR}` reference — and `.env`, with
+mode `0600`, the only place a secret goes. It runs the Light edition's own
+[`check`](configuration.md#39-validating-a-configyml--the-check-command) on both and offers to send a test message through
+the channel just configured.
+
+Nothing is written until every question is answered: Ctrl-D, or input that
+ends, cancels with the folder as it was. An existing `config.yml` or `.env` is
+replaced only after a yes. Exit code `0` when the files were written and the
+check and the test passed, `1` otherwise.

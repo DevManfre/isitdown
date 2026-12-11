@@ -34,7 +34,7 @@ Ogni altro canale funziona allo stesso modo: `enabled: true` e le sue variabili
 commentato sotto il percorso base, un blocco per impostazione, pronto da
 scommentare.
 
-Un test tiene il percorso base a sette chiavi o meno
+Un test tiene il percorso base a dieci chiavi o meno
 ([9.8](development.it.md#98-inventario-della-complessità)).
 
 **Edizione UI** — niente da scrivere. Un database nuovo si apre sul wizard del

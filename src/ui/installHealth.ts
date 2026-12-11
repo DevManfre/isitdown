@@ -84,7 +84,7 @@ export function noteInstallEvent(db: DatabaseSync, event: InstallEvent, at: Date
   ).run(EVENT_KEYS[event], at.toISOString());
 }
 
-function readInstallEvent(db: DatabaseSync, event: InstallEvent): string | null {
+export function readInstallEvent(db: DatabaseSync, event: InstallEvent): string | null {
   const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(EVENT_KEYS[event]) as
     | { value: string }
     | undefined;
