@@ -42,8 +42,20 @@ Settings, and none of them is needed for the first alert.
 
 ### 3.1 Light edition — `config.yml`
 
-One file, mounted as a volume, **re-read at the start of every cycle** — editing
-it applies on the next poll with no restart. `config.example.yml` is the tracked
+One file, mounted as a volume, **reloaded the moment it is saved** — no restart,
+no waiting for the next poll (roadmap 11.2). A valid edit runs a cycle on the new
+file at once and logs `configuration reloaded` with what moved (providers added,
+removed or changed, channels changed, by id only). An invalid one logs
+`configuration not reloaded` with every problem, its field and its line, and
+**polling carries on with the last configuration that loaded** — a typo no
+longer stops the fleet. `docker kill -s HUP isitdown-light` reloads on demand,
+for a mount that sends no file events (some network and VM filesystems); the
+file is also still re-read at the start of every cycle. One catch with Docker:
+a single-file bind mount (`./config.yml:/app/config/config.yml`) follows the
+file's inode, so an editor that saves by renaming a new file over the old one
+leaves the container reading the old content — mount the folder instead, or
+save in place. Only the first load is fatal: a container that never had a valid
+file has nothing to fall back on. `config.example.yml` is the tracked
 template; `config.yml` itself is git-ignored, since it is your provider list.
 
 ```yaml

@@ -44,8 +44,21 @@ in Impostazioni, e nessuno di questi serve per il primo avviso.
 
 ### 3.1 Edizione Light — `config.yml`
 
-Un solo file, montato come volume e **riletto all'inizio di ogni ciclo**:
-modificarlo ha effetto al poll successivo, senza restart. `config.example.yml` è il
+Un solo file, montato come volume, **ricaricato nel momento in cui viene salvato** —
+niente restart, niente attesa del poll successivo (roadmap 11.2). Una modifica
+valida fa partire subito un ciclo sul nuovo file e scrive nel log `configuration
+reloaded` con cosa è cambiato (provider aggiunti, rimossi o modificati, canali
+modificati, solo per id). Una non valida scrive `configuration not reloaded` con
+ogni problema, il suo campo e la sua riga, e **il polling continua con l'ultima
+configurazione caricata** — un errore di battitura non ferma più la flotta.
+`docker kill -s HUP isitdown-light` ricarica a richiesta, per un mount che non
+manda eventi sui file (alcuni filesystem di rete e di VM); il file viene comunque
+ancora riletto all'inizio di ogni ciclo. Un'attenzione con Docker: un bind mount
+di un singolo file (`./config.yml:/app/config/config.yml`) segue l'inode del
+file, quindi un editor che salva rinominando un file nuovo sopra il vecchio
+lascia il container a leggere il contenuto vecchio — monta la cartella, oppure
+salva sul posto. Solo il primo caricamento è fatale: un container che non ha mai
+avuto un file valido non ha niente su cui ripiegare. `config.example.yml` è il
 template versionato; `config.yml` è in `.gitignore`, perché è la tua lista di
 provider.
 

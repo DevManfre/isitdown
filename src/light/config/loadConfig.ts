@@ -1,11 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { parse } from "yaml";
+import { LineCounter, parseDocument, type Document } from "yaml";
 import { cadenceProblems } from "../../adapters/index.ts";
 import { deliverySchema, pollingSchema } from "../../core/config.schema.ts";
 import {
   CHANNEL_MESSAGE_KEYS,
   type ChannelConfig,
-  type ConfigSource,
   type Recipient,
   type RuntimeConfig,
 } from "../../core/configSource.interface.ts";
@@ -63,18 +62,20 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
     return { problems: [error instanceof Error ? error.message : String(error)], config: null, egressAllow: [] };
   }
 
-  let document: unknown;
-  try {
-    document = parse(raw);
-  } catch (error) {
+  // Parsed as a document rather than straight to a value, so a schema problem
+  // can say which line it is on (roadmap 11.2) — the reload log is read next
+  // to the file, and "services.3.baseUrl" is a count where "line 41" is a place.
+  const lines = new LineCounter();
+  const parsed = parseDocument(raw, { lineCounter: lines });
+  const syntaxError = parsed.errors[0];
+  if (syntaxError !== undefined) {
     return {
-      problems: [
-        `config file ${path} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`,
-      ],
+      problems: [`config file ${path} is not valid YAML: ${syntaxError.message}`],
       config: null,
       egressAllow: [],
     };
   }
+  const document: unknown = parsed.toJS();
 
   const unresolved = new Map<string, string[]>();
   const substituted = substitute(document, env, [], unresolved);
@@ -95,7 +96,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
   if (!result.success) {
     problems.push(
       `config file ${path} is invalid: ${result.error.issues
-        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .map((issue) => `${issue.path.join(".")}${lineSuffix(parsed, lines, issue.path)}: ${issue.message}`)
         .join("; ")}`,
     );
     return { problems, config: null, egressAllow: [] };
@@ -212,9 +213,17 @@ function buildRecipients(
   return recipients;
 }
 
-/** Re-reads the file on every load, so editing it applies on the next cycle. */
-export function createFileConfigSource(path: string, env: NodeJS.ProcessEnv): ConfigSource {
-  return { load: () => loadConfig(path, env) };
+/**
+ * " (line N)" for the deepest part of `path` the document actually has — a
+ * missing key is reported on the line of the block it is missing from. Empty
+ * when not even the first segment is there (a problem with the whole file).
+ */
+function lineSuffix(document: Document, lines: LineCounter, path: readonly PropertyKey[]): string {
+  for (let depth = path.length; depth > 0; depth--) {
+    const node = document.getIn(path.slice(0, depth) as unknown[], true) as { range?: [number, number, number] } | undefined;
+    if (node?.range !== undefined) return ` (line ${lines.linePos(node.range[0]).line})`;
+  }
+  return "";
 }
 
 async function readConfigFile(path: string): Promise<string> {
