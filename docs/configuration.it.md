@@ -2421,8 +2421,8 @@ la dashboard, può rileggerlo.
 |---|---|
 | `read` | Ogni `GET` e `HEAD` — ciò che concede `API_TOKEN`. |
 | `annotations:write` | `POST /annotations`, `DELETE /annotations/:id` — i marcatori di deploy dalla CI. |
-| `mute` | `POST /providers/:id/mute` e `/ack` — uno script di manutenzione. |
-| `push` | `POST /poll` — "leggi tutto adesso" da una pipeline. |
+| `mute` | `POST` e `DELETE /providers/:id/mute`, e `/ack` — uno script di manutenzione, `isitdown mute`/`unmute`. |
+| `push` | `POST /poll` — "leggi tutto adesso" da una pipeline, `isitdown poll`. |
 | `admin` | Tutto, e implica ogni scope qui sopra. |
 
 Per il resto gli scope sono indipendenti: un token `annotations:write` non può

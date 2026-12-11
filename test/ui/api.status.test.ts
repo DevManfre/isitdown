@@ -16,6 +16,7 @@ interface Api {
   get: (path: string) => Promise<{ status: number; body: unknown }>;
   post: (path: string) => Promise<{ status: number; body: unknown }>;
   raw: (path: string, headers?: Record<string, string>) => Promise<Response>;
+  json: (method: string, path: string, body: unknown) => Promise<{ status: number; body: unknown }>;
   close: () => Promise<void>;
 }
 
@@ -31,8 +32,11 @@ async function api(): Promise<Api> {
   const { port } = server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}`;
 
-  const request = async (method: string, path: string) => {
-    const response = await fetch(`${base}${path}`, { method });
+  const request = async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    });
     const text = await response.text();
     return {
       status: response.status,
@@ -44,6 +48,7 @@ async function api(): Promise<Api> {
     runtime,
     get: (path) => request("GET", path),
     post: (path) => request("POST", path),
+    json: (method, path, body) => request(method, path, body),
     // `fetch` adds `Cache-Control: no-cache` to a conditional request unless
     // one is given, and Express never 304s that; a browser revalidating its
     // own cache sends none.
@@ -258,6 +263,20 @@ test("a manual poll runs one cycle and reports what it found", async () => {
     const summary = body as { providers: number; failed: number; changes: number };
     assert.equal(summary.providers, 3);
     assert.equal(summary.changes, 0, "a first cycle is a baseline");
+  } finally {
+    await app.close();
+  }
+});
+
+test("roadmap 12.1: a poll naming one provider reads that one alone; an unknown one is a 404", async () => {
+  const app = await api();
+  try {
+    const poll = (body: unknown) => app.json("POST", "/poll", body);
+    const one = await poll({ provider: "github" });
+    assert.equal(one.status, 200);
+    assert.equal((one.body as { providers: number }).providers, 1);
+    assert.equal((await poll({ provider: "ghost" })).status, 404);
+    assert.equal((await poll({ provider: 3 })).status, 400);
   } finally {
     await app.close();
   }

@@ -91,6 +91,7 @@ export const ROUTE_SCOPES: readonly { method: string; path: string; scope: ApiSc
   { method: "DELETE", path: "/annotations/:id", scope: "annotations:write" },
   // Silencing: what a maintenance script does, and nothing it can break.
   { method: "POST", path: "/providers/:id/mute", scope: "mute" },
+  { method: "DELETE", path: "/providers/:id/mute", scope: "mute" },
   { method: "POST", path: "/providers/:id/ack", scope: "mute" },
   // Asking for a reading now — a deploy pipeline's "check before you go".
   { method: "POST", path: "/poll", scope: "push" },

@@ -2327,8 +2327,8 @@ its SHA-256: nothing, the dashboard included, can read it back.
 |---|---|
 | `read` | Every `GET` and `HEAD` — what `API_TOKEN` grants. |
 | `annotations:write` | `POST /annotations`, `DELETE /annotations/:id` — deploy markers from CI. |
-| `mute` | `POST /providers/:id/mute` and `/ack` — a maintenance script. |
-| `push` | `POST /poll` — "read everything now" from a pipeline. |
+| `mute` | `POST` and `DELETE /providers/:id/mute`, and `/ack` — a maintenance script, `isitdown mute`/`unmute`. |
+| `push` | `POST /poll` — "read everything now" from a pipeline, `isitdown poll`. |
 | `admin` | Everything, and implies every scope above. |
 
 Scopes are otherwise independent: an `annotations:write` token cannot read
