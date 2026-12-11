@@ -29,11 +29,12 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /**
  * The most keys the base path in `config.example.yml` may hold (roadmap 16.2).
- * Seven is what one catalog provider and one channel cost today — id, name,
- * adapter and baseUrl, then enabled and two credentials. Lower it only with a
- * change that removes one of them, never by moving a key out of the base path.
+ * Ten is what one catalog provider and the email channel cost — id, name,
+ * adapter and baseUrl, then enabled, host, username, password, from and to —
+ * the dearest channel `isitdown init` writes (roadmap 12.6). Lower it only with
+ * a change that removes one of them, never by moving a key out of the base path.
  */
-export const BASE_PATH_CEILING = 7;
+export const BASE_PATH_CEILING = 10;
 
 /**
  * What an operator has to understand to use each subsystem — one line per
@@ -129,7 +130,7 @@ export const CONCEPTS = {
     "why did I get this alert",
     "postmortem export",
   ],
-  cli: ["isitdown watch", "isitdown discover", "isitdown import"],
+  cli: ["isitdown watch", "isitdown discover", "isitdown import", "isitdown doctor", "isitdown init"],
   outpost: ["outpost", "outpost token"],
   packaging: ["edition (Light / UI)", "image tag", "compose profile", "data volume", "single binary (SEA)", "Helm chart", "Unraid template", "Home Assistant add-on"],
 };

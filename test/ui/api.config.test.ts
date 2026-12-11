@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { buildUiRuntime, type UiRuntime } from "../../src/ui/runtime.ts";
 import { createLogger } from "../../src/core/logger.ts";
+import { doctorResponseSchema } from "../../src/cli/doctor/schema.ts";
+import { noteInstallEvent } from "../../src/ui/installHealth.ts";
 
 const silent = createLogger("error", () => {});
 
@@ -1804,5 +1806,52 @@ test("a channel test that got through turns the channel-test health check green"
   } finally {
     await app.close();
     await new Promise<void>((resolve) => receiver.close(() => resolve()));
+  }
+});
+
+// Roadmap 12.5: what `isitdown doctor` reads, checked against the CLI's own schema.
+test("the doctor report reads delivery, integrity, disk and heartbeat in the shape the CLI validates", async () => {
+  const app = await api({ HEARTBEAT_URL: "https://hc-ping.example/abc", WEBHOOK_URL: "http://127.0.0.1:9/hook" });
+  try {
+    await app.request("PATCH", "/config/channels/webhook", { enabled: true });
+    const insert = app.runtime.db.prepare(
+      "INSERT INTO notifications (provider_id, channel, kind, text, sent_at, ok, attempts, drill) VALUES ('p', ?, 'status_changed', '', ?, ?, ?, ?)",
+    );
+    const recent = new Date(Date.now() - 60_000).toISOString();
+    insert.run("webhook", "2026-01-01T00:00:00.000Z", 1, 1, 0);
+    insert.run("webhook", recent, 1, 1, 1); // a drill's send proves nothing
+    insert.run("webhook", recent, 0, 3, 0); // dead letter
+    insert.run("webhook", recent, 0, 1, 0); // failed once, not retried: not a dead letter
+    insert.run("webhook", recent, 0, 3, 1); // a drill's dead letter is left out
+    insert.run("webhook", "2020-01-01T00:00:00.000Z", 0, 3, 0); // outside the day
+
+    const { status, body } = await app.request("GET", "/config/doctor");
+    assert.equal(status, 200);
+    const report = doctorResponseSchema.parse(body);
+    assert.deepEqual(report.channels, [{ id: "webhook", lastOkAt: "2026-01-01T00:00:00.000Z" }]);
+    assert.equal(report.deadLetters, 1);
+    assert.equal(report.heartbeat, true);
+    assert.equal(report.storage.quickCheck, "ok");
+    assert.ok(report.storage.dbBytes > 0);
+    assert.equal(typeof report.storage.freeBytes, "number");
+    assert.equal(report.lastCycleAt, null);
+    assert.deepEqual(report.backup, { lastOkAt: null, lastError: null });
+  } finally {
+    await app.close();
+  }
+});
+
+test("the doctor report says no heartbeat when none is set, and counts a downloaded backup", async () => {
+  const app = await api();
+  try {
+    const report = doctorResponseSchema.parse((await app.request("GET", "/config/doctor")).body);
+    assert.equal(report.heartbeat, false);
+    assert.deepEqual(report.channels, []);
+    // A backup downloaded from Settings counts, as it does on the installation checklist.
+    noteInstallEvent(app.runtime.db, "backup", new Date("2026-12-01T08:00:00.000Z"));
+    const after = doctorResponseSchema.parse((await app.request("GET", "/config/doctor")).body);
+    assert.deepEqual(after.backup, { lastOkAt: "2026-12-01T08:00:00.000Z", lastError: null });
+  } finally {
+    await app.close();
   }
 });

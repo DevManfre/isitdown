@@ -4,7 +4,26 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.60.0 — 2026-12-11
+
+### CLI
+
+- ✨ add isitdown init, a Light setup wizard
+- ✨ add isitdown doctor, an installation health checklist
+
+### COMPLEXITY
+
+- 🔧 raise the base path ceiling to ten for the email channel
+
 ## v2.59.0 — 2026-12-10
+
+### VISUAL
+
+- ✅ agree the engine settings stories with the calm ceiling row
+
+### RELEASE
+
+- 🔖 bump the version to 2.59.0
 
 ### LIVE EVENTS
 

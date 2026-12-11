@@ -42,7 +42,7 @@ Il manuale, un file per sezione:
 - [7. Come funziona](docs/how-it-works.it.md) — flusso dei dati, componenti, quando scatta una notifica, resilienza, consenso degli outpost
 - [8. Tema e localizzazione](docs/theming.it.md) — temi, le sei lingue della dashboard, accessibilità
 - [9. Sviluppo](docs/development.it.md) — struttura, stack tecnico, sviluppo live, test, rilasci
-- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
+- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
 - [13. Deprecazioni](docs/deprecations.it.md) — cosa se ne sta andando e quando, e il report d'uso facoltativo che decide il resto
 
@@ -167,6 +167,15 @@ cp .env.example .env                # compila solo i canali che abiliterai
 cp config.example.yml config.yml    # il percorso base: provider e Telegram
 docker compose --profile light up -d
 docker logs -f isitdown-light
+```
+
+Oppure lascia scrivere i due file al wizard: `isitdown init` chiede i provider
+(cerca nel catalogo, o incolla l'URL di una qualunque pagina di stato), un canale
+e le sue credenziali, verifica il risultato e manda un messaggio di prova
+([10.10](docs/cli.it.md#1010-isitdown-init); serve Node 26 sull'host):
+
+```bash
+npm ci && npm run build:cli && node dist/cli/index.js init   # al posto delle due righe cp
 ```
 
 Possono girare entrambe insieme: usano volumi dati separati.

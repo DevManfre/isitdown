@@ -1,6 +1,8 @@
 import type { Router } from "express";
 import { readSettings } from "../dbSettings.ts";
 import { describeChannels } from "../dbChannels.ts";
+import { doctorReport } from "../doctorReport.ts";
+import { readHeartbeatTarget } from "../../core/outboundHeartbeat.ts";
 import { abandonedProviders, installChecks } from "../installHealth.ts";
 import { readPublicPageSettings } from "../publicPage.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
@@ -34,6 +36,31 @@ export function configHealthRoutes(runtime: UiRuntimeCore, router: Router): void
         },
         now,
       ),
+    });
+  });
+
+  /**
+   * Roadmap 12.5: what `isitdown doctor` reads beside `/config/health` —
+   * version, last cycle, delivery per channel, disk and integrity, heartbeat
+   * and backup. Its own route because `quick_check` reads the whole file,
+   * which no dashboard view should pay for on every visit.
+   */
+  router.get("/config/doctor", (_req, res) => {
+    const db = runtime.db;
+    const update = runtime.updateCheck.state();
+    res.json({
+      version: update.currentVersion,
+      update: { status: update.status, latestVersion: update.latestVersion },
+      ...doctorReport({
+        db,
+        dbPath: runtime.dbPath,
+        intervalMinutes: readSettings(db, runtime.logger).pollIntervalMinutes,
+        enabledChannels: describeChannels(db, runtime.env)
+          .filter((channel) => channel.enabled)
+          .map((channel) => channel.id),
+        heartbeat: readHeartbeatTarget(runtime.env) !== undefined,
+        nowMs: Date.now(),
+      }),
     });
   });
 }
