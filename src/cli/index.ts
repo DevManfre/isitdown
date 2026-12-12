@@ -11,7 +11,8 @@
  * (roadmap 12.1) are the only commands that write to one. `discover`
  * (roadmap 2.3) reads a project's files and `import` (roadmap 2.4) another
  * monitoring tool's export, and neither needs an instance at all; `init`
- * (roadmap 12.6) writes a Light edition's `config.yml` and `.env`.
+ * (roadmap 12.6) writes a Light edition's `config.yml` and `.env`; `history`
+ * and `report` (roadmap 11.3) read a Light edition's transitions log.
  *
  * Every command is imported only when it is the one asked for: `prompt` runs
  * on every shell prompt, and loading zod, the MCP server and the adapter
@@ -76,6 +77,14 @@ const COMMANDS: Record<string, () => Promise<Command>> = {
   init: async () => {
     const m = await import("./init/run.ts");
     return { usage: m.INIT_USAGE, run: m.main };
+  },
+  history: async () => {
+    const m = await import("./history/run.ts");
+    return { usage: m.HISTORY_USAGE, run: m.historyMain };
+  },
+  report: async () => {
+    const m = await import("./history/run.ts");
+    return { usage: m.REPORT_USAGE, run: m.reportMain };
   },
   prompt: async () => {
     const m = await import("./prompt/refresh.ts");

@@ -1925,6 +1925,19 @@
       "additionalProperties": false,
       "description": "Egress policy: which private or loopback targets a probe may reach."
     },
+    "history": {
+      "type": "object",
+      "properties": {
+        "keep": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 120,
+          "description": "Months of transitions.jsonl to keep, the current one included, 1–120. Default 12."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The Light edition's record of status changes, beside the state file."
+    },
     "heartbeat": {
       "type": "object",
       "properties": {

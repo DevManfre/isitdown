@@ -42,7 +42,7 @@ The manual, one file per section:
 - [7. How it works](docs/how-it-works.md) — data flow, components, when a notification fires, resilience, outpost consensus
 - [8. Theming and localisation](docs/theming.md) — themes, the six dashboard languages, accessibility
 - [9. Development](docs/development.md) — layout, tech stack, live development, tests, releases
-- [10. Terminal client](docs/cli.md) — `isitdown watch`, a read-only fleet view for a terminal, `isitdown status`, the fleet once with an exit code for scripts, `isitdown doctor`, the installation's health as a ✓/✗ list, `isitdown init`, a Light `config.yml` from three questions, `isitdown prompt`, the fleet's worst state as one symbol in a shell prompt or tmux, `isitdown mute`/`poll`/`annotate`, the only commands that write, behind a scoped token and a y/N, `isitdown discover`, a first fleet read from a project's own files, and `isitdown import`, a fleet carried over from Uptime Kuma, Gatus, Statping or StatusGator
+- [10. Terminal client](docs/cli.md) — `isitdown watch`, a read-only fleet view for a terminal, `isitdown status`, the fleet once with an exit code for scripts, `isitdown doctor`, the installation's health as a ✓/✗ list, `isitdown init`, a Light `config.yml` from three questions, `isitdown prompt`, the fleet's worst state as one symbol in a shell prompt or tmux, `isitdown history`/`report`, the Light edition's status changes and a month's uptime report read from its own log, `isitdown mute`/`poll`/`annotate`, the only commands that write, behind a scoped token and a y/N, `isitdown discover`, a first fleet read from a project's own files, and `isitdown import`, a fleet carried over from Uptime Kuma, Gatus, Statping or StatusGator
 - [11. Security](docs/security.md) — the threat model: what is trusted, what is stored where, what each attacker can do, what is out of scope
 - [13. Deprecations](docs/deprecations.md) — what is on its way out and when, and the opt-in usage report that decides what is next
 
@@ -94,7 +94,7 @@ Anthropic       operational    ████████████████�
 | Configuration | `config.yml`, re-read every cycle | SQLite, edited in the dashboard |
 | State store | JSON file, atomic writes | SQLite (also carries history) |
 | HTTP server | none — optional `/health`, `/ready`, `/metrics` and badge on `LIGHT_HTTP_PORT` | Express on :3000 |
-| Uptime history and charts | — | 7/30/90-day views, plus a year heat calendar per provider |
+| Uptime history and charts | a transitions log, read by `isitdown history` and `report` | 7/30/90-day views, plus a year heat calendar per provider |
 | Theme | — | light / dark / system, plus high-contrast, colour-blind and OLED variants and a custom accent |
 | Localisation | notification text | notification text **and** the whole dashboard, in six languages (`en`, `de`, `es`, `fr`, `it`, `pt`) |
 | Footprint | 264MB image, no listening socket by default | 267MB — the Light image plus one layer |

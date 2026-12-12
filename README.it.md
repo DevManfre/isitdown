@@ -42,7 +42,7 @@ Il manuale, un file per sezione:
 - [7. Come funziona](docs/how-it-works.it.md) — flusso dei dati, componenti, quando scatta una notifica, resilienza, consenso degli outpost
 - [8. Tema e localizzazione](docs/theming.it.md) — temi, le sei lingue della dashboard, accessibilità
 - [9. Sviluppo](docs/development.it.md) — struttura, stack tecnico, sviluppo live, test, rilasci
-- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
+- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown history`/`report`, i cambi di stato della Light e il report di uptime di un mese letti dal suo registro, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
 - [13. Deprecazioni](docs/deprecations.it.md) — cosa se ne sta andando e quando, e il report d'uso facoltativo che decide il resto
 
@@ -96,7 +96,7 @@ Anthropic       operational    ████████████████�
 | Configurazione | `config.yml`, riletto a ogni ciclo | SQLite, modificata dalla dashboard |
 | State store | file JSON, scritture atomiche | SQLite (contiene anche la cronologia) |
 | Server HTTP | assente — `/health`, `/ready`, `/metrics` e badge opzionali su `LIGHT_HTTP_PORT` | Express sulla :3000 |
-| Cronologia uptime e grafici | — | viste 7/30/90 giorni, più un calendario annuale per provider |
+| Cronologia uptime e grafici | un registro delle transizioni, letto da `isitdown history` e `report` | viste 7/30/90 giorni, più un calendario annuale per provider |
 | Tema | — | chiaro / scuro / sistema, più varianti ad alto contrasto, per daltonici e OLED e un accento personalizzato |
 | Localizzazione | testo delle notifiche | testo delle notifiche **e** tutta la dashboard, in sei lingue (`en`, `de`, `es`, `fr`, `it`, `pt`) |
 | Impronta | immagine 264MB, nessuna porta in ascolto per impostazione predefinita | 267MB: l'immagine Light più un layer |

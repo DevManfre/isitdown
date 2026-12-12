@@ -118,6 +118,7 @@ notifications:
 | `correlationWindowMinutes` | `10` | 1–1440. How wide that window is. Wider catches a shared failure that rolls across status pages slowly, and risks folding two unrelated bad days into one. |
 | `locale` | `en` | A lowercase locale tag; the build ships `en`, `it`, `de`, `es`, `fr` and `pt`, and anything else falls back to `en`. |
 | `include` | — | Files merged into this one, as globs relative to its folder (`providers/*.yml`). See *Splitting `config.yml` — `include`* below. |
+| `history.keep` | `12` | 1–120. Months of the transitions log to keep, the current one included. See *What changed, and when — the transitions log* below. |
 | `services[].id` | — | Required. Lowercase slug; it keys the stored state. |
 | `services[].adapter` | — | Required. `statuspage` covers every Atlassian-hosted page; `instatus`, `betterstack`, `cachet`, `uptimekuma` and `uptimecom` cover those hosted and self-hosted platforms; `rss` reads any RSS or Atom incident feed; `imap` reads a vendor's notices out of a mailbox (see below); `html` scrapes a page that publishes neither and `watchdog` reports any change to a page's text (see below); `slack`, `aws`, `gcp` and `azure` read those providers' own shapes; `http` probes an endpoint of your own rather than a status page, `sequence` chains two or three requests for an API behind a login, and `tcp` and `dns` probe a port and a name that speak no HTTP at all, and `icmp` and `docker` probe the homelab's own boxes (see below); `json` maps any JSON document onto a status, and `isitdown`, `upptime`, `statusio`, `githubactions`, `openstatus`, `sorry`, `cstate`, `datadog` and `registry` are described under *Other status platforms, other instances, and developer signals*. |
 | `services[].enabled` | `true` | `false` keeps the entry but stops polling it. |
@@ -552,6 +553,30 @@ Saving a fragment does not trigger the instant reload saving `config.yml` does
 — only the main file is watched. `docker kill -s HUP isitdown-light` applies it
 at once; otherwise the next cycle reads it, since every cycle re-reads the files.
 
+#### What changed, and when — the transitions log
+
+The state file holds the present only. Beside it, in the same data volume, the
+Light edition appends **`transitions.jsonl`**: one JSON line per status change —
+a provider's, or one of its components' — with the status before and after, the
+time of the reading, and the incidents open at that moment (roadmap 11.3). Never
+one line per poll: a calm provider writes nothing, so a year of a quiet fleet is
+a few kilobytes.
+
+```json
+{"v":1,"at":"2026-10-03T14:00:00.000Z","provider":"github","from":"operational","to":"major_outage","incidents":[{"id":"x1","name":"Git operations degraded"}]}
+```
+
+`from` is `null` the first time a provider or component is ever read. The file
+rotates by month: once a change for a new month arrives, the finished month
+moves aside to `transitions-2026-10.jsonl`, and the newest `history.keep` months
+are kept (twelve by default, the current one included). Lines are only ever
+appended, so a container killed mid-write leaves at worst one cut-short last
+line, which every reader skips and the next write closes off.
+
+Two commands read it without any running instance —
+[`isitdown history` and `isitdown report`](cli.md#1013-isitdown-history-and-isitdown-report):
+the changes as a list, and a month's uptime report as Markdown.
+
 #### Health, metrics and a badge — `LIGHT_HTTP_PORT`
 
 The Light edition listens on no port. Set **`LIGHT_HTTP_PORT`** and it answers
@@ -761,7 +786,7 @@ notification (roadmap 4.5).
 | `LOG_MAX_BYTES` | both | | `5242880` | Size at which `LOG_FILE` rotates. |
 | `LOG_MAX_FILES` | both | | `5` | How many rotated generations (`.1` … `.5`) survive beside the live file. |
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Where to read `config.yml`. |
-| `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. |
+| `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. The transitions log, `transitions.jsonl`, goes beside it. |
 | `LIGHT_HTTP_PORT` | Light | | — | Off when unset. A port for `/health`, `/ready`, `/metrics` and the status badge — see [*Health, metrics and a badge*](#health-metrics-and-a-badge--light_http_port). A value that is not a port number refuses the start. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |

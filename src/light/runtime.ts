@@ -1,9 +1,10 @@
 import { getAdapter } from "../adapters/index.ts";
 import { registerPluginAdapters } from "../adapters/plugins.ts";
 import type { AddressInfo } from "node:net";
+import { dirname, join } from "node:path";
 import type { Server } from "node:http";
 import { readBindHost } from "../core/bindHost.ts";
-import type { ConfigSource, RuntimeConfig } from "../core/configSource.interface.ts";
+import type { ConfigSource } from "../core/configSource.interface.ts";
 import { createMetricsRegistry } from "../core/metrics.ts";
 import type { CycleSummary } from "../core/readiness.ts";
 import { configureOutbound, parseAllowList, unusableAllowEntries } from "../core/outboundPolicy.ts";
@@ -17,8 +18,9 @@ import { initTracing, tracer } from "../core/tracing.ts";
 import type { StateStore } from "../core/stateStore.interface.ts";
 import { buildNotifiers } from "../notifiers/index.ts";
 import { createHotConfig, watchConfigFile, type ReloadOutcome } from "./config/hotReload.ts";
-import { loadConfig } from "./config/loadConfig.ts";
+import { loadConfig, type LightConfig } from "./config/loadConfig.ts";
 import { createFileStateStore } from "./fileStateStore.ts";
+import { createTransitionLog } from "./transitions.ts";
 import { createLightHttpServer, readLightHttpPort } from "./httpServer.ts";
 
 export interface LightRuntimeOptions {
@@ -84,7 +86,7 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
   // Read before anything starts, so a mistyped port refuses the start like a
   // broken config file does rather than leaving a probe that never answers.
   const httpPort = options.httpPort === undefined ? readLightHttpPort(options.env) : options.httpPort;
-  let current: RuntimeConfig = await loadConfig(options.configPath, options.env);
+  let current: LightConfig = await loadConfig(options.configPath, options.env);
   // Roadmap 11.2: the scheduler reads the file through this, so a broken edit
   // falls back on the last good configuration instead of failing every cycle.
   let started: Scheduler | undefined;
@@ -102,7 +104,13 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
       return current;
     },
   };
-  const store = await createFileStateStore(options.dataPath);
+  // Roadmap 11.3: status changes, appended beside the state file.
+  const store = await createFileStateStore(options.dataPath, {
+    transitions: createTransitionLog({
+      path: join(dirname(options.dataPath), "transitions.jsonl"),
+      keep: () => current.history.keep,
+    }),
+  });
   const enabledServices = () => current.services.filter((service) => service.enabled);
   const metrics = createMetricsRegistry({ store, listEnabledServices: enabledServices });
   let lastCycle: CycleSummary | null = null;

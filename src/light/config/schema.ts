@@ -527,6 +527,18 @@ export const fileConfigSchema = z.object({
    * IsItDown's own dead-man's switch (roadmap 10.5): a URL pinged after every
    * cycle, another after a failed one. `HEARTBEAT_URL` and friends when absent.
    */
+  /**
+   * The transitions log (roadmap 11.3): how many months of it to keep, the
+   * current one included. Absent keeps a year.
+   */
+  history: z
+    .object({
+      keep: positiveInt.max(120).optional()
+        .describe("Months of transitions.jsonl to keep, the current one included, 1–120. Default 12."),
+    })
+    .strict()
+    .optional()
+    .describe("The Light edition's record of status changes, beside the state file."),
   heartbeat: heartbeatTargetSchema.optional()
     .describe("IsItDown's own dead-man's switch: a URL pinged after every cycle."),
 });

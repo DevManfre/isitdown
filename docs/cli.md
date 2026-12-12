@@ -474,3 +474,38 @@ set -g status-interval 15
 `isitdown` stands for however the CLI is run here — `node
 /path/to/isitdown/dist/cli/index.js`, or an alias for it. `ISITDOWN_URL` and
 `ISITDOWN_TOKEN` in the shell's environment point it at the instance.
+
+### 10.13 `isitdown history` and `isitdown report`
+
+The Light edition's [transitions log](configuration.md#what-changed-and-when--the-transitions-log),
+read where it lies (roadmap 11.3). Unlike every command above, these two talk
+to no instance: they read `transitions.jsonl` and the month files beside it, so
+they work on a copy of the data volume, on a stopped container, or inside a
+running one.
+
+```bash
+isitdown history --since 30d --provider github
+# 2026-10-03 14:00 UTC  github  Operational → Major outage — Git operations degraded
+# 2026-10-03 20:00 UTC  github  Major outage → Operational
+
+isitdown report --month 2026-10 > october.md
+```
+
+`history` prints every recorded change, oldest first, one line each — or the
+records themselves with `--json`. `--since` takes a duration (`30d`, `12h`,
+`90m`) or a date (`2026-10-01`), and `--provider` a comma-separated list of ids.
+
+`report` writes a month's uptime report as Markdown: fleet uptime, one row per
+provider with its uptime, time not operational and number of changes, and the
+incidents seen open during the month. Uptime is computed from the transitions
+alone — a status is taken to hold until the next recorded change, and time
+before a provider's first reading is not counted as observed — and, as in the
+UI edition, it is the share of that time spent `operational`. With no
+`--month` it reports the current month so far, and says so. The report is in
+English, like the UI edition's monthly report: it is a document to paste
+elsewhere.
+
+Both read `--file`, defaulting to `transitions.jsonl` beside `$DATA_PATH` (the
+variable the Light edition itself reads, so `docker exec` needs no flag) and
+otherwise `data/transitions.jsonl` under the current folder. A line a crash cut
+short is skipped and counted on stderr, never in the output.

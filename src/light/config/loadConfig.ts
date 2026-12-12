@@ -12,6 +12,7 @@ import { configureOutbound, parseAllowList, unusableAllowEntries } from "../../c
 import { CATCH_ALL_RULE, type RoutingRule } from "../../core/routing.ts";
 import { readSecretEnv } from "../../core/secretEnv.ts";
 import { templateProblems } from "../../notifiers/template.ts";
+import { DEFAULT_KEEP_MONTHS } from "../transitions.ts";
 import { resolveIncludes, type Located } from "./include.ts";
 import { fileConfigSchema, REQUIRED_CHANNEL_SETTINGS, type FileConfig } from "./schema.ts";
 
@@ -27,7 +28,15 @@ const ENV_REFERENCE = /\$\{([A-Z0-9_]+)\}/g;
  * Secrets are never written in the file. `${VAR}` references are resolved from
  * the environment, and an unresolved reference is reported by variable name.
  */
-export async function loadConfig(path: string, env: NodeJS.ProcessEnv): Promise<RuntimeConfig> {
+/**
+ * What the Light edition reads from its file: the shared runtime configuration
+ * plus the settings only this edition has (roadmap 11.3's history).
+ */
+export interface LightConfig extends RuntimeConfig {
+  history: { keep: number };
+}
+
+export async function loadConfig(path: string, env: NodeJS.ProcessEnv): Promise<LightConfig> {
   const { problems, config, egressAllow } = await inspectConfig(path, env);
   // The first problem is the one the container reports, exactly as it did when
   // each check threw where it stood. `check` prints the whole list instead.
@@ -44,7 +53,7 @@ export interface ConfigInspection {
   /** Every problem found, in the order the loader would have thrown them. */
   problems: string[];
   /** Null when the file could not be read, parsed or validated at all. */
-  config: RuntimeConfig | null;
+  config: LightConfig | null;
   /** `egress.allow`, as written; empty when absent or unreadable. */
   egressAllow: string[];
 }
@@ -127,7 +136,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
 
   const channels = buildChannels(file.notifications, unresolved, path, problems);
 
-  const config: RuntimeConfig = {
+  const config: LightConfig = {
     polling: pollingSchema.parse({
       ...(file.pollIntervalMinutes === undefined ? {} : { intervalMinutes: file.pollIntervalMinutes }),
       ...(file.requestTimeoutSeconds === undefined ? {} : { requestTimeoutSeconds: file.requestTimeoutSeconds }),
@@ -156,6 +165,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
     delivery: deliverySchema.parse(file.delivery ?? {}),
     recipients: buildRecipients(file, channels, path, problems),
     ...(file.heartbeat === undefined ? {} : { heartbeat: file.heartbeat }),
+    history: { keep: file.history?.keep ?? DEFAULT_KEEP_MONTHS },
   };
 
   return { problems, config, egressAllow };
