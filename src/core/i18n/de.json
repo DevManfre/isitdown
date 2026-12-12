@@ -114,7 +114,7 @@
   "public.empty": "Es wird noch kein Dienst veröffentlicht.",
   "public.generated": "Zuletzt geprüft {at}. Diese Seite erzeugt IsItDown aus der öffentlichen Statusseite jedes Anbieters.",
 
-  "cli.usage": "Verwendung: isitdown <befehl>\n\nBefehle:\n  watch    zeigt die Flotte einer laufenden UI-Edition-Instanz und aktualisiert sich bei Änderungen\n  mcp      stellt Status und Verlauf der Flotte einem KI-Assistenten über MCP (stdio) bereit\n  status   die Flotte einmal ausgeben, als Text oder JSON, mit Exit-Code für Skripte\n  doctor   prüft den Zustand einer Instanz — Zyklus, Kanäle, Platte, Datenbank, Backup — als ✓/✗-Liste\n  discover liest die Dateien eines Projekts und schlägt die Anbieter vor, von denen es abhängt\n  import   liest den Export eines anderen Monitoring-Tools und schlägt die Anbieter vor, die daraus werden\n  init     schreibt config.yml und .env der Light-Edition anhand von drei Fragen\n\nFühre 'isitdown <befehl> --help' für dessen Optionen aus.\n",
+  "cli.usage": "Verwendung: isitdown <befehl>\n\nBefehle:\n  watch    zeigt die Flotte einer laufenden UI-Edition-Instanz und aktualisiert sich bei Änderungen\n  mcp      stellt Status und Verlauf der Flotte einem KI-Assistenten über MCP (stdio) bereit\n  status   die Flotte einmal ausgeben, als Text oder JSON, mit Exit-Code für Skripte\n  doctor   prüft den Zustand einer Instanz — Zyklus, Kanäle, Platte, Datenbank, Backup — als ✓/✗-Liste\n  discover liest die Dateien eines Projekts und schlägt die Anbieter vor, von denen es abhängt\n  import   liest den Export eines anderen Monitoring-Tools und schlägt die Anbieter vor, die daraus werden\n  init     schreibt config.yml und .env der Light-Edition anhand von drei Fragen\n  prompt   gibt den schlechtesten Zustand der Flotte als Symbol aus, für Prompt oder tmux\n  mute     schaltet einen Provider eine Weile stumm; unmute hebt das auf\n  poll     fragt die Flotte oder einen Provider jetzt ab\n  annotate markiert einen Moment in den Diagrammen, etwa ein Deployment\n\nFühre 'isitdown <befehl> --help' für dessen Optionen aus.\n",
   "cli.error.unknownCommand": "unbekannter Befehl: {command}",
   "cli.error.missingValue": "{option} benötigt einen Wert",
   "cli.error.unknownOption": "unbekannte Option: {option}",
@@ -289,5 +289,28 @@
   "self-monitor.component.polling": "Abfrage",
   "self-monitor.component.adapters": "Adapter",
   "self-monitor.component.notifications": "Benachrichtigungen",
-  "self-monitor.component.database": "Datenbank"
+  "self-monitor.component.database": "Datenbank",
+
+  "cli.write.usage": "Verwendung: isitdown mute <provider> [<dauer>]\n            isitdown unmute <provider>\n            isitdown poll [<provider>]\n            isitdown annotate <text> [--provider <id>] [--at <zeitpunkt>]\n\nÄndert eine laufende Instanz der UI-Edition. Im Terminal fragt jeder Befehl zuerst nach (y/N).\n\n  <dauer>      90m, 2h, 1d oder 1h30m (Standard: zwei Stunden)\n  --provider   der Provider, um den es in der Anmerkung geht (Standard: die ganze Flotte)\n  --at         wann es passiert ist, ISO 8601 (Standard: jetzt)\n  --url        zu ändernde Instanz (Standard: $ISITDOWN_URL, dann http://localhost:3000)\n  --token      API-Token mit dem Scope des Befehls: mute für mute und unmute,\n               push für poll, annotations:write für annotate\n               (Standard: $ISITDOWN_TOKEN, dann $API_TOKEN)\n  --yes, -y    nicht nachfragen — das, was ein Skript übergibt\n",
+  "cli.write.error.unexpected": "unerwartetes Argument: {value}",
+  "cli.write.error.missingProvider": "welcher Provider? Gib seine ID an, z. B. github",
+  "cli.write.error.invalidDuration": "keine Dauer: {value} — verwende 90m, 2h, 1d oder 1h30m",
+  "cli.write.error.missingLabel": "annotate braucht einen Text, z. B. isitdown annotate \"deploy v3\"",
+  "cli.write.error.invalidAt": "--at ist kein Datum mit Uhrzeit: {value}",
+  "cli.write.error.unauthorized": "diese Instanz verlangt ein Token: übergib --token oder setze ISITDOWN_TOKEN, mit dem Scope {scope}",
+  "cli.write.error.forbidden": "diesem Token fehlt der Scope {scope}: erstelle eines mit diesem Scope in den API-Token-Einstellungen des Dashboards",
+  "cli.write.error.refused": "die Instanz hat abgelehnt: {reason}",
+  "cli.write.confirm.mute": "{provider} auf {url} für {minutes} Minuten stummschalten?",
+  "cli.write.confirm.muteDefault": "{provider} auf {url} für zwei Stunden stummschalten?",
+  "cli.write.confirm.unmute": "Stummschaltung von {provider} auf {url} aufheben?",
+  "cli.write.confirm.pollAll": "Jetzt alle Provider auf {url} abfragen?",
+  "cli.write.confirm.pollOne": "{provider} auf {url} jetzt abfragen?",
+  "cli.write.confirm.annotate": "Die Anmerkung \"{label}\" um {at} auf {url} hinzufügen?",
+  "cli.write.cancelled": "abgebrochen: nichts wurde geändert",
+  "cli.write.done.mute": "{provider} stummgeschaltet bis {until}",
+  "cli.write.done.unmute": "{provider} ist nicht mehr stummgeschaltet",
+  "cli.write.done.poll": "{providers} Provider abgefragt: {failed} fehlgeschlagen, {changes} Änderungen",
+  "cli.write.done.annotate": "Anmerkung #{id} um {at} hinzugefügt",
+  "cli.prompt.usage": "Verwendung: isitdown prompt [--url <url>] [--token <token>] [--format <vorlage>]\n\nGibt den schlechtesten Zustand der Flotte als kurzes Symbol aus, für einen Shell-Prompt\noder die Statuszeile von tmux: nichts, wenn alles läuft, \"◐ 2\", wenn zwei beeinträchtigt\nsind, \"● GitHub\", wenn GitHub ausgefallen ist. Wartet nie auf das Netz: antwortet aus\neinem Cache (~/.cache/isitdown/prompt.json) und aktualisiert ihn im Hintergrund, sobald\ner eine Minute alt ist. Eine unerreichbare Instanz gibt nichts aus.\n\n  --url     zu lesende Instanz (Standard: $ISITDOWN_URL, dann http://localhost:3000)\n  --token   API-Token nur zum Lesen (Standard: $ISITDOWN_TOKEN, dann $API_TOKEN)\n  --format  eine Vorlage mit {symbol}, {count} und {name}\n            (Standard: \"{symbol} {count}\", \"{symbol} {name}\" bei einem Ausfall)\n",
+  "cli.prompt.error.usage": "isitdown prompt kennt --url, --token und --format, jeweils mit einem Wert"
 }

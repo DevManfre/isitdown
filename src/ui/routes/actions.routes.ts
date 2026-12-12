@@ -62,5 +62,17 @@ export function actionsRoutes(runtime: UiRuntimeCore): Router {
     res.json({ mutedUntil });
   });
 
+  // Roadmap 12.1: the mute's way back, for `isitdown unmute` — the dashboard's
+  // own unmute writes the same `mutedUntil: null` through the service PATCH.
+  router.delete("/providers/:id/mute", async (req, res) => {
+    const providerId = req.params["id"] ?? "";
+    if (!exists(providerId)) {
+      res.status(404).json({ error: { message: `no provider called ${providerId}` } });
+      return;
+    }
+    await backend.unmute(providerId);
+    res.json({ mutedUntil: null });
+  });
+
   return router;
 }

@@ -396,6 +396,24 @@ export const operationsPaths: Json = {
         "404": notFound,
       },
     },
+    delete: {
+      tags: ["Providers"],
+      summary: "Unmute a provider now.",
+      description:
+        "Roadmap 12.1. What `isitdown unmute` calls: clears `mutedUntil`, the same as the dashboard's own unmute. Needs the `mute` scope.",
+      parameters: [path("id", "Provider id.")],
+      responses: {
+        "200": ok(
+          {
+            type: "object",
+            required: ["mutedUntil"],
+            properties: { mutedUntil: { type: "null" } },
+          },
+          "The provider is no longer muted.",
+        ),
+        "404": notFound,
+      },
+    },
   },
   "/drills/current": {
     get: {
@@ -592,6 +610,9 @@ export const operationsPaths: Json = {
     post: {
       tags: ["Diagnostics"],
       summary: "Run a cycle now, through the scheduler.",
+      description:
+        "No body polls the whole fleet and restarts the interval. Roadmap 12.1: `{ provider }` reads that one provider alone and leaves the schedule as it is — what `isitdown poll <provider>` sends.",
+      requestBody: { required: false, ...json({ type: "object", properties: { provider: { type: "string", minLength: 1 } } }) },
       responses: { "200": ok(
           {
             type: "object",
@@ -606,6 +627,8 @@ export const operationsPaths: Json = {
           },
           "The cycle summary.",
         ),
+        "400": badRequest,
+        "404": notFound,
       },
     },
   },

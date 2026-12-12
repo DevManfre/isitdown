@@ -71,6 +71,12 @@ async function main(): Promise<void> {
     });
   }
 
+  // Roadmap 11.2: `docker kill -s HUP` re-reads config.yml now — for a mount
+  // that sends no file events. Without a handler the signal would end the process.
+  process.on("SIGHUP", () => {
+    void started.reloadConfig("signal");
+  });
+
   logger.info("isitdown light started", { configPath: CONFIG_PATH, dataPath: DATA_PATH });
   if (isSea()) {
     // Roadmap 16.3: the single-file build goes in 3.0 — the Light container

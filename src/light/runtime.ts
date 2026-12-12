@@ -11,7 +11,8 @@ import { createScheduler, type Scheduler } from "../core/scheduler.ts";
 import { initTracing, tracer } from "../core/tracing.ts";
 import type { StateStore } from "../core/stateStore.interface.ts";
 import { buildNotifiers } from "../notifiers/index.ts";
-import { createFileConfigSource, loadConfig } from "./config/loadConfig.ts";
+import { createHotConfig, watchConfigFile, type ReloadOutcome } from "./config/hotReload.ts";
+import { loadConfig } from "./config/loadConfig.ts";
 import { createFileStateStore } from "./fileStateStore.ts";
 
 export interface LightRuntimeOptions {
@@ -19,6 +20,11 @@ export interface LightRuntimeOptions {
   dataPath: string;
   env: NodeJS.ProcessEnv;
   logger?: Logger | undefined;
+  /**
+   * Whether a save to the config file reloads it at once (roadmap 11.2). On
+   * unless a test wants the file still; `SIGHUP` and `reloadConfig` work either way.
+   */
+  watchConfig?: boolean | undefined;
 }
 
 export interface LightRuntime {
@@ -26,6 +32,8 @@ export interface LightRuntime {
   store: StateStore;
   configSource: ConfigSource;
   logger: Logger;
+  /** Re-reads the config file now — what a save and `SIGHUP` call (roadmap 11.2). */
+  reloadConfig(trigger?: "watch" | "signal"): Promise<ReloadOutcome>;
   close(): Promise<void>;
 }
 
@@ -58,7 +66,16 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
   }
 
   await loadConfig(options.configPath, options.env);
-  const configSource = createFileConfigSource(options.configPath, options.env);
+  // Roadmap 11.2: the scheduler reads the file through this, so a broken edit
+  // falls back on the last good configuration instead of failing every cycle.
+  let started: Scheduler | undefined;
+  const hot = createHotConfig({
+    path: options.configPath,
+    env: options.env,
+    logger,
+    apply: () => started?.triggerNow() ?? Promise.resolve(),
+  });
+  const configSource = hot.source;
   const store = await createFileStateStore(options.dataPath);
 
   const poller = createPoller({ getAdapter, store, logger, outposts: readOutposts(options.env) });
@@ -78,12 +95,29 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     onCycle: () => store.flush(),
   });
 
+  started = scheduler;
+
+  const reloadConfig = async (trigger: "watch" | "signal" = "signal"): Promise<ReloadOutcome> => {
+    try {
+      return await hot.reload(trigger);
+    } catch (error) {
+      // The cycle it runs failed — logged like any other failed cycle; the
+      // configuration itself was valid, and is what the next one reads.
+      logger.error("poll cycle after reload failed", { error: error instanceof Error ? error.message : String(error) });
+      return "applied";
+    }
+  };
+  const stopWatching =
+    options.watchConfig === false ? () => {} : watchConfigFile(options.configPath, () => void reloadConfig("watch"));
+
   return {
     scheduler,
+    reloadConfig,
     store,
     configSource,
     logger,
     async close(): Promise<void> {
+      stopWatching();
       scheduler.stop();
       await scheduler.settled();
       // The last cycle's spans are the interesting ones when a container is

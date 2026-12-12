@@ -114,7 +114,7 @@
   "public.empty": "Todavía no se publica ningún servicio.",
   "public.generated": "Última comprobación {at}. Esta página la genera IsItDown a partir de la página de estado pública de cada proveedor.",
 
-  "cli.usage": "uso: isitdown <comando>\n\nComandos:\n  watch    muestra la flota de una instancia de la edición UI en ejecución y se actualiza con los cambios\n  mcp      sirve el estado y el historial de la flota a un asistente de IA por MCP (stdio)\n  status   imprime la flota una vez, como texto o JSON, con un código de salida para scripts\n  doctor   comprueba la salud de una instancia — ciclo, canales, disco, base de datos, copia — como lista ✓/✗\n  discover lee los archivos de un proyecto y propone los proveedores de los que depende\n  import   lee la exportación de otra herramienta de monitorización y propone los proveedores resultantes\n  init     escribe config.yml y .env de la edición Light respondiendo a tres preguntas\n\nEjecuta 'isitdown <comando> --help' para ver sus opciones.\n",
+  "cli.usage": "uso: isitdown <comando>\n\nComandos:\n  watch    muestra la flota de una instancia de la edición UI en ejecución y se actualiza con los cambios\n  mcp      sirve el estado y el historial de la flota a un asistente de IA por MCP (stdio)\n  status   imprime la flota una vez, como texto o JSON, con un código de salida para scripts\n  doctor   comprueba la salud de una instancia — ciclo, canales, disco, base de datos, copia — como lista ✓/✗\n  discover lee los archivos de un proyecto y propone los proveedores de los que depende\n  import   lee la exportación de otra herramienta de monitorización y propone los proveedores resultantes\n  init     escribe config.yml y .env de la edición Light respondiendo a tres preguntas\n  prompt   imprime el peor estado de la flota como un símbolo, para el prompt o tmux\n  mute     silencia un proveedor un rato; unmute quita el silencio\n  poll     consulta ahora la flota, o un solo proveedor\n  annotate marca un momento en los gráficos, como un despliegue\n\nEjecuta 'isitdown <comando> --help' para ver sus opciones.\n",
   "cli.error.unknownCommand": "comando desconocido: {command}",
   "cli.error.missingValue": "{option} necesita un valor",
   "cli.error.unknownOption": "opción desconocida: {option}",
@@ -289,5 +289,28 @@
   "self-monitor.component.polling": "Sondeo",
   "self-monitor.component.adapters": "Adaptadores",
   "self-monitor.component.notifications": "Notificaciones",
-  "self-monitor.component.database": "Base de datos"
+  "self-monitor.component.database": "Base de datos",
+
+  "cli.write.usage": "uso: isitdown mute <proveedor> [<duración>]\n     isitdown unmute <proveedor>\n     isitdown poll [<proveedor>]\n     isitdown annotate <etiqueta> [--provider <id>] [--at <instante>]\n\nModifica una instancia de la edición UI en ejecución. Desde una terminal, cada comando pide confirmación primero (y/N).\n\n  <duración>   90m, 2h, 1d o 1h30m (por defecto: dos horas)\n  --provider   el proveedor al que se refiere la anotación (por defecto: toda la flota)\n  --at         cuándo ocurrió, ISO 8601 (por defecto: ahora)\n  --url        instancia a modificar (por defecto: $ISITDOWN_URL, luego http://localhost:3000)\n  --token      token de API con el scope del comando: mute para mute y unmute,\n               push para poll, annotations:write para annotate\n               (por defecto: $ISITDOWN_TOKEN, luego $API_TOKEN)\n  --yes, -y    no preguntar — lo que pasa un script\n",
+  "cli.write.error.unexpected": "argumento inesperado: {value}",
+  "cli.write.error.missingProvider": "¿qué proveedor? Indica su id, por ejemplo github",
+  "cli.write.error.invalidDuration": "no es una duración: {value} — usa 90m, 2h, 1d o 1h30m",
+  "cli.write.error.missingLabel": "annotate necesita una etiqueta, por ejemplo isitdown annotate \"deploy v3\"",
+  "cli.write.error.invalidAt": "--at no es una fecha y hora: {value}",
+  "cli.write.error.unauthorized": "esta instancia pide un token: pasa --token o define ISITDOWN_TOKEN, con el scope {scope}",
+  "cli.write.error.forbidden": "a este token le falta el scope {scope}: crea uno que lo tenga en los ajustes de tokens de API del panel",
+  "cli.write.error.refused": "la instancia lo rechazó: {reason}",
+  "cli.write.confirm.mute": "¿Silenciar {provider} durante {minutes} minutos en {url}?",
+  "cli.write.confirm.muteDefault": "¿Silenciar {provider} durante dos horas en {url}?",
+  "cli.write.confirm.unmute": "¿Quitar el silencio de {provider} en {url}?",
+  "cli.write.confirm.pollAll": "¿Consultar ahora todos los proveedores en {url}?",
+  "cli.write.confirm.pollOne": "¿Consultar ahora {provider} en {url}?",
+  "cli.write.confirm.annotate": "¿Añadir la anotación \"{label}\" a las {at} en {url}?",
+  "cli.write.cancelled": "cancelado: no se ha cambiado nada",
+  "cli.write.done.mute": "{provider} silenciado hasta {until}",
+  "cli.write.done.unmute": "{provider} ya no está silenciado",
+  "cli.write.done.poll": "{providers} proveedores consultados: {failed} fallidos, {changes} cambios",
+  "cli.write.done.annotate": "anotación #{id} añadida a las {at}",
+  "cli.prompt.usage": "uso: isitdown prompt [--url <url>] [--token <token>] [--format <plantilla>]\n\nImprime el peor estado de la flota como un símbolo corto, para el prompt de la shell o\nla barra de estado de tmux: nada si todo está operativo, \"◐ 2\" si dos están degradados,\n\"● GitHub\" si GitHub está caído. Nunca espera a la red: responde desde una caché\n(~/.cache/isitdown/prompt.json) y la actualiza en segundo plano cuando tiene un minuto.\nUna instancia inalcanzable no imprime nada.\n\n  --url     instancia a leer (por defecto: $ISITDOWN_URL, luego http://localhost:3000)\n  --token   token de API de solo lectura (por defecto: $ISITDOWN_TOKEN, luego $API_TOKEN)\n  --format  una plantilla con {symbol}, {count} y {name}\n            (por defecto: \"{symbol} {count}\", \"{symbol} {name}\" si algo está caído)\n",
+  "cli.prompt.error.usage": "isitdown prompt acepta --url, --token y --format, cada uno con un valor"
 }

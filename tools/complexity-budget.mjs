@@ -53,7 +53,10 @@ export const BUDGET = {
   // 56 -> 57 (+1: DASHBOARD_PASSPHRASE): one shared passphrase for the dashboard,
   // ALE-100 (roadmap 9.2). A secret, so environment only (with its _FILE form);
   // the session length is fixed at 30 days rather than a second variable.
-  envVars: 57,
+  // 57 -> 58 (+1: XDG_CACHE_HOME): `isitdown prompt` keeps its cache where
+  // the XDG spec says caches go (ALE-120, roadmap 12.3). Not a new knob of
+  // ours — a standard variable the operator's shell already sets, or not.
+  envVars: 58,
   subsystems: 9,
   targets: 13,
   adapters: 30,
