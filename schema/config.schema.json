@@ -5,6 +5,14 @@
   "description": "The Light edition's configuration file. Secrets go in the environment and are referenced as ${VAR}.",
   "type": "object",
   "properties": {
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Files merged into this one, as globs relative to its folder, e.g. providers/*.yml. Lists concatenate, mappings merge, the same key or id twice is an error. One level deep; never outside this folder."
+    },
     "pollIntervalMinutes": {
       "type": "integer",
       "exclusiveMinimum": 0,

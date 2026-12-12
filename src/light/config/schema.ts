@@ -441,6 +441,13 @@ const notificationsObject = z
 export const FILE_CHANNEL_IDS: readonly string[] = Object.keys(notificationsObject.shape);
 
 export const fileConfigSchema = z.object({
+  /**
+   * Fragments merged into this file before it is validated (roadmap 11.4).
+   * Resolved by the loader, `include.ts`; by the time the schema reads the
+   * document it is only the list it was, kept so the schema accepts it.
+   */
+  include: z.array(z.string().trim().min(1)).optional()
+    .describe("Files merged into this one, as globs relative to its folder, e.g. providers/*.yml. Lists concatenate, mappings merge, the same key or id twice is an error. One level deep; never outside this folder."),
   pollIntervalMinutes: positiveInt.max(1440).optional()
     .describe("Minutes between polls of every provider, 1–1440. Default 3."),
   requestTimeoutSeconds: positiveInt.max(120).optional()

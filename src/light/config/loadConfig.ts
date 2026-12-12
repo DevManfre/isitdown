@@ -12,6 +12,7 @@ import { configureOutbound, parseAllowList, unusableAllowEntries } from "../../c
 import { CATCH_ALL_RULE, type RoutingRule } from "../../core/routing.ts";
 import { readSecretEnv } from "../../core/secretEnv.ts";
 import { templateProblems } from "../../notifiers/template.ts";
+import { resolveIncludes, type Located } from "./include.ts";
 import { fileConfigSchema, REQUIRED_CHANNEL_SETTINGS, type FileConfig } from "./schema.ts";
 
 const ENV_REFERENCE = /\$\{([A-Z0-9_]+)\}/g;
@@ -75,7 +76,11 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
       egressAllow: [],
     };
   }
-  const document: unknown = parsed.toJS();
+  // Roadmap 11.4: fragments named by `include:` are merged in before anything
+  // else reads the document, so they are substituted and validated as one file.
+  const included = await resolveIncludes(path, { name: path, document: parsed, lines }, parsed.toJS());
+  if (included.problems.length > 0) return { problems: included.problems, config: null, egressAllow: [] };
+  const document = included.value;
 
   const unresolved = new Map<string, string[]>();
   const substituted = substitute(document, env, [], unresolved);
@@ -96,7 +101,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
   if (!result.success) {
     problems.push(
       `config file ${path} is invalid: ${result.error.issues
-        .map((issue) => `${issue.path.join(".")}${lineSuffix(parsed, lines, issue.path)}: ${issue.message}`)
+        .map((issue) => `${issue.path.join(".")}${whereIs(included.locate(issue.path), path)}: ${issue.message}`)
         .join("; ")}`,
     );
     return { problems, config: null, egressAllow: [] };
@@ -217,13 +222,20 @@ function buildRecipients(
  * " (line N)" for the deepest part of `path` the document actually has — a
  * missing key is reported on the line of the block it is missing from. Empty
  * when not even the first segment is there (a problem with the whole file).
+ * A problem in an included fragment (roadmap 11.4) names the fragment too.
  */
-function lineSuffix(document: Document, lines: LineCounter, path: readonly PropertyKey[]): string {
+function whereIs(located: Located, mainPath: string): string {
+  const line = lineOf(located.source.document, located.source.lines, located.path);
+  if (located.source.name === mainPath) return line === null ? "" : ` (line ${line})`;
+  return line === null ? ` (in ${located.source.name})` : ` (in ${located.source.name}, line ${line})`;
+}
+
+function lineOf(document: Document, lines: LineCounter, path: readonly PropertyKey[]): number | null {
   for (let depth = path.length; depth > 0; depth--) {
     const node = document.getIn(path.slice(0, depth) as unknown[], true) as { range?: [number, number, number] } | undefined;
-    if (node?.range !== undefined) return ` (line ${lines.linePos(node.range[0]).line})`;
+    if (node?.range !== undefined) return lines.linePos(node.range[0]).line;
   }
-  return "";
+  return null;
 }
 
 async function readConfigFile(path: string): Promise<string> {

@@ -120,6 +120,7 @@ notifications:
 | `correlationThreshold` | `0` | 0–100. Rilevamento dei guasti correlati (roadmap 2.7): quanti provider devono peggiorare entro `correlationWindowMinutes` perché il ciclo mandi un unico avviso "sembra un guasto condiviso" invece di uno per provider. `0` e `1` sono spento, che è il default — è l'unica impostazione qui che *sostituisce* avvisi. |
 | `correlationWindowMinutes` | `10` | 1–1440. Quanto è larga quella finestra. Più larga intercetta un guasto condiviso che attraversa lentamente le status page, e rischia di unire due giornate storte non collegate. |
 | `locale` | `en` | Un tag di locale minuscolo; la build include `en`, `it`, `de`, `es`, `fr` e `pt`, e qualunque altro valore ricade su `en`. |
+| `include` | — | File uniti a questo, come glob relativi alla sua cartella (`providers/*.yml`). Vedi *Dividere `config.yml` — `include`* qui sotto. |
 | `services[].id` | — | Obbligatorio. Slug minuscolo: è la chiave dello stato salvato. |
 | `services[].adapter` | — | Obbligatorio. `statuspage` copre ogni pagina ospitata da Atlassian; `instatus`, `betterstack`, `cachet`, `uptimekuma` e `uptimecom` coprono quelle piattaforme ospitate e self-hosted; `rss` legge qualunque feed RSS o Atom di incidenti; `imap` legge gli avvisi di un vendor da una casella di posta (vedi sotto); `html` raschia una pagina che non pubblica né l'uno né l'altro e `watchdog` segnala qualunque cambiamento nel testo di una pagina (vedi sotto); `slack`, `aws`, `gcp` e `azure` leggono i formati propri di quei provider; `http` sonda un endpoint tuo invece di una status page, e `sequence` concatena due o tre richieste per un'API dietro un login, `tcp` e `dns` sondano una porta e un nome che non parlano HTTP affatto, e `icmp` e `docker` sondano le macchine stesse dell'homelab (vedi sotto); `json` mappa qualunque documento JSON su uno stato, e `isitdown`, `upptime`, `statusio`, `githubactions`, `openstatus`, `sorry`, `cstate`, `datadog` e `registry` sono descritti sotto *Altre piattaforme di stato, altre istanze e segnali da sviluppatore*. |
 | `services[].enabled` | `true` | `false` mantiene la voce ma smette di interrogarla. |
@@ -521,6 +522,52 @@ container che hai selezionato l'hai selezionato perché dovrebbe girare. La
 lettura dell'engine si compone come quella di una status page: alcuni container
 giù è `partial_outage`, tutti `major_outage`. Un engine irraggiungibile è una
 lettura fallita, non un disservizio di ogni container.
+
+#### Dividere `config.yml` — `include`
+
+Una flotta lunga si legge meglio come un frammento per team o per tema, accanto
+al file principale (roadmap 11.4):
+
+```yaml
+# config.yml
+include: ["providers/*.yml", "channels.yml"]
+pollIntervalMinutes: 3
+```
+
+```yaml
+# providers/payments.yml
+services:
+  - name: Stripe
+    id: stripe
+    adapter: statuspage
+    baseUrl: https://status.stripe.com
+```
+
+Le regole sono poche, e dichiarate perché il file unito non sia mai una sorpresa:
+
+- **I pattern sono glob relativi alla cartella in cui sta `config.yml`**, e non
+  possono uscirne: un percorso assoluto, un `..` o un link simbolico che punta
+  fuori vengono rifiutati.
+- **Le liste si concatenano** — `services`, `routing`, `recipients` — prima il
+  file principale, poi le corrispondenze di ogni pattern in ordine di nome file.
+  Le regole di routing sono ordinate, quindi dove finisce una regola lo decide
+  l'ordine di `include`.
+- **Le mappe si uniscono chiave per chiave** — `notifications`, `delivery`,
+  `egress`. La stessa chiave in due file, la stessa impostazione scalare in due
+  file o lo stesso `id` due volte in una lista è un errore che nomina entrambi i
+  file.
+- **Un solo livello.** Un frammento con un proprio `include:` viene rifiutato,
+  il che esclude anche i cicli. Anche un pattern che non corrisponde a nessun
+  file viene rifiutato: un refuso lì è una flotta che si è ridotta in silenzio.
+- Il documento unito è validato da un unico schema, quindi i riferimenti
+  `${VAR}` funzionano nei frammenti come nel file principale, e un problema in un
+  frammento è riportato con il frammento e la sua riga:
+  `services.4.baseUrl (in providers/payments.yml, line 5): Invalid url`.
+
+Salvare un frammento non fa scattare il ricaricamento immediato che fa il
+salvataggio di `config.yml`: solo il file principale è osservato.
+`docker kill -s HUP isitdown-light` lo applica subito; altrimenti lo legge il
+ciclo successivo, perché ogni ciclo rilegge i file.
 
 ### 3.2 Edizione UI — impostazioni a runtime
 

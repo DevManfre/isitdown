@@ -117,6 +117,7 @@ notifications:
 | `correlationThreshold` | `0` | 0–100. Correlated-outage detection (roadmap 2.7): how many providers have to go bad inside `correlationWindowMinutes` before the cycle sends one "this looks like a shared failure" alert instead of one per provider. `0` and `1` are off, which is the default — this is the only setting here that *replaces* alerts. |
 | `correlationWindowMinutes` | `10` | 1–1440. How wide that window is. Wider catches a shared failure that rolls across status pages slowly, and risks folding two unrelated bad days into one. |
 | `locale` | `en` | A lowercase locale tag; the build ships `en`, `it`, `de`, `es`, `fr` and `pt`, and anything else falls back to `en`. |
+| `include` | — | Files merged into this one, as globs relative to its folder (`providers/*.yml`). See *Splitting `config.yml` — `include`* below. |
 | `services[].id` | — | Required. Lowercase slug; it keys the stored state. |
 | `services[].adapter` | — | Required. `statuspage` covers every Atlassian-hosted page; `instatus`, `betterstack`, `cachet`, `uptimekuma` and `uptimecom` cover those hosted and self-hosted platforms; `rss` reads any RSS or Atom incident feed; `imap` reads a vendor's notices out of a mailbox (see below); `html` scrapes a page that publishes neither and `watchdog` reports any change to a page's text (see below); `slack`, `aws`, `gcp` and `azure` read those providers' own shapes; `http` probes an endpoint of your own rather than a status page, `sequence` chains two or three requests for an API behind a login, and `tcp` and `dns` probe a port and a name that speak no HTTP at all, and `icmp` and `docker` probe the homelab's own boxes (see below); `json` maps any JSON document onto a status, and `isitdown`, `upptime`, `statusio`, `githubactions`, `openstatus`, `sorry`, `cstate`, `datadog` and `registry` are described under *Other status platforms, other instances, and developer signals*. |
 | `services[].enabled` | `true` | `false` keeps the entry but stops polling it. |
@@ -508,6 +509,48 @@ you selected was selected because it should be running. The engine's reading
 folds like a status page's: some containers down is `partial_outage`, all of
 them `major_outage`. An engine that cannot be reached is a failed read, not an
 outage of every container.
+
+#### Splitting `config.yml` — `include`
+
+A long fleet reads better as one fragment per team or per concern, beside the
+main file (roadmap 11.4):
+
+```yaml
+# config.yml
+include: ["providers/*.yml", "channels.yml"]
+pollIntervalMinutes: 3
+```
+
+```yaml
+# providers/payments.yml
+services:
+  - name: Stripe
+    id: stripe
+    adapter: statuspage
+    baseUrl: https://status.stripe.com
+```
+
+The rules are few, and stated so the merged file is never a surprise:
+
+- **Patterns are globs relative to the folder `config.yml` is in**, and may not
+  leave it: an absolute path, a `..` or a symlink pointing out is refused.
+- **Lists concatenate** — `services`, `routing`, `recipients` — main file
+  first, then each pattern's matches in file-name order. Routing rules are
+  ordered, so where a rule lands is decided by the order of `include`.
+- **Mappings merge key by key** — `notifications`, `delivery`, `egress`. The
+  same key in two files, the same scalar setting in two files, or the same
+  `id` twice in a list is an error that names both files.
+- **One level deep.** A fragment with an `include:` of its own is refused, which
+  also rules out a cycle. A pattern that matches nothing is refused too: a
+  typo there is a fleet that quietly shrank.
+- The merged document is checked by the one schema, so `${VAR}` references
+  work in fragments as in the main file, and a problem in a fragment is
+  reported against the fragment and its line:
+  `services.4.baseUrl (in providers/payments.yml, line 5): Invalid url`.
+
+Saving a fragment does not trigger the instant reload saving `config.yml` does
+— only the main file is watched. `docker kill -s HUP isitdown-light` applies it
+at once; otherwise the next cycle reads it, since every cycle re-reads the files.
 
 ### 3.2 UI edition — runtime settings
 
