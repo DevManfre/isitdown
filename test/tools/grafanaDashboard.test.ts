@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createMetricsRegistry } from "../../src/ui/metrics.ts";
+import { createMetricsRegistry } from "../../src/core/metrics.ts";
 import type { ServiceDefinition } from "../../src/core/configSource.interface.ts";
 import type { StateStore } from "../../src/core/stateStore.interface.ts";
 
@@ -36,7 +36,7 @@ const store = {
 } as unknown as StateStore;
 
 async function exportedMetricNames(): Promise<Set<string>> {
-  const metrics = createMetricsRegistry({ store, listEnabledServices: () => [service] });
+  const metrics = createMetricsRegistry({ store, listEnabledServices: () => [service], rateLimitKinds: ["write"] });
   metrics.recordCycle({
     changes: [],
     results: [{ providerId: "github", ok: true, attempts: 1, durationMs: 120 }],

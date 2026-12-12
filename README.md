@@ -93,11 +93,11 @@ Anthropic       operational    ████████████████�
 | Poller · Adapters · Diff Engine · Notifiers | shared | shared |
 | Configuration | `config.yml`, re-read every cycle | SQLite, edited in the dashboard |
 | State store | JSON file, atomic writes | SQLite (also carries history) |
-| HTTP server | none | Express on :3000 |
+| HTTP server | none — optional `/health`, `/ready`, `/metrics` and badge on `LIGHT_HTTP_PORT` | Express on :3000 |
 | Uptime history and charts | — | 7/30/90-day views, plus a year heat calendar per provider |
 | Theme | — | light / dark / system, plus high-contrast, colour-blind and OLED variants and a custom accent |
 | Localisation | notification text | notification text **and** the whole dashboard, in six languages (`en`, `de`, `es`, `fr`, `it`, `pt`) |
-| Footprint | 264MB image, no listening socket | 267MB — the Light image plus one layer |
+| Footprint | 264MB image, no listening socket by default | 267MB — the Light image plus one layer |
 
 Both editions run the same core engine. They differ only in what gets injected
 into it: where configuration comes from, and where state is kept.

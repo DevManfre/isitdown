@@ -1,6 +1,11 @@
 import { getAdapter } from "../adapters/index.ts";
 import { registerPluginAdapters } from "../adapters/plugins.ts";
-import type { ConfigSource } from "../core/configSource.interface.ts";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { readBindHost } from "../core/bindHost.ts";
+import type { ConfigSource, RuntimeConfig } from "../core/configSource.interface.ts";
+import { createMetricsRegistry } from "../core/metrics.ts";
+import type { CycleSummary } from "../core/readiness.ts";
 import { configureOutbound, parseAllowList, unusableAllowEntries } from "../core/outboundPolicy.ts";
 import { createLogger, parseLogLevel, type Logger } from "../core/logger.ts";
 import { createDispatcher } from "../core/notificationDispatcher.ts";
@@ -14,6 +19,7 @@ import { buildNotifiers } from "../notifiers/index.ts";
 import { createHotConfig, watchConfigFile, type ReloadOutcome } from "./config/hotReload.ts";
 import { loadConfig } from "./config/loadConfig.ts";
 import { createFileStateStore } from "./fileStateStore.ts";
+import { createLightHttpServer, readLightHttpPort } from "./httpServer.ts";
 
 export interface LightRuntimeOptions {
   configPath: string;
@@ -25,6 +31,11 @@ export interface LightRuntimeOptions {
    * unless a test wants the file still; `SIGHUP` and `reloadConfig` work either way.
    */
   watchConfig?: boolean | undefined;
+  /**
+   * The optional HTTP port (roadmap 11.1), instead of `LIGHT_HTTP_PORT` — a
+   * test passes 0 for any free one. Absent reads the environment.
+   */
+  httpPort?: number | null | undefined;
 }
 
 export interface LightRuntime {
@@ -34,6 +45,11 @@ export interface LightRuntime {
   logger: Logger;
   /** Re-reads the config file now — what a save and `SIGHUP` call (roadmap 11.2). */
   reloadConfig(trigger?: "watch" | "signal"): Promise<ReloadOutcome>;
+  /**
+   * Where the optional `/health`, `/ready`, `/metrics` and badge port listens
+   * (roadmap 11.1) — `null` when `LIGHT_HTTP_PORT` is unset, the default.
+   */
+  http: { host: string; port: number } | null;
   close(): Promise<void>;
 }
 
@@ -65,7 +81,10 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     logger.warn("EGRESS_ALLOW entry ignored: neither an address, a CIDR range nor a host name", { entry });
   }
 
-  await loadConfig(options.configPath, options.env);
+  // Read before anything starts, so a mistyped port refuses the start like a
+  // broken config file does rather than leaving a probe that never answers.
+  const httpPort = options.httpPort === undefined ? readLightHttpPort(options.env) : options.httpPort;
+  let current: RuntimeConfig = await loadConfig(options.configPath, options.env);
   // Roadmap 11.2: the scheduler reads the file through this, so a broken edit
   // falls back on the last good configuration instead of failing every cycle.
   let started: Scheduler | undefined;
@@ -75,13 +94,23 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     logger,
     apply: () => started?.triggerNow() ?? Promise.resolve(),
   });
-  const configSource = hot.source;
+  // What the scheduler read last, so `/metrics` and `/ready` describe the
+  // providers actually being polled — a reload included.
+  const configSource: ConfigSource = {
+    async load() {
+      current = await hot.source.load();
+      return current;
+    },
+  };
   const store = await createFileStateStore(options.dataPath);
+  const enabledServices = () => current.services.filter((service) => service.enabled);
+  const metrics = createMetricsRegistry({ store, listEnabledServices: enabledServices });
+  let lastCycle: CycleSummary | null = null;
 
   const poller = createPoller({ getAdapter, store, logger, outposts: readOutposts(options.env) });
   // The state file keeps the message ids too, so an incident's updates can edit
   // the message its opening sent (roadmap 3.19).
-  const dispatcher = createDispatcher({ logger, messageRefs: store });
+  const dispatcher = createDispatcher({ logger, messageRefs: store, onSent: (record) => metrics.recordSent(record) });
   const scheduler = createScheduler({
     configSource,
     poller,
@@ -92,7 +121,15 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     heartbeat: readHeartbeatTarget(options.env),
     // One write of the state file per cycle, after dispatch has saved its
     // message ids too, rather than one per mutation (ALE-234).
-    onCycle: () => store.flush(),
+    onCycle: (result) => {
+      metrics.recordCycle(result);
+      lastCycle = {
+        finishedAt: result.finishedAt,
+        providers: result.results.length,
+        failed: result.results.filter((entry) => !entry.ok).length,
+      };
+      return store.flush();
+    },
   });
 
   started = scheduler;
@@ -107,17 +144,45 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
       return "applied";
     }
   };
+  let server: Server | undefined;
+  let http: LightRuntime["http"] = null;
+  if (httpPort !== null) {
+    server = createLightHttpServer({
+      store,
+      metrics,
+      enabledServices,
+      intervalMinutes: () => current.polling.intervalMinutes,
+      lastCycle: () => lastCycle,
+      bootedAt: new Date(),
+      logger,
+    });
+    const host = readBindHost(options.env);
+    const listening = server;
+    await new Promise<void>((resolve, reject) => {
+      listening.once("error", reject);
+      listening.listen(httpPort, host, () => {
+        listening.off("error", reject);
+        resolve();
+      });
+    });
+    http = { host, port: (listening.address() as AddressInfo).port };
+    logger.info("light http endpoints listening", http);
+  }
+
   const stopWatching =
     options.watchConfig === false ? () => {} : watchConfigFile(options.configPath, () => void reloadConfig("watch"));
 
   return {
     scheduler,
     reloadConfig,
+    http,
     store,
     configSource,
     logger,
     async close(): Promise<void> {
       stopWatching();
+      server?.closeAllConnections();
+      if (server !== undefined) await new Promise((resolve) => server?.close(resolve));
       scheduler.stop();
       await scheduler.settled();
       // The last cycle's spans are the interesting ones when a container is

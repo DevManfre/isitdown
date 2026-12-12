@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
-import { readiness } from "../readiness.ts";
+import { readiness } from "../../core/readiness.ts";
 import { buildStatusBody } from "../statusBody.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
 

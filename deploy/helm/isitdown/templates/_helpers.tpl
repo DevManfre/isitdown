@@ -52,3 +52,12 @@ is how the published images are named: `ui-latest`, `light-latest`.
 {{- fail (printf "edition must be \"ui\" or \"light\", got %q" .Values.edition) -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+"true" when the pod listens on HTTP: always for the UI edition, and for the
+Light edition only once `lightHttpPort` is set (roadmap 11.1). Empty otherwise,
+which a template `if` reads as false.
+*/}}
+{{- define "isitdown.servesHttp" -}}
+{{- if or (eq .Values.edition "ui") .Values.lightHttpPort -}}true{{- end -}}
+{{- end -}}

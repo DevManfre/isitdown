@@ -109,8 +109,8 @@ background as files change rather than requiring a fresh image — see
 | | Light | UI |
 |---|---|---|
 | Mounts | `./config.yml:/app/config/config.yml:ro`, volume on `/app/data` | volume on `/app/data` |
-| Ports | none | `127.0.0.1:3000:3000` |
-| Healthcheck | age of `state.json` — every cycle rewrites it, three intervals without a write is unhealthy | `GET /ready` |
+| Ports | none (optional `LIGHT_HTTP_PORT`, see below) | `127.0.0.1:3000:3000` |
+| Healthcheck | age of `state.json` — every cycle rewrites it, three intervals without a write is unhealthy; `GET /ready` once `LIGHT_HTTP_PORT` is set | `GET /ready` |
 | Start period | 40s | 60s |
 | User | uid 1000, unprivileged | uid 1000, unprivileged |
 | Root filesystem | read-only; writable: the data volume, `/tmp` (tmpfs) | same |
@@ -123,8 +123,13 @@ open it to the LAN, change the left side of the mapping in `docker-compose.yml` 
 Inside the container the server listens on `0.0.0.0` (`BIND_HOST`), since the
 published port arrives on the container's own interface.
 
-The Light edition has no server to probe, which is why its liveness signal is the
-freshness of the state file rather than an HTTP response.
+The Light edition has no server to probe by default, which is why its liveness
+signal is the freshness of the state file rather than an HTTP response. Set
+`LIGHT_HTTP_PORT` (roadmap 11.1, see
+[3.1](configuration.md#health-metrics-and-a-badge--light_http_port)) and it
+serves `/health`, `/ready`, `/metrics` and the badge; the same healthcheck
+script then asks `/ready` instead, so nothing in the compose file changes. The
+commented lines under `isitdown-light` in `docker-compose.yml` turn it on.
 
 The UI edition's probe is **readiness**, not liveness. `GET /health` answers as
 long as the process is up, which is all a liveness probe may ever mean — a
@@ -202,8 +207,10 @@ Three properties are deliberate rather than defaults:
 - **`livenessProbe` on `/health`, `readinessProbe` on `/ready`** (§4.3). A
   provider being unreachable must never restart the pod, and a pod whose cycles
   have been failing must not be sent traffic. The Light edition has no HTTP
-  surface at all, so its liveness probe runs the same script the image's own
-  `HEALTHCHECK` does.
+  surface by default, so its liveness probe runs the same script the image's own
+  `HEALTHCHECK` does — unless `lightHttpPort` is set (roadmap 11.1): then it
+  gets the same two HTTP probes and a Service, which is what a Prometheus
+  scrape needs.
 - **The claim outlives the release.** The PVC carries
   `helm.sh/resource-policy: keep`: the history, the incidents and the credentials
   saved from the dashboard are not something a `helm uninstall` should take with

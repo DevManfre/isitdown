@@ -42,14 +42,23 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          {{- if eq .Values.edition "ui" }}
+          {{- if include "isitdown.servesHttp" . }}
           ports:
             - name: http
-              containerPort: 3000
+              containerPort: {{ if eq .Values.edition "ui" }}3000{{ else }}{{ .Values.lightHttpPort }}{{ end }}
               protocol: TCP
           {{- end }}
-          {{- if or .Values.env .Values.secrets .Values.existingSecret .Values.secretFiles.secretName }}
+          {{- if or .Values.env .Values.secrets .Values.existingSecret .Values.secretFiles.secretName (include "isitdown.servesHttp" .) }}
           env:
+            {{- if and (eq .Values.edition "light") .Values.lightHttpPort }}
+            # Roadmap 11.1: the Light edition's optional health and metrics
+            # port, on the pod's own interface so the kubelet and a scraper
+            # can reach it.
+            - name: LIGHT_HTTP_PORT
+              value: {{ .Values.lightHttpPort | quote }}
+            - name: BIND_HOST
+              value: "0.0.0.0"
+            {{- end }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ $value | quote }}
@@ -67,7 +76,7 @@ spec:
                 name: {{ .Values.existingSecret | default (printf "%s-secrets" (include "isitdown.fullname" .)) }}
           {{- end }}
           {{- if .Values.probes.enabled }}
-          {{- if eq .Values.edition "ui" }}
+          {{- if include "isitdown.servesHttp" . }}
           # Liveness is `/health` and nothing else: it must never fail because a
           # provider is unreachable, since restarting is not the answer to
           # somebody else's outage (roadmap 6.9).
@@ -84,8 +93,8 @@ spec:
               port: http
             {{- toYaml .Values.probes.readiness | nindent 12 }}
           {{- else }}
-          # The Light edition serves no HTTP at all, so its probe is the same
-          # script the image's own HEALTHCHECK runs.
+          # A Light edition without `lightHttpPort` serves no HTTP at all, so
+          # its probe is the same script the image's own HEALTHCHECK runs.
           livenessProbe:
             exec:
               command: ["node", "dist/light/healthcheck.js"]

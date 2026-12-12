@@ -7,7 +7,7 @@ import { applySecretFiles } from "../core/secretEnv.ts";
 import { createChatops } from "./chatops.ts";
 import { buildUiRuntime } from "./runtime.ts";
 import { REVISION_CHECK_INTERVAL_MS } from "./incidentRevisions.ts";
-import { readBindHost } from "./bindHost.ts";
+import { readBindHost } from "../core/bindHost.ts";
 import { DatabaseCorruptError } from "./db/open.ts";
 import { NewerDatabaseError, preUpgradeBackupName } from "./db/migrate.ts";
 import { runMigrateDown } from "./migrateDownCommand.ts";

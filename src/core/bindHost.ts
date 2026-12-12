@@ -1,5 +1,7 @@
 /**
- * The address the dashboard listens on. Loopback unless the operator says
+ * The address the dashboard listens on — and the Light edition's optional
+ * health and metrics port (roadmap 11.1), which has the same reason to keep it
+ * to loopback by default. Loopback unless the operator says
  * otherwise: the API token policy (apiToken.ts) leaves every route open when no
  * token is set, which is only safe for an instance only the host can reach.
  * Containers set `BIND_HOST=0.0.0.0` (the published port arrives on the

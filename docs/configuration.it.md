@@ -569,6 +569,27 @@ salvataggio di `config.yml`: solo il file principale è osservato.
 `docker kill -s HUP isitdown-light` lo applica subito; altrimenti lo legge il
 ciclo successivo, perché ogni ciclo rilegge i file.
 
+#### Salute, metriche e un badge — `LIGHT_HTTP_PORT`
+
+La Light edition non ascolta su nessuna porta. Imposta **`LIGHT_HTTP_PORT`** e
+su quella porta risponde esattamente a quattro route di sola lettura (roadmap
+11.1), ognuna uguale a quella della UI edition:
+
+| Route | Risponde |
+|---|---|
+| `GET /health` | `{"ok":true}` finché il processo è attivo — una sonda di liveness. |
+| `GET /ready` | Il report di readiness, `503` se nessun ciclo si è concluso entro tre intervalli o se nell'ultimo sono falliti tutti i provider — vedi [4.3](docker.it.md#43-volumi-healthcheck-utenti). |
+| `GET /metrics` | L'esposizione Prometheus della [6.4](api.it.md#64-metriche-prometheus), senza il contatore del rate limit: questa porta non ha route limitate. |
+| `GET /badge.svg`, `GET /badge/<id>.svg` | Il badge di stato della flotta o di un provider. |
+
+Qualunque altra route dà `404`, e qualunque metodo diverso da `GET`/`HEAD` dà
+`405`. Niente dashboard, niente scritture, niente che contatti un provider: ogni
+risposta viene da ciò che il processo ha già in memoria. Ascolta su `127.0.0.1`
+a meno che `BIND_HOST` non dica altro — dentro un container imposta
+`BIND_HOST=0.0.0.0` e decidi l'esposizione con la mappatura `ports`, come fanno
+le righe commentate in `docker-compose.yml`. Con la porta attiva,
+l'healthcheck dell'immagine interroga `/ready` invece dell'età del file di stato.
+
 ### 3.2 Edizione UI — impostazioni a runtime
 
 L'edizione UI **non** monta alcun `config.yml`; uno presente su disco verrebbe
@@ -768,6 +789,7 @@ prova reale (roadmap 4.5).
 | `LOG_MAX_FILES` | entrambe | | `5` | Quante generazioni ruotate (`.1` … `.5`) sopravvivono accanto al file vivo. |
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Dove leggere `config.yml`. |
 | `DATA_PATH` | Light | | `/app/data/state.json` | Dove tenere il file di stato. |
+| `LIGHT_HTTP_PORT` | Light | | — | Spenta se non impostata. Una porta per `/health`, `/ready`, `/metrics` e il badge di stato — vedi [*Salute, metriche e un badge*](#salute-metriche-e-un-badge--light_http_port). Un valore che non è un numero di porta impedisce l'avvio. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
@@ -800,7 +822,7 @@ prova reale (roadmap 4.5).
 | `BACKUP_WEBDAV_URL` | UI | ✓ | — | Carica anche ogni backup programmato in questa cartella WebDAV; credenziali nell'URL. |
 | `BACKUP_S3_URL` | UI | ✓ | — | Carica anche ogni backup programmato su S3 o uno storage compatibile: `https://KEY:SECRET@host/bucket/prefix?region=…`. |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | entrambe, outpost | | — | Ogni richiesta HTTP passa da questo proxy; gli host in `NO_PROXY` no. Maiuscole o minuscole. Vedi [Proxy e reti senza Internet](docker.it.md#410-proxy-e-reti-senza-internet). |
-| `BIND_HOST` | UI | | `127.0.0.1` | L'indirizzo su cui la dashboard è in ascolto. Per impostazione predefinita è il loopback, ciò che mantiene un'istanza senza `API_TOKEN` raggiungibile solo da questa macchina; le immagini container impostano `0.0.0.0` (la mappatura `ports` di compose decide poi chi può raggiungerla, e pubblica solo su `127.0.0.1`). Per raggiungere la dashboard da un'altra macchina, pubblica su `0.0.0.0` (o imposta `BIND_HOST` su bare metal) **e** imposta `API_TOKEN` — vedi [3.12](#312-raggiungere-lapi-da-un-altro-host) per ciò che una richiesta da fuori questa macchina può fare. |
+| `BIND_HOST` | entrambe | | `127.0.0.1` | L'indirizzo su cui la dashboard è in ascolto — e, nella Light edition, le route di `LIGHT_HTTP_PORT`. Per impostazione predefinita è il loopback, ciò che mantiene un'istanza senza `API_TOKEN` raggiungibile solo da questa macchina; le immagini container impostano `0.0.0.0` (la mappatura `ports` di compose decide poi chi può raggiungerla, e pubblica solo su `127.0.0.1`). Per raggiungere la dashboard da un'altra macchina, pubblica su `0.0.0.0` (o imposta `BIND_HOST` su bare metal) **e** imposta `API_TOKEN` — vedi [3.12](#312-raggiungere-lapi-da-un-altro-host) per ciò che una richiesta da fuori questa macchina può fare. |
 | `PORT` | UI, outpost | | `3000` (`8080` per l'outpost) | Porta HTTP. |
 
 I segreti arrivano tramite `env_file` a runtime; nulla viene incorporato in

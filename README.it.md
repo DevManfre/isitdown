@@ -95,11 +95,11 @@ Anthropic       operational    ████████████████�
 | Poller · Adapter · Diff Engine · Notifier | condivisi | condivisi |
 | Configurazione | `config.yml`, riletto a ogni ciclo | SQLite, modificata dalla dashboard |
 | State store | file JSON, scritture atomiche | SQLite (contiene anche la cronologia) |
-| Server HTTP | assente | Express sulla :3000 |
+| Server HTTP | assente — `/health`, `/ready`, `/metrics` e badge opzionali su `LIGHT_HTTP_PORT` | Express sulla :3000 |
 | Cronologia uptime e grafici | — | viste 7/30/90 giorni, più un calendario annuale per provider |
 | Tema | — | chiaro / scuro / sistema, più varianti ad alto contrasto, per daltonici e OLED e un accento personalizzato |
 | Localizzazione | testo delle notifiche | testo delle notifiche **e** tutta la dashboard, in sei lingue (`en`, `de`, `es`, `fr`, `it`, `pt`) |
-| Impronta | immagine 264MB, nessuna porta in ascolto | 267MB: l'immagine Light più un layer |
+| Impronta | immagine 264MB, nessuna porta in ascolto per impostazione predefinita | 267MB: l'immagine Light più un layer |
 
 Entrambe le edizioni eseguono lo stesso core. Differiscono solo per ciò che viene
 iniettato: da dove arriva la configurazione e dove viene tenuto lo stato.
