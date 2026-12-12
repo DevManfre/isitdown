@@ -33,7 +33,11 @@ export const BUDGET = {
   // 256 -> 257 (+1: calmCeilingMinutes): stable providers read less often,
   // ALE-109 (roadmap 8.5). One number, 0 = off, rather than a switch plus a
   // ceiling: the ceiling is the only thing an operator has to decide.
-  configKeys: 257,
+  // 257 -> 259 (+2: include, history.keep): config.yml fragments, ALE-113
+  // (roadmap 11.4), so a long fleet can be split per team; and how many months
+  // of the transitions log to keep, ALE-114 (roadmap 11.3) — rotation is by
+  // month and fixed, so the count of months is the one thing left to decide.
+  configKeys: 259,
   // +3 (HEARTBEAT_URL, _FAIL_URL, _METHOD), same issue: the UI edition has no
   // config.yml, so the environment is its only way in. The proxy variables of
   // ALE-141 (10.7) are read by Node itself and add nothing here.
@@ -56,7 +60,12 @@ export const BUDGET = {
   // 57 -> 58 (+1: XDG_CACHE_HOME): `isitdown prompt` keeps its cache where
   // the XDG spec says caches go (ALE-120, roadmap 12.3). Not a new knob of
   // ours — a standard variable the operator's shell already sets, or not.
-  envVars: 58,
+  // 58 -> 60 (+2: LIGHT_HTTP_PORT, DATA_PATH in the CLI): the Light edition's
+  // optional health/metrics port, ALE-115 (roadmap 11.1) — off when unset, and
+  // its host reuses BIND_HOST rather than a LIGHT_HTTP_HOST of its own. The
+  // other is not new: `isitdown history`/`report` (ALE-114) read the Light
+  // edition's own DATA_PATH to find its log, counted again for the CLI.
+  envVars: 60,
   subsystems: 9,
   targets: 13,
   adapters: 30,
