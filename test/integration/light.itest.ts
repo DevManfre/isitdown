@@ -264,3 +264,35 @@ test("the entrypoint stays alive between cycles and shuts down cleanly on SIGTER
     await h.close();
   }
 });
+
+test("roadmap 11.2: saving config.yml polls a new provider at once, and a broken save keeps polling the old one", async () => {
+  const h = await harness();
+  try {
+    const runtime = await build(h);
+    await runtime.scheduler.start();
+    assert.doesNotMatch(await readFile(h.dataPath, "utf8"), /"second"/);
+
+    // The interval is a minute: only the reload can make this appear in time.
+    const original = await readFile(h.configPath, "utf8");
+    const baseUrl = /baseUrl: (\S+)/.exec(original)?.[1] ?? "";
+    const withSecond = original.replace(
+      "\nnotifications:",
+      `  - name: Second\n    id: second\n    adapter: statuspage\n    baseUrl: ${baseUrl}\n\nnotifications:`,
+    );
+    await writeFile(h.configPath, withSecond, "utf8");
+    const deadline = Date.now() + 5_000;
+    while (!(await readFile(h.dataPath, "utf8")).includes('"second"')) {
+      assert.ok(Date.now() < deadline, "the saved provider was never polled");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    // A broken save, then a cycle: it runs, on the configuration that loaded last.
+    await writeFile(h.configPath, "services: [", "utf8");
+    assert.equal(await runtime.reloadConfig("signal"), "rejected");
+    const result = await runtime.scheduler.triggerNow();
+    assert.deepEqual(result.results.map((entry) => entry.providerId).sort(), ["fake", "second"]);
+    await runtime.close();
+  } finally {
+    await h.close();
+  }
+});

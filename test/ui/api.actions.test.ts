@@ -13,6 +13,7 @@ const silent = createLogger("error", () => {});
 interface Api {
   runtime: UiRuntime;
   post: (path: string, body?: unknown) => Promise<{ status: number; body: unknown }>;
+  request: (method: string, path: string, body?: unknown) => Promise<{ status: number; body: unknown }>;
   close: () => Promise<void>;
 }
 
@@ -24,17 +25,19 @@ async function api(env: NodeJS.ProcessEnv = {}): Promise<Api> {
   const server: Server = runtime.app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
   const { port } = server.address() as AddressInfo;
+  const request = async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, body: text === "" ? undefined : (JSON.parse(text) as unknown) };
+  };
   return {
     runtime,
-    post: async (path, body) => {
-      const response = await fetch(`http://127.0.0.1:${port}${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      const text = await response.text();
-      return { status: response.status, body: text === "" ? undefined : (JSON.parse(text) as unknown) };
-    },
+    post: (path, body) => request("POST", path, body),
+    request,
     close: async () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await runtime.close();
@@ -81,6 +84,21 @@ test("Mute writes the same mutedUntil the dashboard's own mute does, two hours b
     assert.ok(Math.abs(until - (before + 120 * 60_000)) < 5_000, `mutedUntil ${until} is not two hours out`);
     const stored = app.runtime.listAllServices().find((service) => service.id === "github");
     assert.equal(stored?.mutedUntil, (body as { mutedUntil: string }).mutedUntil);
+  } finally {
+    await app.close();
+  }
+});
+
+test("roadmap 12.1: DELETE on the mute clears it, and a provider that does not exist is a 404", async () => {
+  const app = await api();
+  try {
+    assert.equal((await app.post("/providers/github/mute", { minutes: 30 })).status, 200);
+    const { status, body } = await app.request("DELETE", "/providers/github/mute");
+    assert.equal(status, 200);
+    assert.deepEqual(body, { mutedUntil: null });
+    const stored = app.runtime.listAllServices().find((service) => service.id === "github");
+    assert.equal(stored?.mutedUntil, undefined);
+    assert.equal((await app.request("DELETE", "/providers/ghost/mute")).status, 404);
   } finally {
     await app.close();
   }

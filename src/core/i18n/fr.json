@@ -114,7 +114,7 @@
   "public.empty": "Aucun service n'est encore publié.",
   "public.generated": "Dernière vérification {at}. Cette page est générée par IsItDown à partir de la page d'état publique de chaque fournisseur.",
 
-  "cli.usage": "usage : isitdown <commande>\n\nCommandes :\n  watch    affiche la flotte d'une instance de l'édition UI en cours d'exécution et se met à jour aux changements\n  mcp      expose l'état et l'historique de la flotte à un assistant IA via MCP (stdio)\n  status   affiche la flotte une fois, en texte ou JSON, avec un code de sortie pour les scripts\n  doctor   vérifie la santé d'une instance — cycle, canaux, disque, base, sauvegarde — en liste ✓/✗\n  discover lit les fichiers d'un projet et propose les fournisseurs dont il dépend\n  import   lit l'export d'un autre outil de supervision et propose les fournisseurs qui en découlent\n  init     écrit config.yml et .env de l'édition Light en répondant à trois questions\n\nExécutez 'isitdown <commande> --help' pour ses options.\n",
+  "cli.usage": "usage : isitdown <commande>\n\nCommandes :\n  watch    affiche la flotte d'une instance de l'édition UI en cours d'exécution et se met à jour aux changements\n  mcp      expose l'état et l'historique de la flotte à un assistant IA via MCP (stdio)\n  status   affiche la flotte une fois, en texte ou JSON, avec un code de sortie pour les scripts\n  doctor   vérifie la santé d'une instance — cycle, canaux, disque, base, sauvegarde — en liste ✓/✗\n  discover lit les fichiers d'un projet et propose les fournisseurs dont il dépend\n  import   lit l'export d'un autre outil de supervision et propose les fournisseurs qui en découlent\n  init     écrit config.yml et .env de l'édition Light en répondant à trois questions\n  prompt   affiche le pire état de la flotte en un symbole, pour un prompt ou tmux\n  mute     met un fournisseur en sourdine un moment ; unmute la lève\n  poll     interroge maintenant la flotte, ou un seul fournisseur\n  annotate marque un moment sur les graphiques, comme un déploiement\n\nExécutez 'isitdown <commande> --help' pour ses options.\n",
   "cli.error.unknownCommand": "commande inconnue : {command}",
   "cli.error.missingValue": "{option} nécessite une valeur",
   "cli.error.unknownOption": "option inconnue : {option}",
@@ -289,5 +289,28 @@
   "self-monitor.component.polling": "Interrogation",
   "self-monitor.component.adapters": "Adaptateurs",
   "self-monitor.component.notifications": "Notifications",
-  "self-monitor.component.database": "Base de données"
+  "self-monitor.component.database": "Base de données",
+
+  "cli.write.usage": "usage : isitdown mute <fournisseur> [<durée>]\n        isitdown unmute <fournisseur>\n        isitdown poll [<fournisseur>]\n        isitdown annotate <libellé> [--provider <id>] [--at <instant>]\n\nModifie une instance de l'édition UI en cours d'exécution. Depuis un terminal, chaque commande demande d'abord confirmation (y/N).\n\n  <durée>      90m, 2h, 1d ou 1h30m (par défaut : deux heures)\n  --provider   le fournisseur concerné par l'annotation (par défaut : toute la flotte)\n  --at         quand c'est arrivé, ISO 8601 (par défaut : maintenant)\n  --url        instance à modifier (par défaut : $ISITDOWN_URL, puis http://localhost:3000)\n  --token      jeton d'API avec le scope de la commande : mute pour mute et unmute,\n               push pour poll, annotations:write pour annotate\n               (par défaut : $ISITDOWN_TOKEN, puis $API_TOKEN)\n  --yes, -y    ne pas demander — ce que passe un script\n",
+  "cli.write.error.unexpected": "argument inattendu : {value}",
+  "cli.write.error.missingProvider": "quel fournisseur ? Donnez son id, par exemple github",
+  "cli.write.error.invalidDuration": "ce n'est pas une durée : {value} — utilisez 90m, 2h, 1d ou 1h30m",
+  "cli.write.error.missingLabel": "annotate a besoin d'un libellé, par exemple isitdown annotate \"deploy v3\"",
+  "cli.write.error.invalidAt": "--at n'est pas une date et heure : {value}",
+  "cli.write.error.unauthorized": "cette instance demande un jeton : passez --token ou définissez ISITDOWN_TOKEN, avec le scope {scope}",
+  "cli.write.error.forbidden": "ce jeton n'a pas le scope {scope} : créez-en un qui l'a dans les réglages des jetons d'API du tableau de bord",
+  "cli.write.error.refused": "l'instance a refusé : {reason}",
+  "cli.write.confirm.mute": "Mettre {provider} en sourdine pendant {minutes} minutes sur {url} ?",
+  "cli.write.confirm.muteDefault": "Mettre {provider} en sourdine pendant deux heures sur {url} ?",
+  "cli.write.confirm.unmute": "Réactiver {provider} sur {url} ?",
+  "cli.write.confirm.pollAll": "Interroger maintenant tous les fournisseurs sur {url} ?",
+  "cli.write.confirm.pollOne": "Interroger maintenant {provider} sur {url} ?",
+  "cli.write.confirm.annotate": "Ajouter l'annotation « {label} » à {at} sur {url} ?",
+  "cli.write.cancelled": "annulé : rien n'a été modifié",
+  "cli.write.done.mute": "{provider} en sourdine jusqu'à {until}",
+  "cli.write.done.unmute": "{provider} n'est plus en sourdine",
+  "cli.write.done.poll": "{providers} fournisseurs interrogés : {failed} en échec, {changes} changements",
+  "cli.write.done.annotate": "annotation n°{id} ajoutée à {at}",
+  "cli.prompt.usage": "usage : isitdown prompt [--url <url>] [--token <jeton>] [--format <modèle>]\n\nAffiche le pire état de la flotte sous forme d'un court symbole, pour un prompt de shell\nou la barre d'état de tmux : rien si tout est opérationnel, « ◐ 2 » si deux sont dégradés,\n« ● GitHub » si GitHub est en panne. N'attend jamais le réseau : répond depuis un cache\n(~/.cache/isitdown/prompt.json) et le rafraîchit en arrière-plan dès qu'il a une minute.\nUne instance injoignable n'affiche rien.\n\n  --url     instance à lire (par défaut : $ISITDOWN_URL, puis http://localhost:3000)\n  --token   jeton d'API en lecture seule (par défaut : $ISITDOWN_TOKEN, puis $API_TOKEN)\n  --format  un modèle avec {symbol}, {count} et {name}\n            (par défaut : \"{symbol} {count}\", \"{symbol} {name}\" en cas de panne)\n",
+  "cli.prompt.error.usage": "isitdown prompt accepte --url, --token et --format, chacun avec une valeur"
 }

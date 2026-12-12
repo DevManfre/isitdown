@@ -7,7 +7,9 @@ open next to their logs instead of a browser tab (roadmap 17.7). Its `watch`
 command is a **read-only client** of the UI edition's HTTP API — not a second dashboard and
 not a second engine — so everything it shows also appears at
 `http://localhost:3000`, and none of it can change anything on the instance
-it points at.
+it points at. The few commands that do write — `mute`, `unmute`, `poll`,
+`annotate` ([10.11](#1011-isitdown-mute-unmute-poll-annotate)) — are separate,
+need a token with the right scope, and ask before they act.
 
 ```bash
 node dist/cli/index.js watch --url http://localhost:3000
@@ -386,3 +388,89 @@ Nothing is written until every question is answered: Ctrl-D, or input that
 ends, cancels with the folder as it was. An existing `config.yml` or `.env` is
 replaced only after a yes. Exit code `0` when the files were written and the
 check and the test passed, `1` otherwise.
+
+### 10.11 `isitdown mute`, `unmute`, `poll`, `annotate`
+
+```
+usage: isitdown mute <provider> [<duration>]
+       isitdown unmute <provider>
+       isitdown poll [<provider>]
+       isitdown annotate <label> [--provider <id>] [--at <time>]
+```
+
+The only commands that change the instance they point at (roadmap 12.1) —
+kept apart from `watch`, `status`, `doctor` and `mcp`, which cannot write by
+construction and stay that way.
+
+| Command | Sends | Token scope |
+|---|---|---|
+| `mute github 2h` | `POST /providers/github/mute` with `{ minutes: 120 }`; no duration is the server's two hours. Durations: `90m`, `2h`, `1d`, `1h30m`, or bare minutes. | `mute` |
+| `unmute github` | `DELETE /providers/github/mute` | `mute` |
+| `poll` / `poll github` | `POST /poll` — the whole fleet, or `{ provider }` for that one alone | `push` |
+| `annotate "deploy v3" --provider github --at 2026-12-11T09:30+01:00` | `POST /annotations` — no `--provider` is the whole fleet, no `--at` is now | `annotations:write` |
+
+Run from a terminal, each asks first — `Mute github for 120 minutes on
+http://localhost:3000? [y/N]` — and anything but `y` changes nothing. `--yes`
+(`-y`) skips the question; a script whose stdin is not a terminal is never
+asked. `--url` and `--token` fall back to the same variables as
+[`status`](#108-isitdown-status); the token needs the scope in the table
+([3.12](configuration.md#312-reaching-the-api-from-another-host)), and a missing one or one without
+it is refused with the sentence that names the scope. On the instance's own
+machine with no `API_TOKEN` set, no token is needed, as for the dashboard.
+
+Exit code `0` when done, `1` when refused, unreachable or declined, `64` on a
+usage error. A deploy pipeline's marker, unattended:
+
+```bash
+node dist/cli/index.js annotate "deploy $CI_COMMIT_SHORT_SHA" --yes
+```
+
+### 10.12 `isitdown prompt`
+
+```
+usage: isitdown prompt [--url <url>] [--token <token>] [--format <template>]
+```
+
+The fleet's worst state as one short symbol, for a shell prompt or a tmux
+status line (roadmap 12.3): **nothing** when every provider is operational,
+`◐ 2` when two are degraded, `● GitHub` when GitHub is down (`● GitHub +1`
+when another is too). `--format` takes a template with `{symbol}`, `{count}`
+and `{name}`, e.g. `--format '[{symbol} {name}]'`.
+
+It never waits for the network. It answers from a cache,
+`$XDG_CACHE_HOME/isitdown/prompt.json` (`~/.cache/isitdown/` by default), and
+once that is a minute old starts a detached `isitdown prompt --refresh` and
+answers with what the cache says now — the prompt is one refresh behind,
+never late. An instance it cannot reach prints nothing and exits `0`: a
+prompt is no place for an error. The command's own work is about 20 ms; Node's
+startup adds 60 or so before it, so on a slow machine prefer tmux's
+`status-interval` or Starship's `command_timeout` over a prompt on every
+keystroke.
+
+**Starship** — `~/.config/starship.toml`:
+
+```toml
+[custom.isitdown]
+command = "isitdown prompt"
+when = true
+format = "[$output]($style) "
+style = "bold yellow"
+```
+
+**oh-my-zsh** — `~/.zshrc`:
+
+```zsh
+setopt PROMPT_SUBST
+RPROMPT='$(isitdown prompt)'
+```
+
+**tmux** — `~/.tmux.conf`:
+
+```tmux
+set -g status-right '#(isitdown prompt) %H:%M'
+set -g status-interval 15
+```
+
+`isitdown` stands for however the CLI is run here — `node
+/path/to/isitdown/dist/cli/index.js`, or an alias for it. `ISITDOWN_URL` and
+`ISITDOWN_TOKEN` in the shell's environment point it at the instance.

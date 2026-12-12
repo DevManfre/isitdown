@@ -4,7 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.61.0 — 2026-12-12
+
+### CLI
+
+- ✨ add mute, unmute, poll, annotate and isitdown prompt
+
+### API
+
+- ✨ add DELETE /providers/:id/mute and a single-provider POST /poll
+
+### LIGHT
+
+- ✨ reload config.yml on save or SIGHUP, keep the last good one
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling to 58 for XDG_CACHE_HOME
+
 ## v2.60.0 — 2026-12-11
+
+### RELEASE
+
+- 🔖 bump the version to 2.60.0
 
 ### CLI
 

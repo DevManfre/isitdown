@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFileConfigSource, loadConfig } from "../../src/light/config/loadConfig.ts";
+import { loadConfig } from "../../src/light/config/loadConfig.ts";
 
 async function configFile(body: string): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "isitdown-config-"));
@@ -329,15 +329,6 @@ routing:
     minSeverity: critical
 `);
   await assert.rejects(() => loadConfig(path, {}), /minSeverity/);
-});
-
-test("the config source reads the file on every load, so an edit applies without a restart", async () => {
-  const path = await configFile(MINIMAL);
-  const source = createFileConfigSource(path, {});
-  assert.equal((await source.load()).polling.intervalMinutes, 3);
-
-  await writeFile(path, `pollIntervalMinutes: 9\n${MINIMAL}`, "utf8");
-  assert.equal((await source.load()).polling.intervalMinutes, 9);
 });
 
 test("the file's adaptive polling keys reach the runtime config", async () => {

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
 import { readiness } from "../readiness.ts";
 import { buildStatusBody } from "../statusBody.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
@@ -12,6 +13,9 @@ import type { UiRuntimeCore } from "../runtime.ts";
  * through the scheduler, which means the notification path stays
  * diff engine → dispatcher exactly as a scheduled cycle would.
  */
+/** `POST /poll`'s optional body (roadmap 12.1). */
+const pollBody = z.object({ provider: z.string().min(1).optional() }).strict();
+
 export function statusRoutes(runtime: UiRuntimeCore): Router {
   const router = Router();
   // The routes are mounted while the runtime is built, before the server
@@ -69,8 +73,20 @@ export function statusRoutes(runtime: UiRuntimeCore): Router {
     res.json(body);
   });
 
-  router.post("/poll", async (_req, res) => {
-    const result = await runtime.scheduler.triggerNow();
+  router.post("/poll", async (req, res) => {
+    // Roadmap 12.1: `{ provider }` reads that one alone (`isitdown poll github`);
+    // no body is the whole fleet, as it always was.
+    const parsed = pollBody.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: "the body is either empty or { provider: <id> }" } });
+      return;
+    }
+    const only = parsed.data.provider;
+    if (only !== undefined && !runtime.listAllServices().some((service) => service.id === only)) {
+      res.status(404).json({ error: { message: `no provider called ${only}` } });
+      return;
+    }
+    const result = only === undefined ? await runtime.scheduler.triggerNow() : await runtime.scheduler.triggerFor(only);
     res.json({
       providers: result.results.length,
       failed: result.results.filter((entry) => !entry.ok).length,
