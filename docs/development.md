@@ -907,9 +907,10 @@ the cosign signature, SBOM and provenance the release attaches:
   and Renovate proposes the new digest when the tag is republished. When Debian has fixed a CVE that the
   newest distroless digest still carries, the `tools` stage lays that one
   package from trixie-security over the base, with its dpkg record, until a
-  digest built with the fix lands — today `libssl3t64` 3.5.10 (December 2026).
-  Node itself does not load it: Node bundles its own OpenSSL, which only a Node
-  release moves. Third-party
+  digest built with the fix lands — none today: the last one, `libssl3t64`
+  3.5.10, went when the digest built with it arrived. Node itself never loads
+  the system libssl: it bundles its own OpenSSL, which only a Node release
+  moves. Third-party
   actions in the new workflows are pinned by commit with the version in a
   comment; Renovate moves them with the GitHub Actions group.
 
