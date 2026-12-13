@@ -57,9 +57,9 @@ export function decodeKeys(data: string): Key[] {
       continue;
     }
     if (data[i] === "\x1b") {
-      const unknown = /^\x1b(\[[0-9;]*[~A-Za-z]|O[A-Za-z])/.exec(data.slice(i));
+      const unknown = /^(\[[0-9;]*[~A-Za-z]|O[A-Za-z])/.exec(data.slice(i + 1));
       if (unknown !== null) {
-        i += unknown[0].length;
+        i += 1 + unknown[0].length;
         continue;
       }
       keys.push({ name: "escape" });
