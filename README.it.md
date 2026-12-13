@@ -35,7 +35,7 @@ In questa pagina: [1. Cosa fa](#1-cosa-fa) · [2. Avvio rapido](#2-avvio-rapido)
 
 Il manuale, un file per sezione:
 
-- [3. Configurazione](docs/configuration.it.md) — `config.yml`, impostazioni a runtime, segreti, provider, canali, instradamento, politica di consegna
+- [3. Configurazione](docs/configuration.it.md) — `config.yml`, impostazioni a runtime, segreti, provider, canali, instradamento, politica di consegna; [ricette](docs/recipes/README.it.md), un `config.yml` pronto per cinque casi comuni
 - [4. Docker](docs/docker.it.md) — immagini, profili Compose, volumi e probe, Kubernetes, outpost
 - [5. Verificare un deployment](docs/verifying.it.md) — controlli rapidi, la dashboard, una notifica end-to-end, risoluzione dei problemi
 - [6. API HTTP](docs/api.it.md) — ogni route, le metriche, gli aggiornamenti live, i badge

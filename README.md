@@ -35,7 +35,7 @@ On this page: [1. What it does](#1-what-it-does) · [2. Quick start](#2-quick-st
 
 The manual, one file per section:
 
-- [3. Configuration](docs/configuration.md) — `config.yml`, runtime settings, secrets, providers, channels, routing, delivery policy
+- [3. Configuration](docs/configuration.md) — `config.yml`, runtime settings, secrets, providers, channels, routing, delivery policy; [recipes](docs/recipes/README.md), a ready `config.yml` for five common cases
 - [4. Docker](docs/docker.md) — images, Compose profiles, volumes and probes, Kubernetes, outposts
 - [5. Verifying a deployment](docs/verifying.md) — smoke checks, the dashboard, an end-to-end notification, troubleshooting
 - [6. HTTP API](docs/api.md) — every route, the metrics, live updates, badges

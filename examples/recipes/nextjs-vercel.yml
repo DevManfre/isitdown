@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DevManfre/isitdown/main/schema/config.schema.json
+# Recipe: a Next.js app on Vercel — docs/recipes/nextjs-vercel.md
+#
+# The base path (providers + one channel) plus three things: the rest of the
+# stack the app ships through, a probe on the app's own health route, and one
+# group so "is my deploy path healthy?" has one answer. Secrets come from .env.
+
+services:
+  - id: vercel
+    name: Vercel
+    adapter: statuspage
+    baseUrl: https://www.vercel-status.com
+    group: my-app
+  - id: github
+    name: GitHub
+    adapter: statuspage
+    baseUrl: https://www.githubstatus.com
+    group: my-app
+  - id: npm
+    name: npm
+    adapter: statuspage
+    baseUrl: https://status.npmjs.org
+    group: my-app
+  - id: cloudflare
+    name: Cloudflare
+    adapter: statuspage
+    baseUrl: https://www.cloudflarestatus.com
+    group: my-app
+  # The database. Supabase here; PlanetScale (https://www.planetscalestatus.com)
+  # and Turso, Upstash or MongoDB are in the catalog the same way.
+  - id: supabase
+    name: Supabase
+    adapter: statuspage
+    baseUrl: https://status.supabase.com
+    group: my-app
+  # Your own app: the only entry no vendor page can answer for.
+  - id: my-app-health
+    name: My app
+    adapter: http
+    baseUrl: https://my-app.example.com
+    group: my-app
+    options:
+      path: "/api/health"
+      expectStatus: "200-299"
+      slowMs: "1500"
+
+notifications:
+  telegram:
+    enabled: true
+    botToken: "${TELEGRAM_BOT_TOKEN}"
+    chatId: "${TELEGRAM_CHAT_ID}"
