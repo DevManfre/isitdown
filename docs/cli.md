@@ -35,7 +35,8 @@ The view is one screen, redrawn in place: the fleet — provider, status, since
 when it has held that status, and the timestamp of the last sample — and,
 below it, a trailing queue of the most recent status changes as they arrive.
 There is no navigation, no chart, and no second screen; that is deliberate,
-not an interim state (see the parent issue's scope note). `Ctrl+C` quits.
+not an interim state (see the parent issue's scope note) — the keyboard view
+is its own command, [`isitdown tui`](#1014-isitdown-tui). `Ctrl+C` quits.
 
 ### 10.2 `isitdown discover`
 
@@ -509,3 +510,44 @@ Both read `--file`, defaulting to `transitions.jsonl` beside `$DATA_PATH` (the
 variable the Light edition itself reads, so `docker exec` needs no flag) and
 otherwise `data/transitions.jsonl` under the current folder. A line a crash cut
 short is skipped and counted on stderr, never in the output.
+
+### 10.14 `isitdown tui`
+
+`watch` with a keyboard (roadmap 12.4): the same instance, browsed rather than
+watched.
+
+```
+usage: isitdown tui [--url <url>] [--token <token>] [--refresh <seconds>]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--url` | `$ISITDOWN_URL`, then `http://localhost:3000` | The UI edition instance to read. |
+| `--token` | `$ISITDOWN_TOKEN`, then `$API_TOKEN` | An API token ([6](api.md#6-http-api)). Without one the TUI only reads, and the write keys are not offered. |
+| `--refresh` | `30` | Seconds between reads of the provider list. |
+
+Two screens. The **list** shows every provider with its status in words,
+its 90-day uptime and whether it is muted; `/` filters it by name or id as
+you type, and it scrolls under the cursor however long the fleet is. **Enter**
+opens a provider: its components, its open incidents, its last 90 days as one
+Unicode glyph per day — `█` operational, `▆` degraded, `▄` partial outage,
+`▂` major outage, `·` no data, so the chart reads without colour — with the
+window's incident count and downtime, and its most recent incidents.
+
+| Key | Does |
+|---|---|
+| `↑` `↓` or `j` `k`, `PgUp` `PgDn` | move |
+| `Enter` or `→` | open the provider |
+| `Esc`, `←` or `Backspace` | back to the list; in the filter, clear it |
+| `/` | filter the list |
+| `r` | read again now |
+| `m` / `u` / `p` | mute (the instance's default length), unmute, poll — with a token only, and after a y/N |
+| `q` or `Ctrl+C` | quit |
+
+The write keys are the write commands of
+[10.11](#1011-isitdown-mute-unmute-poll-annotate) behind a key: the same
+routes, the same scopes, the same y/N, and a refusal says which scope the
+token lacks. The screen fits any terminal from 80×24 down and redraws on a
+resize. It needs one, too: piped or run from a script it stops and points
+at `isitdown status --json`. No dependency was added for it — escape codes by
+hand, like `watch`.

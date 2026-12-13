@@ -96,7 +96,7 @@ export interface WriteDeps {
 
 const provider = (id: string): string => encodeURIComponent(id);
 
-function question(action: WriteAction, url: string): string {
+export function question(action: WriteAction, url: string): string {
   switch (action.command) {
     case "mute":
       return action.minutes === undefined
@@ -113,7 +113,7 @@ function question(action: WriteAction, url: string): string {
   }
 }
 
-async function perform(action: WriteAction, api: WriteApi): Promise<string> {
+export async function perform(action: WriteAction, api: WriteApi): Promise<string> {
   switch (action.command) {
     case "mute": {
       const body = action.minutes === undefined ? undefined : { minutes: action.minutes };
@@ -136,7 +136,7 @@ async function perform(action: WriteAction, api: WriteApi): Promise<string> {
   }
 }
 
-function describeFailure(error: unknown, args: WriteArgs): string {
+export function describeFailure(error: unknown, args: WriteArgs): string {
   const scope = SCOPE[args.action.command];
   if (error instanceof Unreachable) return translate("cli.watch.error.network", { url: args.url, reason: error.message });
   if (error instanceof WriteRefused) {
