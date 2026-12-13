@@ -172,3 +172,19 @@ test("the chart never renders two of anything that writes the same volume", asyn
   assert.equal(values.replicaCount, 1);
   assert.match(deployment, /type: Recreate/);
 });
+
+test("the chart gives a Light edition with lightHttpPort the UI edition's probes and Service", async () => {
+  // Roadmap 11.1. No `helm` here, so this pins the wiring rather than a render:
+  // off by default, and every HTTP-only piece gated on the same helper.
+  const values = parse(await read("deploy/helm/isitdown/values.yaml")) as { lightHttpPort: string };
+  assert.equal(values.lightHttpPort, "");
+
+  const helpers = await read("deploy/helm/isitdown/templates/_helpers.tpl");
+  assert.match(helpers, /define "isitdown.servesHttp"[\s\S]*or \(eq \.Values\.edition "ui"\) \.Values\.lightHttpPort/);
+
+  const deployment = await read("deploy/helm/isitdown/templates/deployment.yaml");
+  assert.equal(deployment.match(/if include "isitdown\.servesHttp" \./g)?.length, 2, "ports and probes");
+  assert.match(deployment, /name: LIGHT_HTTP_PORT/);
+  const service = await read("deploy/helm/isitdown/templates/service.yaml");
+  assert.match(service, /^\{\{- if include "isitdown\.servesHttp" \. \}\}/);
+});

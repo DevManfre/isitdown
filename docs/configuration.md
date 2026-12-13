@@ -117,6 +117,8 @@ notifications:
 | `correlationThreshold` | `0` | 0–100. Correlated-outage detection (roadmap 2.7): how many providers have to go bad inside `correlationWindowMinutes` before the cycle sends one "this looks like a shared failure" alert instead of one per provider. `0` and `1` are off, which is the default — this is the only setting here that *replaces* alerts. |
 | `correlationWindowMinutes` | `10` | 1–1440. How wide that window is. Wider catches a shared failure that rolls across status pages slowly, and risks folding two unrelated bad days into one. |
 | `locale` | `en` | A lowercase locale tag; the build ships `en`, `it`, `de`, `es`, `fr` and `pt`, and anything else falls back to `en`. |
+| `include` | — | Files merged into this one, as globs relative to its folder (`providers/*.yml`). See *Splitting `config.yml` — `include`* below. |
+| `history.keep` | `12` | 1–120. Months of the transitions log to keep, the current one included. See *What changed, and when — the transitions log* below. |
 | `services[].id` | — | Required. Lowercase slug; it keys the stored state. |
 | `services[].adapter` | — | Required. `statuspage` covers every Atlassian-hosted page; `instatus`, `betterstack`, `cachet`, `uptimekuma` and `uptimecom` cover those hosted and self-hosted platforms; `rss` reads any RSS or Atom incident feed; `imap` reads a vendor's notices out of a mailbox (see below); `html` scrapes a page that publishes neither and `watchdog` reports any change to a page's text (see below); `slack`, `aws`, `gcp` and `azure` read those providers' own shapes; `http` probes an endpoint of your own rather than a status page, `sequence` chains two or three requests for an API behind a login, and `tcp` and `dns` probe a port and a name that speak no HTTP at all, and `icmp` and `docker` probe the homelab's own boxes (see below); `json` maps any JSON document onto a status, and `isitdown`, `upptime`, `statusio`, `githubactions`, `openstatus`, `sorry`, `cstate`, `datadog` and `registry` are described under *Other status platforms, other instances, and developer signals*. |
 | `services[].enabled` | `true` | `false` keeps the entry but stops polling it. |
@@ -509,6 +511,93 @@ folds like a status page's: some containers down is `partial_outage`, all of
 them `major_outage`. An engine that cannot be reached is a failed read, not an
 outage of every container.
 
+#### Splitting `config.yml` — `include`
+
+A long fleet reads better as one fragment per team or per concern, beside the
+main file (roadmap 11.4):
+
+```yaml
+# config.yml
+include: ["providers/*.yml", "channels.yml"]
+pollIntervalMinutes: 3
+```
+
+```yaml
+# providers/payments.yml
+services:
+  - name: Stripe
+    id: stripe
+    adapter: statuspage
+    baseUrl: https://status.stripe.com
+```
+
+The rules are few, and stated so the merged file is never a surprise:
+
+- **Patterns are globs relative to the folder `config.yml` is in**, and may not
+  leave it: an absolute path, a `..` or a symlink pointing out is refused.
+- **Lists concatenate** — `services`, `routing`, `recipients` — main file
+  first, then each pattern's matches in file-name order. Routing rules are
+  ordered, so where a rule lands is decided by the order of `include`.
+- **Mappings merge key by key** — `notifications`, `delivery`, `egress`. The
+  same key in two files, the same scalar setting in two files, or the same
+  `id` twice in a list is an error that names both files.
+- **One level deep.** A fragment with an `include:` of its own is refused, which
+  also rules out a cycle. A pattern that matches nothing is refused too: a
+  typo there is a fleet that quietly shrank.
+- The merged document is checked by the one schema, so `${VAR}` references
+  work in fragments as in the main file, and a problem in a fragment is
+  reported against the fragment and its line:
+  `services.4.baseUrl (in providers/payments.yml, line 5): Invalid url`.
+
+Saving a fragment does not trigger the instant reload saving `config.yml` does
+— only the main file is watched. `docker kill -s HUP isitdown-light` applies it
+at once; otherwise the next cycle reads it, since every cycle re-reads the files.
+
+#### What changed, and when — the transitions log
+
+The state file holds the present only. Beside it, in the same data volume, the
+Light edition appends **`transitions.jsonl`**: one JSON line per status change —
+a provider's, or one of its components' — with the status before and after, the
+time of the reading, and the incidents open at that moment (roadmap 11.3). Never
+one line per poll: a calm provider writes nothing, so a year of a quiet fleet is
+a few kilobytes.
+
+```json
+{"v":1,"at":"2026-10-03T14:00:00.000Z","provider":"github","from":"operational","to":"major_outage","incidents":[{"id":"x1","name":"Git operations degraded"}]}
+```
+
+`from` is `null` the first time a provider or component is ever read. The file
+rotates by month: once a change for a new month arrives, the finished month
+moves aside to `transitions-2026-10.jsonl`, and the newest `history.keep` months
+are kept (twelve by default, the current one included). Lines are only ever
+appended, so a container killed mid-write leaves at worst one cut-short last
+line, which every reader skips and the next write closes off.
+
+Two commands read it without any running instance —
+[`isitdown history` and `isitdown report`](cli.md#1013-isitdown-history-and-isitdown-report):
+the changes as a list, and a month's uptime report as Markdown.
+
+#### Health, metrics and a badge — `LIGHT_HTTP_PORT`
+
+The Light edition listens on no port. Set **`LIGHT_HTTP_PORT`** and it answers
+exactly four read-only routes on it (roadmap 11.1), each the same as the UI
+edition's:
+
+| Route | Answers |
+|---|---|
+| `GET /health` | `{"ok":true}` while the process is up — a liveness probe. |
+| `GET /ready` | The readiness report, `503` when no cycle has completed within three intervals or every provider failed in the last one — see [4.3](docker.md#43-volumes-healthchecks-users). |
+| `GET /metrics` | The Prometheus exposition of [6.4](api.md#64-prometheus-metrics), minus the rate-limit counter: this port has no rate-limited route. |
+| `GET /badge.svg`, `GET /badge/<id>.svg` | The fleet's or one provider's status badge. |
+
+Anything else is a `404`, and anything but `GET`/`HEAD` a `405`. No dashboard,
+nothing that writes, nothing that reaches a provider: every answer comes from
+what the process already holds. It binds to `127.0.0.1` unless `BIND_HOST` says
+otherwise — inside a container, set `BIND_HOST=0.0.0.0` and decide exposure
+with the `ports` mapping, as the commented lines in `docker-compose.yml` do.
+With the port on, the image's healthcheck asks `/ready` instead of the state
+file's age.
+
 ### 3.2 UI edition — runtime settings
 
 The UI edition mounts **no** `config.yml`; one on disk would be ignored.
@@ -697,7 +786,8 @@ notification (roadmap 4.5).
 | `LOG_MAX_BYTES` | both | | `5242880` | Size at which `LOG_FILE` rotates. |
 | `LOG_MAX_FILES` | both | | `5` | How many rotated generations (`.1` … `.5`) survive beside the live file. |
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Where to read `config.yml`. |
-| `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. |
+| `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. The transitions log, `transitions.jsonl`, goes beside it. |
+| `LIGHT_HTTP_PORT` | Light | | — | Off when unset. A port for `/health`, `/ready`, `/metrics` and the status badge — see [*Health, metrics and a badge*](#health-metrics-and-a-badge--light_http_port). A value that is not a port number refuses the start. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | The key being rotated out. A file it opens is re-encrypted with `SECRETS_KEY` at startup; remove it after that start. |
@@ -730,7 +820,7 @@ notification (roadmap 4.5).
 | `BACKUP_WEBDAV_URL` | UI | ✓ | — | Also upload each scheduled backup to this WebDAV folder; credentials in the URL. |
 | `BACKUP_S3_URL` | UI | ✓ | — | Also upload each scheduled backup to S3 or an S3-compatible store: `https://KEY:SECRET@host/bucket/prefix?region=…`. |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | both, outpost | | — | Every HTTP request goes through this proxy; hosts in `NO_PROXY` do not. Upper or lower case. See [Proxies and networks with no Internet](docker.md#410-proxies-and-networks-with-no-internet). |
-| `BIND_HOST` | UI | | `127.0.0.1` | The address the dashboard listens on. Loopback by default, which is what keeps an instance with no `API_TOKEN` reachable only from this machine; the container images set `0.0.0.0` (the compose `ports` mapping then decides who can reach it, and publishes on `127.0.0.1` only). To reach the dashboard from another machine, publish on `0.0.0.0` (or set `BIND_HOST` on bare metal) **and** set `API_TOKEN` — see [3.12](#312-reaching-the-api-from-another-host) for what a request off this machine may then do. |
+| `BIND_HOST` | both | | `127.0.0.1` | The address the dashboard listens on — and, in the Light edition, the `LIGHT_HTTP_PORT` routes. Loopback by default, which is what keeps an instance with no `API_TOKEN` reachable only from this machine; the container images set `0.0.0.0` (the compose `ports` mapping then decides who can reach it, and publishes on `127.0.0.1` only). To reach the dashboard from another machine, publish on `0.0.0.0` (or set `BIND_HOST` on bare metal) **and** set `API_TOKEN` — see [3.12](#312-reaching-the-api-from-another-host) for what a request off this machine may then do. |
 | `PORT` | UI, outpost | | `3000` (`8080` for the outpost) | HTTP port. |
 
 Secrets arrive through `env_file` at runtime; nothing is baked into an image.

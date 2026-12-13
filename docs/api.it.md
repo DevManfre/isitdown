@@ -286,6 +286,11 @@ Vengono esportati solo i provider abilitati: uno disabilitato ha righe nel
 database ma nessun ciclo le aggiornerà più, e un alert su una gauge congelata
 è peggio di una serie assente.
 
+La Light edition esporta le stesse serie sulla sua `LIGHT_HTTP_PORT` opzionale
+(roadmap 11.1, vedi
+[3.1](configuration.it.md#salute-metriche-e-un-badge--light_http_port)), tutte
+tranne `isitdown_rate_limited_total`: non ha route limitate da contare.
+
 | Metrica | Tipo | Etichette | Significato |
 |---|---|---|---|
 | `isitdown_providers_total` | gauge | — | Provider attualmente sotto polling. |

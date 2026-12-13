@@ -113,8 +113,8 @@ dashboard a ogni modifica invece di richiedere un'immagine nuova — vedi
 | | Light | UI |
 |---|---|---|
 | Mount | `./config.yml:/app/config/config.yml:ro`, volume su `/app/data` | volume su `/app/data` |
-| Porte | nessuna | `127.0.0.1:3000:3000` |
-| Healthcheck | età di `state.json` — ogni ciclo lo riscrive, tre intervalli senza scritture è unhealthy | `GET /ready` |
+| Porte | nessuna (`LIGHT_HTTP_PORT` opzionale, vedi sotto) | `127.0.0.1:3000:3000` |
+| Healthcheck | età di `state.json` — ogni ciclo lo riscrive, tre intervalli senza scritture è unhealthy; `GET /ready` quando `LIGHT_HTTP_PORT` è impostata | `GET /ready` |
 | Start period | 40s | 60s |
 | Utente | uid 1000, non privilegiato | uid 1000, non privilegiato |
 | Filesystem root | in sola lettura; scrivibili: il volume dati, `/tmp` (tmpfs) | uguale |
@@ -127,8 +127,13 @@ mappatura in `docker-compose.yml` in `0.0.0.0:3000` **e** imposta `DASHBOARD_PAS
 Dentro il container il server ascolta su `0.0.0.0` (`BIND_HOST`), perché la porta
 pubblicata arriva sull'interfaccia del container stesso.
 
-L'edizione Light non ha un server da interrogare: per questo il suo segnale di
-liveness è la freschezza del file di stato e non una risposta HTTP.
+L'edizione Light, per impostazione predefinita, non ha un server da interrogare:
+per questo il suo segnale di liveness è la freschezza del file di stato e non una
+risposta HTTP. Imposta `LIGHT_HTTP_PORT` (roadmap 11.1, vedi
+[3.1](configuration.it.md#salute-metriche-e-un-badge--light_http_port)) e serve
+`/health`, `/ready`, `/metrics` e il badge; lo stesso script di healthcheck
+interroga allora `/ready`, quindi nel file compose non cambia niente. Le righe
+commentate sotto `isitdown-light` in `docker-compose.yml` la attivano.
 
 La sonda dell'edizione UI è la **readiness**, non la liveness. `GET /health`
 risponde finché il processo è in piedi, che è tutto ciò che una sonda di liveness
@@ -206,9 +211,11 @@ Tre proprietà sono volute e non default:
   aspettare un volume `ReadWriteOnce` che il pod uscente tiene ancora.
 - **`livenessProbe` su `/health`, `readinessProbe` su `/ready`** (§4.3). Un
   provider irraggiungibile non deve mai far riavviare il pod, e un pod i cui
-  cicli stanno fallendo non deve ricevere traffico. L'edizione Light non espone
-  HTTP affatto, quindi la sua liveness probe esegue lo stesso script
-  dell'`HEALTHCHECK` dell'immagine.
+  cicli stanno fallendo non deve ricevere traffico. L'edizione Light, per
+  impostazione predefinita, non espone HTTP, quindi la sua liveness probe esegue
+  lo stesso script dell'`HEALTHCHECK` dell'immagine — a meno che non sia
+  impostato `lightHttpPort` (roadmap 11.1): allora riceve le stesse due sonde
+  HTTP e un Service, ciò che serve a uno scrape di Prometheus.
 - **Il claim sopravvive alla release.** Il PVC porta
   `helm.sh/resource-policy: keep`: la cronologia, gli incidenti e le credenziali
   salvate dalla dashboard non sono roba che un `helm uninstall` debba portarsi
