@@ -120,6 +120,8 @@ notifications:
 | `correlationThreshold` | `0` | 0–100. Rilevamento dei guasti correlati (roadmap 2.7): quanti provider devono peggiorare entro `correlationWindowMinutes` perché il ciclo mandi un unico avviso "sembra un guasto condiviso" invece di uno per provider. `0` e `1` sono spento, che è il default — è l'unica impostazione qui che *sostituisce* avvisi. |
 | `correlationWindowMinutes` | `10` | 1–1440. Quanto è larga quella finestra. Più larga intercetta un guasto condiviso che attraversa lentamente le status page, e rischia di unire due giornate storte non collegate. |
 | `locale` | `en` | Un tag di locale minuscolo; la build include `en`, `it`, `de`, `es`, `fr` e `pt`, e qualunque altro valore ricade su `en`. |
+| `include` | — | File uniti a questo, come glob relativi alla sua cartella (`providers/*.yml`). Vedi *Dividere `config.yml` — `include`* qui sotto. |
+| `history.keep` | `12` | 1–120. Mesi del registro delle transizioni da tenere, compreso quello in corso. Vedi *Cosa è cambiato, e quando — il registro delle transizioni* qui sotto. |
 | `services[].id` | — | Obbligatorio. Slug minuscolo: è la chiave dello stato salvato. |
 | `services[].adapter` | — | Obbligatorio. `statuspage` copre ogni pagina ospitata da Atlassian; `instatus`, `betterstack`, `cachet`, `uptimekuma` e `uptimecom` coprono quelle piattaforme ospitate e self-hosted; `rss` legge qualunque feed RSS o Atom di incidenti; `imap` legge gli avvisi di un vendor da una casella di posta (vedi sotto); `html` raschia una pagina che non pubblica né l'uno né l'altro e `watchdog` segnala qualunque cambiamento nel testo di una pagina (vedi sotto); `slack`, `aws`, `gcp` e `azure` leggono i formati propri di quei provider; `http` sonda un endpoint tuo invece di una status page, e `sequence` concatena due o tre richieste per un'API dietro un login, `tcp` e `dns` sondano una porta e un nome che non parlano HTTP affatto, e `icmp` e `docker` sondano le macchine stesse dell'homelab (vedi sotto); `json` mappa qualunque documento JSON su uno stato, e `isitdown`, `upptime`, `statusio`, `githubactions`, `openstatus`, `sorry`, `cstate`, `datadog` e `registry` sono descritti sotto *Altre piattaforme di stato, altre istanze e segnali da sviluppatore*. |
 | `services[].enabled` | `true` | `false` mantiene la voce ma smette di interrogarla. |
@@ -522,6 +524,98 @@ lettura dell'engine si compone come quella di una status page: alcuni container
 giù è `partial_outage`, tutti `major_outage`. Un engine irraggiungibile è una
 lettura fallita, non un disservizio di ogni container.
 
+#### Dividere `config.yml` — `include`
+
+Una flotta lunga si legge meglio come un frammento per team o per tema, accanto
+al file principale (roadmap 11.4):
+
+```yaml
+# config.yml
+include: ["providers/*.yml", "channels.yml"]
+pollIntervalMinutes: 3
+```
+
+```yaml
+# providers/payments.yml
+services:
+  - name: Stripe
+    id: stripe
+    adapter: statuspage
+    baseUrl: https://status.stripe.com
+```
+
+Le regole sono poche, e dichiarate perché il file unito non sia mai una sorpresa:
+
+- **I pattern sono glob relativi alla cartella in cui sta `config.yml`**, e non
+  possono uscirne: un percorso assoluto, un `..` o un link simbolico che punta
+  fuori vengono rifiutati.
+- **Le liste si concatenano** — `services`, `routing`, `recipients` — prima il
+  file principale, poi le corrispondenze di ogni pattern in ordine di nome file.
+  Le regole di routing sono ordinate, quindi dove finisce una regola lo decide
+  l'ordine di `include`.
+- **Le mappe si uniscono chiave per chiave** — `notifications`, `delivery`,
+  `egress`. La stessa chiave in due file, la stessa impostazione scalare in due
+  file o lo stesso `id` due volte in una lista è un errore che nomina entrambi i
+  file.
+- **Un solo livello.** Un frammento con un proprio `include:` viene rifiutato,
+  il che esclude anche i cicli. Anche un pattern che non corrisponde a nessun
+  file viene rifiutato: un refuso lì è una flotta che si è ridotta in silenzio.
+- Il documento unito è validato da un unico schema, quindi i riferimenti
+  `${VAR}` funzionano nei frammenti come nel file principale, e un problema in un
+  frammento è riportato con il frammento e la sua riga:
+  `services.4.baseUrl (in providers/payments.yml, line 5): Invalid url`.
+
+Salvare un frammento non fa scattare il ricaricamento immediato che fa il
+salvataggio di `config.yml`: solo il file principale è osservato.
+`docker kill -s HUP isitdown-light` lo applica subito; altrimenti lo legge il
+ciclo successivo, perché ogni ciclo rilegge i file.
+
+#### Cosa è cambiato, e quando — il registro delle transizioni
+
+Il file di stato contiene solo il presente. Accanto a esso, nello stesso volume
+dati, la Light edition aggiunge righe a **`transitions.jsonl`**: una riga JSON
+per ogni cambio di stato — di un provider o di un suo componente — con lo stato
+prima e dopo, l'istante della lettura e gli incidenti aperti in quel momento
+(roadmap 11.3). Mai una riga per poll: un provider tranquillo non scrive niente,
+quindi un anno di una flotta calma sono pochi kilobyte.
+
+```json
+{"v":1,"at":"2026-10-03T14:00:00.000Z","provider":"github","from":"operational","to":"major_outage","incidents":[{"id":"x1","name":"Git operations degraded"}]}
+```
+
+`from` è `null` la prima volta che un provider o un componente viene letto. Il
+file ruota per mese: quando arriva un cambio di un mese nuovo, il mese concluso
+viene spostato in `transitions-2026-10.jsonl`, e si tengono gli ultimi
+`history.keep` mesi (dodici per impostazione predefinita, compreso quello in
+corso). Le righe vengono solo aggiunte, quindi un container fermato a metà
+scrittura lascia al massimo un'ultima riga troncata, che ogni lettore salta e
+che la scrittura successiva chiude.
+
+Due comandi lo leggono senza bisogno di un'istanza in esecuzione —
+[`isitdown history` e `isitdown report`](cli.it.md#1013-isitdown-history-e-isitdown-report):
+i cambi come elenco, e il report di uptime di un mese in Markdown.
+
+#### Salute, metriche e un badge — `LIGHT_HTTP_PORT`
+
+La Light edition non ascolta su nessuna porta. Imposta **`LIGHT_HTTP_PORT`** e
+su quella porta risponde esattamente a quattro route di sola lettura (roadmap
+11.1), ognuna uguale a quella della UI edition:
+
+| Route | Risponde |
+|---|---|
+| `GET /health` | `{"ok":true}` finché il processo è attivo — una sonda di liveness. |
+| `GET /ready` | Il report di readiness, `503` se nessun ciclo si è concluso entro tre intervalli o se nell'ultimo sono falliti tutti i provider — vedi [4.3](docker.it.md#43-volumi-healthcheck-utenti). |
+| `GET /metrics` | L'esposizione Prometheus della [6.4](api.it.md#64-metriche-prometheus), senza il contatore del rate limit: questa porta non ha route limitate. |
+| `GET /badge.svg`, `GET /badge/<id>.svg` | Il badge di stato della flotta o di un provider. |
+
+Qualunque altra route dà `404`, e qualunque metodo diverso da `GET`/`HEAD` dà
+`405`. Niente dashboard, niente scritture, niente che contatti un provider: ogni
+risposta viene da ciò che il processo ha già in memoria. Ascolta su `127.0.0.1`
+a meno che `BIND_HOST` non dica altro — dentro un container imposta
+`BIND_HOST=0.0.0.0` e decidi l'esposizione con la mappatura `ports`, come fanno
+le righe commentate in `docker-compose.yml`. Con la porta attiva,
+l'healthcheck dell'immagine interroga `/ready` invece dell'età del file di stato.
+
 ### 3.2 Edizione UI — impostazioni a runtime
 
 L'edizione UI **non** monta alcun `config.yml`; uno presente su disco verrebbe
@@ -720,7 +814,8 @@ prova reale (roadmap 4.5).
 | `LOG_MAX_BYTES` | entrambe | | `5242880` | Dimensione alla quale `LOG_FILE` ruota. |
 | `LOG_MAX_FILES` | entrambe | | `5` | Quante generazioni ruotate (`.1` … `.5`) sopravvivono accanto al file vivo. |
 | `CONFIG_PATH` | Light | | `/app/config/config.yml` | Dove leggere `config.yml`. |
-| `DATA_PATH` | Light | | `/app/data/state.json` | Dove tenere il file di stato. |
+| `DATA_PATH` | Light | | `/app/data/state.json` | Dove tenere il file di stato. Il registro delle transizioni, `transitions.jsonl`, sta accanto a esso. |
+| `LIGHT_HTTP_PORT` | Light | | — | Spenta se non impostata. Una porta per `/health`, `/ready`, `/metrics` e il badge di stato — vedi [*Salute, metriche e un badge*](#salute-metriche-e-un-badge--light_http_port). Un valore che non è un numero di porta impedisce l'avvio. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
@@ -753,7 +848,7 @@ prova reale (roadmap 4.5).
 | `BACKUP_WEBDAV_URL` | UI | ✓ | — | Carica anche ogni backup programmato in questa cartella WebDAV; credenziali nell'URL. |
 | `BACKUP_S3_URL` | UI | ✓ | — | Carica anche ogni backup programmato su S3 o uno storage compatibile: `https://KEY:SECRET@host/bucket/prefix?region=…`. |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | entrambe, outpost | | — | Ogni richiesta HTTP passa da questo proxy; gli host in `NO_PROXY` no. Maiuscole o minuscole. Vedi [Proxy e reti senza Internet](docker.it.md#410-proxy-e-reti-senza-internet). |
-| `BIND_HOST` | UI | | `127.0.0.1` | L'indirizzo su cui la dashboard è in ascolto. Per impostazione predefinita è il loopback, ciò che mantiene un'istanza senza `API_TOKEN` raggiungibile solo da questa macchina; le immagini container impostano `0.0.0.0` (la mappatura `ports` di compose decide poi chi può raggiungerla, e pubblica solo su `127.0.0.1`). Per raggiungere la dashboard da un'altra macchina, pubblica su `0.0.0.0` (o imposta `BIND_HOST` su bare metal) **e** imposta `API_TOKEN` — vedi [3.12](#312-raggiungere-lapi-da-un-altro-host) per ciò che una richiesta da fuori questa macchina può fare. |
+| `BIND_HOST` | entrambe | | `127.0.0.1` | L'indirizzo su cui la dashboard è in ascolto — e, nella Light edition, le route di `LIGHT_HTTP_PORT`. Per impostazione predefinita è il loopback, ciò che mantiene un'istanza senza `API_TOKEN` raggiungibile solo da questa macchina; le immagini container impostano `0.0.0.0` (la mappatura `ports` di compose decide poi chi può raggiungerla, e pubblica solo su `127.0.0.1`). Per raggiungere la dashboard da un'altra macchina, pubblica su `0.0.0.0` (o imposta `BIND_HOST` su bare metal) **e** imposta `API_TOKEN` — vedi [3.12](#312-raggiungere-lapi-da-un-altro-host) per ciò che una richiesta da fuori questa macchina può fare. |
 | `PORT` | UI, outpost | | `3000` (`8080` per l'outpost) | Porta HTTP. |
 
 I segreti arrivano tramite `env_file` a runtime; nulla viene incorporato in

@@ -1,8 +1,8 @@
 import { watch, type FSWatcher } from "node:fs";
 import { basename, dirname } from "node:path";
-import type { ConfigSource, RuntimeConfig } from "../../core/configSource.interface.ts";
+import type { RuntimeConfig } from "../../core/configSource.interface.ts";
 import type { Logger } from "../../core/logger.ts";
-import { inspectConfig, loadConfig } from "./loadConfig.ts";
+import { inspectConfig, loadConfig, type LightConfig } from "./loadConfig.ts";
 
 /**
  * Hot reload of `config.yml` — roadmap 11.2.
@@ -27,7 +27,7 @@ export type ReloadOutcome = "applied" | "unchanged" | "rejected";
 
 export interface HotConfig {
   /** What the scheduler reads every cycle: the file, or the last good version of it. */
-  source: ConfigSource;
+  source: { load(): Promise<LightConfig> };
   /** Validates the file now and, if it changed and is valid, hands it to `apply`. */
   reload(trigger: "watch" | "signal"): Promise<ReloadOutcome>;
 }
@@ -75,11 +75,11 @@ export function createHotConfig(options: {
   apply: () => Promise<unknown>;
 }): HotConfig {
   const { path, env, logger } = options;
-  let lastGood: RuntimeConfig | undefined;
+  let lastGood: LightConfig | undefined;
   /** The problem last logged, so a broken file is reported once rather than every cycle. */
   let lastReported: string | undefined;
 
-  const source: ConfigSource = {
+  const source: HotConfig["source"] = {
     async load() {
       try {
         lastGood = await loadConfig(path, env);

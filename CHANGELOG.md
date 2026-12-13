@@ -4,7 +4,27 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.62.0 — 2026-12-13
+
+### DOCKER
+
+- 🔒️ move the distroless base to a digest with the fixed glibc and drop the libssl overlay
+
+### LIGHT
+
+- ✨ keep a transitions log and read it with isitdown history and report
+- ✨ serve /health, /ready, /metrics and the badge on an optional port
+- ✨ split config.yml into fragments with include
+
+### COMPLEXITY
+
+- 🔧 raise the config key ceiling to 259 and env vars to 60
+
 ## v2.61.0 — 2026-12-12
+
+### RELEASE
+
+- 🔖 bump the version to 2.61.0
 
 ### CLI
 

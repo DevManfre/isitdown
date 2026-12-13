@@ -49,8 +49,14 @@ securityContext:
     drop:
       - ALL
 
+# Light edition only (roadmap 11.1): a port for `/health`, `/ready`, `/metrics`
+# and the status badge. Empty — the default — and the Light edition listens on
+# nothing, with an exec probe and no Service. Set, it gets the same HTTP probes
+# and Service the UI edition has, for a Prometheus scrape.
+lightHttpPort: ""
+
 service:
-  # UI edition only; the Light edition serves nothing.
+  # The UI edition's dashboard, or the Light edition's `lightHttpPort`.
   type: ClusterIP
   port: 3000
   annotations: {}
@@ -84,8 +90,9 @@ resources:
 
 # Readiness is deliberately `/ready` and liveness `/health` (roadmap 6.9): a
 # provider being unreachable must never restart the pod, and a pod whose cycles
-# have been failing all day must not be sent traffic. The Light edition has no
-# HTTP surface and uses the image's own healthcheck script as an exec probe.
+# have been failing all day must not be sent traffic. A Light edition without
+# `lightHttpPort` has no HTTP surface and uses the image's own healthcheck
+# script as an exec probe.
 probes:
   enabled: true
   liveness:

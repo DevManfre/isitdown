@@ -42,6 +42,13 @@ services:
     volumes:
       - ./config.yml:/app/config/config.yml:ro
       - isitdown-light-data:/app/data
+    # Roadmap 11.1, off by default: /health, /ready, /metrics and the status
+    # badge on a port. The image's healthcheck then asks /ready instead of the
+    # state file's age. Uncomment all four lines to turn it on:
+    # environment:
+    #   LIGHT_HTTP_PORT: "9090"
+    #   BIND_HOST: "0.0.0.0"
+    # ports: ["127.0.0.1:9090:9090"]
     profiles: ["light"]
 
   isitdown-ui:

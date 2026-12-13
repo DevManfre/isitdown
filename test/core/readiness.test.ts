@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readiness } from "../../src/ui/readiness.ts";
+import { readiness } from "../../src/core/readiness.ts";
 
 const now = new Date("2026-09-10T12:00:00.000Z");
 const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000).toISOString();

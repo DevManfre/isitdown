@@ -43,7 +43,8 @@ import type { HistoryStore } from "./historyStore.interface.ts";
 import { createMapLane, type MapLane } from "./mapLane.ts";
 import { createMapStore, type MapStore } from "./mapStore.ts";
 import { createApiTokenStore, type ApiTokenStore } from "./dbApiTokens.ts";
-import { createMetricsRegistry, type MetricsRegistry } from "./metrics.ts";
+import { RATE_LIMIT_KINDS } from "./rateLimit.ts";
+import { createMetricsRegistry, type MetricsRegistry } from "../core/metrics.ts";
 import { componentTargetOf, inQuietHours } from "../core/routing.ts";
 import { createReportService, reportPeriod } from "./periodicReport.ts";
 import { weekKey } from "../core/onCall.ts";
@@ -296,6 +297,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const metrics = createMetricsRegistry({
     store,
     listEnabledServices: () => listServices(db).filter((service) => service.enabled),
+    rateLimitKinds: RATE_LIMIT_KINDS,
   });
   const adapterDebug = createAdapterDebugStore();
 

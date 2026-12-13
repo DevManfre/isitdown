@@ -1,4 +1,4 @@
-{{- if eq .Values.edition "ui" }}
+{{- if include "isitdown.servesHttp" . }}
 apiVersion: v1
 kind: Service
 metadata:

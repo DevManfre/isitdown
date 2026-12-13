@@ -4,6 +4,7 @@ import { z } from "zod";
 import { providerRuntimeStateSchema } from "../core/status.schema.ts";
 import type { MessageRefStore } from "../core/messageRefStore.interface.ts";
 import type { ProviderRuntimeState, StateStore } from "../core/stateStore.interface.ts";
+import { transitionsBetween, type Transition, type TransitionLog } from "./transitions.ts";
 import type { DampingState, Freshness, NormalizedStatus, Suspicion } from "../core/types.ts";
 
 const FORMAT_VERSION = 1;
@@ -54,7 +55,15 @@ export interface FileStateStore extends StateStore, MessageRefStore {
  * from an empty store would make the next cycle re-notify every provider, which
  * is exactly the alert burst the design exists to prevent.
  */
-export async function createFileStateStore(path: string): Promise<FileStateStore> {
+export interface FileStateStoreOptions {
+  /**
+   * Where each provider's and component's status changes are appended
+   * (roadmap 11.3). Absent writes none — a test that only cares about state.
+   */
+  transitions?: TransitionLog | undefined;
+}
+
+export async function createFileStateStore(path: string, options: FileStateStoreOptions = {}): Promise<FileStateStore> {
   const file = await readState(path);
   const providers = new Map<string, ProviderRuntimeState>(Object.entries(file.providers));
   const messageRefs = new Map<string, string>(Object.entries(file.messageRefs));
@@ -70,12 +79,26 @@ export async function createFileStateStore(path: string): Promise<FileStateStore
   let writes = 0;
   let dirty = false;
   let tail: Promise<unknown> = Promise.resolve();
+  /** Status changes seen since the last flush, appended by the next one. */
+  let pending: Transition[] = [];
 
   async function writeOnce(): Promise<void> {
     if (!dirty) return;
     // Cleared before the snapshot: a mutation landing while this write is in
     // flight marks the store dirty again and is written by the next flush.
     dirty = false;
+    // Transitions first: a crash between the two writes then re-reads the old
+    // state and records the change again — a duplicate line, where the other
+    // order would have lost it.
+    const owed = pending;
+    pending = [];
+    try {
+      await options.transitions?.append(owed);
+    } catch (error) {
+      pending = [...owed, ...pending];
+      dirty = true;
+      throw error;
+    }
     const payload = JSON.stringify(
       {
         version: FORMAT_VERSION,
@@ -124,7 +147,9 @@ export async function createFileStateStore(path: string): Promise<FileStateStore
     },
 
     async saveStatus(status: NormalizedStatus): Promise<void> {
-      stateOf(status.provider).last = status;
+      const state = stateOf(status.provider);
+      if (options.transitions !== undefined) pending.push(...transitionsBetween(state.last, status));
+      state.last = status;
       markDirty();
     },
 

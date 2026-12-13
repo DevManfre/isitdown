@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readBindHost } from "../../src/ui/bindHost.ts";
+import { readBindHost } from "../../src/core/bindHost.ts";
 
 test("readBindHost defaults to loopback when BIND_HOST is unset", () => {
   assert.equal(readBindHost({}), "127.0.0.1");

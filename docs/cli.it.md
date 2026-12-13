@@ -490,3 +490,39 @@ set -g status-interval 15
 `isitdown` sta per il modo in cui qui si lancia la CLI — `node
 /path/to/isitdown/dist/cli/index.js`, o un alias. `ISITDOWN_URL` e
 `ISITDOWN_TOKEN` nell'ambiente della shell la puntano all'istanza.
+
+### 10.13 `isitdown history` e `isitdown report`
+
+Il [registro delle transizioni](configuration.it.md#cosa-è-cambiato-e-quando--il-registro-delle-transizioni)
+della Light edition, letto dove si trova (roadmap 11.3). A differenza di tutti i
+comandi qui sopra, questi due non parlano con nessuna istanza: leggono
+`transitions.jsonl` e i file mensili accanto, quindi funzionano su una copia del
+volume dati, su un container fermo o dentro uno in esecuzione.
+
+```bash
+isitdown history --since 30d --provider github
+# 2026-10-03 14:00 UTC  github  Operativo → Interruzione grave — Git operations degraded
+# 2026-10-03 20:00 UTC  github  Interruzione grave → Operativo
+
+isitdown report --month 2026-10 > ottobre.md
+```
+
+`history` stampa ogni cambio registrato, dal più vecchio, una riga ciascuno — o
+i record stessi con `--json`. `--since` accetta una durata (`30d`, `12h`,
+`90m`) o una data (`2026-10-01`), e `--provider` un elenco di id separati da
+virgola.
+
+`report` scrive in Markdown il report di uptime di un mese: uptime della
+flotta, una riga per provider con il suo uptime, il tempo non operativo e il
+numero di cambi, e gli incidenti visti aperti nel mese. L'uptime è calcolato
+solo dalle transizioni — uno stato vale fino al cambio registrato successivo, e
+il tempo prima della prima lettura di un provider non conta come osservato — e,
+come nella UI edition, è la quota di quel tempo passata `operational`. Senza
+`--month` riporta il mese in corso fin qui, e lo dice. Il report è in inglese,
+come quello mensile della UI edition: è un documento da incollare altrove.
+
+Entrambi leggono `--file`, che per impostazione predefinita è
+`transitions.jsonl` accanto a `$DATA_PATH` (la variabile che legge la Light
+edition stessa, quindi con `docker exec` non serve nessun flag) e altrimenti
+`data/transitions.jsonl` sotto la cartella corrente. Una riga troncata da un
+arresto brusco viene saltata e contata su stderr, mai nell'output.

@@ -281,6 +281,11 @@ provider, so scraping every 15 seconds costs nothing upstream. Only enabled
 providers are exported: a disabled one has rows in the database but no cycle
 will ever refresh them, and an alert on a frozen gauge is worse than no series.
 
+The Light edition exports the same series on its optional `LIGHT_HTTP_PORT`
+(roadmap 11.1, see
+[3.1](configuration.md#health-metrics-and-a-badge--light_http_port)), all but
+`isitdown_rate_limited_total`: it has no rate-limited route to count.
+
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
 | `isitdown_providers_total` | gauge | — | Providers currently being polled. |
