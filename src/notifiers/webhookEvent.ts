@@ -1,7 +1,4 @@
-// `zod/v4` rather than `zod`: the published JSON Schema is generated from this
-// definition (`z.toJSONSchema`), which only the v4 API has. Nothing else here
-// crosses into the v3 schemas, so the two never meet.
-import { z } from "zod/v4";
+import { z } from "zod";
 import { STATUS_CHANGE_KINDS, type NotificationPayload, type StatusChange } from "../core/types.ts";
 
 /**

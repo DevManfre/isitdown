@@ -20,7 +20,7 @@ const settingsSchema = z.object({
     .superRefine((value, context) => {
       if (value === "") return;
       const checked = httpUrlSetting("serverUrl", "bark").safeParse(value);
-      if (!checked.success) for (const issue of checked.error.issues) context.addIssue(issue);
+      if (!checked.success) for (const issue of checked.error.issues) context.addIssue({ code: "custom", message: issue.message, path: issue.path });
     }),
 });
 

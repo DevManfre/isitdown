@@ -81,7 +81,7 @@ const statusMapSchema = z
       });
       return z.NEVER;
     }
-    const entries = z.record(z.enum(STATUSES)).safeParse(parsed);
+    const entries = z.record(z.string(), z.enum(STATUSES)).safeParse(parsed);
     if (!entries.success) {
       ctx.addIssue({
         code: "custom",
