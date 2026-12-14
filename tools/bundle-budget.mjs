@@ -247,8 +247,17 @@ const ASSETS = "dist/ui/public/assets";
  * the six catalogs and ten views no longer share one compression window.
  * Nobody downloads all of it — that is the point of the split — so the total
  * is the regression net and `jsFirstLoad` the figure to keep low.
+ *
+ * It moved 880,000 -> 885,000 (859.4 -> 864.3 kB) for Renovate's PR #79
+ * (radix-ui 1.8.1 -> 1.8.4, vite 8.4.1 -> 8.4.2, shadcn 4.24.0 -> 4.24.1).
+ * Measured on the same tree: 859.2 kB gzipped before, 860.3 kB after — 1.1 kB,
+ * all of it in the shared Radix chunks (select, dropdown-menu and the
+ * primitives rollup names after its first export); no line of the dashboard
+ * changed and no dependency was added. The features since the split had
+ * already eaten the ceiling down to 0.2 kB of headroom, so any bump would have
+ * tripped it; first load moved 524.4 -> 525.5 kB and stays under its own.
  */
-export const BUDGET = { js: 880_000, jsFirstLoad: 540_000, css: 23_500 };
+export const BUDGET = { js: 885_000, jsFirstLoad: 540_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];
