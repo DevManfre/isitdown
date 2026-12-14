@@ -22,7 +22,7 @@ const endpointSchema = z
     interval: z.string().nullish(),
     enabled: z.boolean().nullish(),
     conditions: z.array(z.string()).nullish(),
-    headers: z.record(z.unknown()).nullish(),
+    headers: z.record(z.string(), z.unknown()).nullish(),
     body: z.string().nullish(),
     dns: z.object({ "query-name": z.string(), "query-type": z.string().nullish() }).passthrough().nullish(),
   })

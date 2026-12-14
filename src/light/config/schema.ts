@@ -3,7 +3,7 @@ import {
   CALM_CEILING_MAX_MINUTES,
   deliverySchema,
   recipientsSchema,
-  localeSchema,
+  localeTagSchema,
   routingRuleSchema,
   serviceDefinitionSchema,
 } from "../../core/config.schema.ts";
@@ -385,7 +385,7 @@ export const REQUIRED_CHANNEL_SETTINGS: Record<string, readonly string[]> = {
 const withMessageOptions = <T extends z.ZodRawShape>(schema: z.ZodObject<T>, description: string) =>
   schema
     .extend({
-      locale: localeSchema
+      locale: localeTagSchema
         .optional()
         
         .describe("Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."),
@@ -484,11 +484,11 @@ export const fileConfigSchema = z.object({
     .describe("Providers going bad inside correlationWindowMinutes before one shared-failure alert replaces their own. 0 or 1 is off (default)."),
   correlationWindowMinutes: positiveInt.max(1440).optional()
     .describe("How wide the shared-failure window is, in minutes, 1–1440. Default 10."),
-  locale: localeSchema.optional()
+  locale: localeTagSchema.optional()
     .describe("Language of notification messages: en, it, de, es, fr or pt. Default en."),
   services: z.array(serviceDefinitionSchema).min(1, "at least one service is required")
     .describe("The providers to watch: at least one."),
-  notifications: notificationsObject.default({})
+  notifications: notificationsObject.prefault({})
     .describe("The channels changes are sent to, keyed by channel id."),
   /**
    * Evaluation order is the file's order — first matching rule decides.

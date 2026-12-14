@@ -9,7 +9,7 @@ const filterSchema = z
   })
   .strict();
 
-const fleetProps = z.object({ filter: filterSchema.default({}) }).strict();
+const fleetProps = z.object({ filter: filterSchema.prefault({}) }).strict();
 const providerProps = z.object({ provider: z.string().min(1).nullable().default(null) }).strict();
 const noProps = z.object({}).strict();
 
@@ -56,7 +56,7 @@ const widgetSchema = z.discriminatedUnion("type", [
   widget("who-to-call", fleetProps),
 ]);
 
-export const layoutSchema: z.ZodType<DashboardLayout, z.ZodTypeDef, unknown> = z
+export const layoutSchema: z.ZodType<DashboardLayout, unknown> = z
   .object({
     version: z.literal(1),
     widgets: z.array(widgetSchema).max(MAX_WIDGETS),

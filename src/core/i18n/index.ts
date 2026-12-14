@@ -9,7 +9,7 @@ import { z } from "zod";
  * and the notifier asks for the rendered string.
  */
 
-export const catalogSchema = z.record(z.string());
+export const catalogSchema = z.record(z.string(), z.string());
 
 export const SOURCE_LOCALE = "en";
 
