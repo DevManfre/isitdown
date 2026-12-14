@@ -170,6 +170,41 @@ test("the widget summary counts the fleet in the shape a home page draws", async
   }
 });
 
+/**
+ * Roadmap 7.7. `/widget` is a public, versioned API: Homepage, Homarr, Glance
+ * and Dashy configs read its field names, and a native widget upstream would
+ * hard-code them. So the shape is pinned here, field by field and type by
+ * type. Adding a field is allowed and changes this list; renaming or removing
+ * one breaks every config in the wild, and must bump `version` instead.
+ */
+test("the widget summary keeps its versioned public shape", async () => {
+  const app = await api();
+  try {
+    await app.runtime.store.saveStatus(reading("github", "operational"));
+    const summary = JSON.parse((await app.get("/widget")).body) as Record<string, unknown>;
+
+    const shape = Object.fromEntries(
+      Object.entries(summary).map(([key, value]) => [key, value === null ? "null" : typeof value]),
+    );
+    assert.deepEqual(shape, {
+      version: "number",
+      status: "string",
+      providers: "number",
+      operational: "number",
+      degraded: "number",
+      down: "number",
+      unknown: "number",
+      muted: "number",
+      incidents: "number",
+      lastPollAt: "null",
+      retentionDays: "number",
+    });
+    assert.equal(summary["version"], 1);
+  } finally {
+    await app.close();
+  }
+});
+
 test("a fleet nothing has polled yet reports unknown rather than an empty summary", async () => {
   const app = await api();
   try {
@@ -178,6 +213,43 @@ test("a fleet nothing has polled yet reports unknown rather than an empty summar
     assert.equal(summary["status"], "unknown");
     assert.equal(summary["unknown"], 3);
     assert.equal(summary["lastPollAt"], null);
+  } finally {
+    await app.close();
+  }
+});
+
+/**
+ * Roadmap 7.7. The four home-page recipes in docs/widgets/ name `/widget`'s
+ * fields by hand. Each field they read must be one the endpoint answers, so a
+ * rename fails here rather than on an operator's dashboard.
+ */
+test("every home-page widget recipe reads only fields /widget answers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { parse } = await import("yaml");
+  const docs = new URL("../../docs/widgets/", import.meta.url);
+  const read = (name: string): Promise<string> => readFile(new URL(name, docs), "utf8");
+
+  type Mapping = { field: string };
+  const homepage = parse(await read("isitdown.homepage.yaml")) as Record<string, Record<string, { widget: { mappings: Mapping[] } }>[]>[];
+  const dashy = parse(await read("isitdown.dashy.yaml")) as { options: { mappings: Mapping[] } }[];
+  const glance = parse(await read("isitdown.glance.yaml")) as { template: string }[];
+  const homarr = JSON.parse(await read("isitdown.homarr.json")) as { template: string; requests: Record<string, { path: string }> };
+
+  const used = {
+    homepage: Object.values(homepage[0]!)[0]!.flatMap((entry) => Object.values(entry)[0]!.widget.mappings.map((m) => m.field)),
+    dashy: dashy[0]!.options.mappings.map((m) => m.field),
+    glance: [...glance[0]!.template.matchAll(/\.JSON\.\w+ "(\w+)"/g)].map((m) => m[1]!),
+    homarr: [...homarr.template.matchAll(/data\.fleet\?\.(\w+)/g)].map((m) => m[1]!),
+  };
+  assert.equal(homarr.requests["fleet"]?.path, "/widget");
+
+  const app = await api();
+  try {
+    const fields = Object.keys(JSON.parse((await app.get("/widget")).body) as object);
+    for (const [recipe, names] of Object.entries(used)) {
+      assert.ok(names.length > 0, `${recipe} reads no field — the parser above lost track of it`);
+      for (const name of names) assert.ok(fields.includes(name), `${recipe} reads "${name}", which /widget does not answer`);
+    }
   } finally {
     await app.close();
   }

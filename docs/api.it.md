@@ -425,6 +425,7 @@ widget "custom API" — conteggi e una parola, nessuno storico annidato:
 
 ```json
 {
+  "version": 1,
   "status": "major_outage",
   "providers": 4,
   "operational": 2,
@@ -441,6 +442,13 @@ widget "custom API" — conteggi e una parola, nessuno storico annidato:
 Nessuno dei due contatta un provider e nessuno dei due registra qualcosa: sono
 letture dello stato salvato, ed è questo che li rende interrogabili spesso.
 
+Il riepilogo è un'API pubblica e versionata (roadmap 7.7): le ricette per le home
+qui sotto ne nominano i campi, e così ogni configurazione che un operatore ne ha
+ricavato. Un campo può essere aggiunto in qualsiasi momento; rinominarne o
+toglierne uno fa salire `version`. Un test fissa la forma, e un altro legge ogni
+ricetta in `docs/widgets/` e fallisce se una nomina un campo che `/widget` non
+restituisce.
+
 
 `GET /render/fleet.png?w=800&h=480` disegna il parco provider come immagine per uno
 schermo senza colori e senza browser (roadmap 4.25): un PNG a 1 bit, inchiostro nero su
@@ -454,6 +462,36 @@ incorporato — maiuscole, cifre e la punteggiatura che un nome porta; il resto 
 disegnato come `?` — quindi non serve alcun pacchetto in più. `/render/fleet.svg` è la
 stessa pagina come testo vettoriale. Entrambi hanno `Cache-Control: max-age=60` e, come
 il badge, leggono lo stato salvato senza contattare un provider.
+
+#### Home page dell'homelab
+
+Roadmap 7.7. Quattro ricette pronte per le home page che un homelab di solito
+usa, ognuna provata contro un'istanza vera e ritratta nell'immagine sotto
+(Homepage 2.10, Homarr 2.16, Glance 0.8.8, Dashy 4.10). Ognuna è un file in
+[`docs/widgets/`](widgets/): copialo e cambia `http://isitdown.local:3000` con
+l'indirizzo della tua istanza. La home page legge `/widget` dal proprio server
+(Dashy attraverso il suo proxy), quindi l'indirizzo è quello che il container
+della home page raggiunge — su una rete Compose condivisa, il nome del servizio,
+per esempio `http://isitdown:3000`.
+
+| Home page | Ricetta | Come |
+|---|---|---|
+| [Homepage](https://gethomepage.dev) | [`isitdown.homepage.yaml`](widgets/isitdown.homepage.yaml) | Un widget di servizio `customapi`: incolla la voce in `services.yaml`. `remap` trasforma la parola di stato in una frase. |
+| [Homarr](https://homarr.dev) (v2) | [`isitdown.homarr.json`](widgets/isitdown.homarr.json) | Una definizione `homarr-custom-widget-v2`: *Manage → Custom widgets → Import*, conferma l'indirizzo che mostra, poi aggiungi *IsItDown* a una board. Non serve nessuna credenziale. |
+| [Glance](https://github.com/glanceapp/glance) | [`isitdown.glance.yaml`](widgets/isitdown.glance.yaml) | Un widget `custom-api`: incollalo nei `widgets:` di una colonna in `glance.yml`. La riga di stato diventa verde, rossa o grigia di conseguenza. |
+| [Dashy](https://dashy.to) | [`isitdown.dashy.yaml`](widgets/isitdown.dashy.yaml) | Un widget `customapi`: incollalo nei `widgets:` di una sezione in `conf.yml`. `useProxy: true` perché IsItDown non manda header CORS. |
+
+| Homepage | Homarr |
+|---|---|
+| ![IsItDown in Homepage](img/widgets/homepage.png) | ![IsItDown in Homarr](img/widgets/homarr.png) |
+| **Glance** | **Dashy** |
+| ![IsItDown in Glance](img/widgets/glance.png) | ![IsItDown in Dashy](img/widgets/dashy.png) |
+
+Tutte e quattro interrogano una volta al minuto (Homarr ogni 30 secondi);
+`/widget` è una lettura dello stato salvato, quindi un intervallo più breve non
+costa nulla a IsItDown ma non mostra nulla di più recente dell'ultimo ciclo di
+poll. Nessuna può usare un iframe al suo posto: la dashboard risponde
+`frame-ancestors 'none'`.
 
 #### Widget per la home del telefono
 

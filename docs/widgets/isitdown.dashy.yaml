@@ -1,0 +1,30 @@
+# IsItDown on a Dashy dashboard (dashy.to) — roadmap 7.7.
+# Paste the widget into a section's widgets: list in conf.yml.
+- type: customapi
+  useProxy: true
+  options:
+    url: http://isitdown.local:3000/widget
+    refreshInterval: 60000
+    mappings:
+      - field: status
+        label: Status
+        remap:
+          - value: operational
+            to: All good
+          - value: degraded
+            to: Degraded
+          - value: partial_outage
+            to: Partial outage
+          - value: major_outage
+            to: Outage
+          - any: true
+            to: Unknown
+      - field: operational
+        label: Up
+        format: number
+      - field: down
+        label: Down
+        format: number
+      - field: incidents
+        label: Incidents
+        format: number

@@ -1,0 +1,33 @@
+# IsItDown on a Homepage dashboard (gethomepage.dev) — roadmap 7.7.
+# Paste the entry into services.yaml; point url at your instance.
+- Monitoring:
+    - IsItDown:
+        href: http://localhost:3000
+        description: Third-party status pages
+        widget:
+          type: customapi
+          url: http://isitdown.local:3000/widget
+          refreshInterval: 60000
+          mappings:
+            - field: status
+              label: Status
+              remap:
+                - value: operational
+                  to: All good
+                - value: degraded
+                  to: Degraded
+                - value: partial_outage
+                  to: Partial outage
+                - value: major_outage
+                  to: Outage
+                - any: true
+                  to: Unknown
+            - field: operational
+              label: Up
+              format: number
+            - field: down
+              label: Down
+              format: number
+            - field: incidents
+              label: Incidents
+              format: number
