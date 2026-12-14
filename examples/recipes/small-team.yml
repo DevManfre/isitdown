@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DevManfre/isitdown/main/schema/config.schema.json
+# Recipe: a small team on Slack, with PagerDuty for what wakes someone up —
+# docs/recipes/small-team.md
+#
+# The base path's providers, Slack instead of Telegram, PagerDuty beside it,
+# two routing rules (only a major outage pages) and quiet hours for Slack's
+# sake at night.
+
+services:
+  - id: github
+    name: GitHub
+    adapter: statuspage
+    baseUrl: https://www.githubstatus.com
+  - id: cloudflare
+    name: Cloudflare
+    adapter: statuspage
+    baseUrl: https://www.cloudflarestatus.com
+  - id: aws
+    name: Amazon Web Services
+    adapter: aws
+    baseUrl: https://health.aws.amazon.com
+  - id: sentry
+    name: Sentry
+    adapter: statuspage
+    baseUrl: https://status.sentry.io
+
+notifications:
+  slack:
+    enabled: true
+    webhookUrl: "${SLACK_WEBHOOK_URL}"
+  pagerduty:
+    enabled: true
+    routingKey: "${PAGERDUTY_ROUTING_KEY}"
+
+# First match wins: a major outage goes to both, everything else to Slack only.
+routing:
+  - provider: "*"
+    minSeverity: major_outage
+    channels: [slack, pagerduty]
+  - provider: "*"
+    channels: [slack]
+
+# At night only a major outage gets through — and that one also pages.
+delivery:
+  quietHours:
+    enabled: true
+    start: "22:00"
+    end: "08:00"
+    timeZone: "Europe/Rome"
+    minSeverity: major_outage

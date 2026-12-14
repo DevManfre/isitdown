@@ -35,14 +35,14 @@ In questa pagina: [1. Cosa fa](#1-cosa-fa) · [2. Avvio rapido](#2-avvio-rapido)
 
 Il manuale, un file per sezione:
 
-- [3. Configurazione](docs/configuration.it.md) — `config.yml`, impostazioni a runtime, segreti, provider, canali, instradamento, politica di consegna
+- [3. Configurazione](docs/configuration.it.md) — `config.yml`, impostazioni a runtime, segreti, provider, canali, instradamento, politica di consegna; [ricette](docs/recipes/README.it.md), un `config.yml` pronto per cinque casi comuni
 - [4. Docker](docs/docker.it.md) — immagini, profili Compose, volumi e probe, Kubernetes, outpost
 - [5. Verificare un deployment](docs/verifying.it.md) — controlli rapidi, la dashboard, una notifica end-to-end, risoluzione dei problemi
 - [6. API HTTP](docs/api.it.md) — ogni route, le metriche, gli aggiornamenti live, i badge
 - [7. Come funziona](docs/how-it-works.it.md) — flusso dei dati, componenti, quando scatta una notifica, resilienza, consenso degli outpost
 - [8. Tema e localizzazione](docs/theming.it.md) — temi, le sei lingue della dashboard, accessibilità
 - [9. Sviluppo](docs/development.it.md) — struttura, stack tecnico, sviluppo live, test, rilasci
-- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown history`/`report`, i cambi di stato della Light e il report di uptime di un mese letti dal suo registro, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
+- [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown tui`, la stessa flotta sfogliata da tastiera — filtro, componenti, incidenti e un grafico a 90 giorni, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown history`/`report`, i cambi di stato della Light e il report di uptime di un mese letti dal suo registro, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
 - [13. Deprecazioni](docs/deprecations.it.md) — cosa se ne sta andando e quando, e il report d'uso facoltativo che decide il resto
 

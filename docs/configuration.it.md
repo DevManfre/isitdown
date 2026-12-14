@@ -37,6 +37,12 @@ scommentare.
 Un test tiene il percorso base a dieci chiavi o meno
 ([9.8](development.it.md#98-inventario-della-complessità)).
 
+**Ricette** — cinque casi costruiti sul percorso base, ognuno aggiunge solo ciò
+che gli serve, ognuno con un `config.yml` pronto che un test valida: un'app
+Next.js su Vercel, un homelab con Home Assistant, un team piccolo con Slack e
+PagerDuty, un'agenzia che sorveglia i vendor dei clienti, e sviluppare su API di
+AI. Vedi [`docs/recipes/`](recipes/README.it.md).
+
 **Edizione UI** — niente da scrivere. Un database nuovo si apre sul wizard del
 primo avvio: scegli i provider dal catalogo, scegli un canale e incolla le sue
 credenziali, manda una notifica di prova. Routing, quiet hours e il resto stanno

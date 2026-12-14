@@ -35,6 +35,12 @@ commented out under the base path, one block per setting, ready to uncomment.
 A test keeps the base path at ten keys or fewer
 ([9.8](development.md#98-complexity-inventory)).
 
+**Recipes** — five cases built on the base path, each adding only what it needs,
+each with a ready `config.yml` a test validates: a Next.js app on Vercel, a
+homelab with Home Assistant, a small team on Slack and PagerDuty, an agency
+watching its clients' vendors, and building on AI APIs. See
+[`docs/recipes/`](recipes/README.md).
+
 **UI edition** — nothing to write. A fresh database opens on the first-run
 wizard: pick providers from the catalog, pick one channel and paste its
 credentials, send a test notification. Routing, quiet hours and the rest live in

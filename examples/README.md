@@ -16,3 +16,19 @@ own branch rather than guessing at a body they were not written for.
 Neither verifies the signature: with `WEBHOOK_SECRET` set, check
 `X-IsItDown-Signature` against the *raw* body before acting on it (see
 **Signing** in the same section).
+
+## Recipes
+
+`recipes/` holds one ready-made `config.yml` per recipe in
+[`docs/recipes/`](../docs/recipes/README.md) — copy one, put the variables it
+names in `.env`, start. `test/light/recipes.test.ts` loads every file through
+the same offline check as `isitdown check`, so none of them can drift from the
+schema.
+
+| File | Recipe |
+|---|---|
+| `recipes/nextjs-vercel.yml` | [A Next.js app on Vercel](../docs/recipes/nextjs-vercel.md) |
+| `recipes/homelab.yml` | [A homelab with Home Assistant](../docs/recipes/homelab.md) |
+| `recipes/small-team.yml` | [A small team on Slack and PagerDuty](../docs/recipes/small-team.md) |
+| `recipes/agency.yml` | [An agency watching its clients' vendors](../docs/recipes/agency.md) |
+| `recipes/ai-developer.yml` | [Building on AI APIs](../docs/recipes/ai-developer.md) |

@@ -109,7 +109,8 @@ export function compareReadmes(source, translation, sourceName = SOURCE) {
 
 /**
  * Every source file that has at least one translation beside it, as
- * `{ source, translations }` pairs — `README.md` and each `docs/*.md`.
+ * `{ source, translations }` pairs — `README.md`, each `docs/*.md` and each
+ * `docs/recipes/*.md`.
  *
  * @param {string[]} names every file in one directory
  * @param {string} prefix how to write a name relative to the repository root
@@ -137,6 +138,7 @@ if (process.argv[1]?.endsWith("readme-parity.mjs")) {
   const pairs = [
     ...pairsOf(await readdir(root)),
     ...pairsOf(await readdir(new URL("docs/", root)), "docs/"),
+    ...pairsOf(await readdir(new URL("docs/recipes/", root)), "docs/recipes/"),
   ];
 
   let failed = false;

@@ -187,9 +187,20 @@ function buildRules(
 
   const knownChannels = new Set(channels.map((channel) => channel.id));
   const knownProviders = new Set(file.services.map((service) => service.id));
+  const knownGroups = new Set(file.services.flatMap((service) => (service.group === undefined ? [] : [service.group])));
+  const knownTags = new Set(file.services.flatMap((service) => service.tags ?? []));
+  // The schema accepts four target forms; each is a typo when nothing in
+  // `services` answers to it — a group or tag no service carries, a component
+  // of a provider the file does not define.
+  const known = (target: string): boolean => {
+    if (target === "*") return true;
+    if (target.startsWith("group:")) return knownGroups.has(target.slice("group:".length));
+    if (target.startsWith("tag:")) return knownTags.has(target.slice("tag:".length));
+    return knownProviders.has(target.split("#")[0]!);
+  };
 
   return file.routing.map((rule, index) => {
-    if (rule.provider !== "*" && !knownProviders.has(rule.provider)) {
+    if (!known(rule.provider)) {
       problems.push(
         `config file ${path}: routing rule ${index + 1} targets provider "${rule.provider}", which is not in services`,
       );
