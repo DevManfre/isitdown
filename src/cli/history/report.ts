@@ -139,8 +139,12 @@ function duration(minutes: number): string {
   return [days > 0 ? `${days}d` : "", hours > 0 ? `${hours}h` : "", rest > 0 ? `${rest}m` : ""].filter(Boolean).join(" ");
 }
 
-/** A table cell: a pipe or a line break in a provider's own text would end it. */
-const cell = (text: string): string => text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+/**
+ * A table cell: a pipe or a line break in a provider's own text would end it,
+ * and a backslash of its own right before a pipe would cancel that escape.
+ */
+const cell = (text: string): string =>
+  text.replace(/[\\|]/g, "\\$&").replace(/\s*\n\s*/g, " ");
 
 const monthTitle = (month: string): string =>
   new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(bounds(month).start));
