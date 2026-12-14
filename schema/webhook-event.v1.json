@@ -1,8 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/DevManfre/isitdown/blob/main/schema/webhook-event.v1.json",
-  "title": "IsItDown webhook event",
-  "description": "The body of the generic webhook channel. Fields are added without changing schemaVersion; ignore the ones you do not know.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -66,20 +63,20 @@
               "type": "string"
             },
             "name": {
-              "description": "The provider's own title; empty when it gives none.",
-              "type": "string"
+              "type": "string",
+              "description": "The provider's own title; empty when it gives none."
             },
             "impact": {
-              "description": "The provider's own impact word, e.g. `minor`. Not normalised.",
-              "type": "string"
+              "type": "string",
+              "description": "The provider's own impact word, e.g. `minor`. Not normalised."
             },
             "status": {
-              "description": "The provider's own lifecycle word, e.g. `investigating`. Not normalised.",
-              "type": "string"
+              "type": "string",
+              "description": "The provider's own lifecycle word, e.g. `investigating`. Not normalised."
             },
             "updatedAt": {
-              "description": "ISO 8601, UTC.",
-              "type": "string"
+              "type": "string",
+              "description": "ISO 8601, UTC."
             },
             "createdAt": {
               "description": "When the provider declared it; absent when the page does not say.",
@@ -125,31 +122,31 @@
               "type": "string"
             },
             "status": {
-              "description": "The provider's own lifecycle word, e.g. `in_progress`. Not normalised.",
-              "type": "string"
+              "type": "string",
+              "description": "The provider's own lifecycle word, e.g. `in_progress`. Not normalised."
             },
             "startsAt": {
-              "description": "ISO 8601, UTC.",
-              "type": "string"
+              "type": "string",
+              "description": "ISO 8601, UTC."
             },
             "endsAt": {
-              "description": "Null when the provider declares no end.",
               "anyOf": [
                 {
-                  "description": "ISO 8601, UTC.",
-                  "type": "string"
+                  "type": "string",
+                  "description": "ISO 8601, UTC."
                 },
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "Null when the provider declares no end."
             },
             "componentIds": {
-              "description": "Components it covers; empty means the whole page.",
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "Components it covers; empty means the whole page."
             }
           },
           "required": [
@@ -226,8 +223,8 @@
           "type": "object",
           "properties": {
             "month": {
-              "description": "`YYYY-MM`, UTC.",
-              "type": "string"
+              "type": "string",
+              "description": "`YYYY-MM`, UTC."
             },
             "target": {
               "type": "number"
@@ -285,8 +282,8 @@
               "type": "number"
             },
             "since": {
-              "description": "ISO 8601, UTC.",
-              "type": "string"
+              "type": "string",
+              "description": "ISO 8601, UTC."
             },
             "error": {
               "type": "string"
@@ -310,21 +307,17 @@
               ]
             },
             "from": {
-              "description": "`YYYY-MM-DD`, inclusive.",
-              "type": "string"
+              "type": "string",
+              "description": "`YYYY-MM-DD`, inclusive."
             },
             "to": {
-              "description": "`YYYY-MM-DD`, inclusive.",
-              "type": "string"
+              "type": "string",
+              "description": "`YYYY-MM-DD`, inclusive."
             },
             "fleetUptime": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "number",
+                "null"
               ]
             },
             "incidentCount": {
@@ -357,13 +350,9 @@
                     "type": "string"
                   },
                   "uptime": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "number",
+                      "null"
                     ]
                   }
                 },
@@ -411,8 +400,8 @@
           ]
         },
         "at": {
-          "description": "ISO 8601, UTC.",
-          "type": "string"
+          "type": "string",
+          "description": "ISO 8601, UTC."
         }
       },
       "required": [
@@ -432,8 +421,8 @@
           "type": "string"
         },
         "statusUrl": {
-          "description": "The provider's public status page.",
-          "type": "string"
+          "type": "string",
+          "description": "The provider's public status page."
         },
         "impact": {
           "description": "The operator's note: what breaks when it does.",
@@ -455,8 +444,8 @@
       ]
     },
     "message": {
-      "description": "The same text every chat channel sends, rendered in the channel's language.",
-      "type": "string"
+      "type": "string",
+      "description": "The same text every chat channel sends, rendered in the channel's language."
     },
     "chart": {
       "description": "The provider's last 24 hours, when the operator turned charts on.",
@@ -481,5 +470,8 @@
     "change",
     "service",
     "message"
-  ]
+  ],
+  "$id": "https://github.com/DevManfre/isitdown/blob/main/schema/webhook-event.v1.json",
+  "title": "IsItDown webhook event",
+  "description": "The body of the generic webhook channel. Fields are added without changing schemaVersion; ignore the ones you do not know."
 }

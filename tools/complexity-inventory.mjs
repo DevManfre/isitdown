@@ -206,28 +206,26 @@ const lines = (path) => readFileSync(path, "utf8").split("\n").filter((line) => 
 
 /** Leaf key paths of a zod schema, an array's element and a union's members folded into one path each. */
 export function schemaKeyPaths(schema, prefix = "") {
-  const def = schema._def;
-  switch (def.typeName) {
-    case "ZodOptional":
-    case "ZodNullable":
-    case "ZodDefault":
-    case "ZodCatch":
-    case "ZodBranded":
-    case "ZodReadonly":
+  const def = schema._zod.def;
+  switch (def.type) {
+    case "optional":
+    case "nullable":
+    case "default":
+    case "prefault":
+    case "catch":
+    case "readonly":
+    case "nonoptional":
       return schemaKeyPaths(def.innerType, prefix);
-    case "ZodEffects":
-      return schemaKeyPaths(def.schema, prefix);
-    case "ZodPipeline":
+    case "pipe":
       return schemaKeyPaths(def.in, prefix);
-    case "ZodLazy":
+    case "lazy":
       return schemaKeyPaths(def.getter(), prefix);
-    case "ZodArray":
-      return schemaKeyPaths(def.type, `${prefix}[]`);
-    case "ZodUnion":
-    case "ZodDiscriminatedUnion":
+    case "array":
+      return schemaKeyPaths(def.element, `${prefix}[]`);
+    case "union":
       return [...new Set(def.options.flatMap((option) => schemaKeyPaths(option, prefix)))].sort();
-    case "ZodObject":
-      return Object.entries(schema.shape).flatMap(([key, value]) => schemaKeyPaths(value, prefix ? `${prefix}.${key}` : key));
+    case "object":
+      return Object.entries(def.shape).flatMap(([key, value]) => schemaKeyPaths(value, prefix ? `${prefix}.${key}` : key));
     default:
       return prefix ? [prefix] : [];
   }
