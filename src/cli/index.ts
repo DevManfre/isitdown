@@ -4,7 +4,8 @@
  * `src/ui` itself (golden rule, `CLAUDE.md`) and carries no adapter, no
  * notifier, no state store of its own.
  *
- * `watch` reads an instance, and so does `mcp` (roadmap 7.1), for an
+ * `watch` reads an instance, and so does `tui` (roadmap 12.4), browsed from
+ * the keyboard, `mcp` (roadmap 7.1), for an
  * assistant rather than a person, `status` (roadmap 12.2), once, for a
  * script, `doctor` (roadmap 12.5), for its housekeeping, and `prompt`
  * (roadmap 12.3), for a shell prompt; `mute`, `unmute`, `poll` and `annotate`
@@ -65,6 +66,10 @@ const COMMANDS: Record<string, () => Promise<Command>> = {
   mcp: async () => {
     const m = await import("./mcp/run.ts");
     return { usage: m.MCP_USAGE, run: m.main };
+  },
+  tui: async () => {
+    const m = await import("./tui/run.ts");
+    return { usage: m.TUI_USAGE, run: m.main };
   },
   status: async () => {
     const m = await import("./status/run.ts");

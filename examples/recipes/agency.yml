@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DevManfre/isitdown/main/schema/config.schema.json
+# Recipe: an agency watching its clients' vendors — docs/recipes/agency.md
+#
+# One group per client, so each client's stack has one status and one routing
+# rule. The agency's own Slack hears everything; one client who asked for it
+# also gets major outages on their Teams. The public page with aliases is a UI
+# edition feature — see the recipe.
+
+services:
+  # Client: Acme (a shop)
+  - id: shopify
+    name: Shopify
+    adapter: statuspage
+    baseUrl: https://www.shopifystatus.com
+    group: client-acme
+  - id: twilio
+    name: Twilio
+    adapter: statuspage
+    baseUrl: https://status.twilio.com
+    group: client-acme
+  # Client: Globex (a SaaS)
+  - id: vercel
+    name: Vercel
+    adapter: statuspage
+    baseUrl: https://www.vercel-status.com
+    group: client-globex
+  - id: clerk
+    name: Clerk
+    adapter: statuspage
+    baseUrl: https://status.clerk.com
+    group: client-globex
+  - id: resend
+    name: Resend
+    adapter: statuspage
+    baseUrl: https://resend-status.com
+    group: client-globex
+  # Shared by every client: tagged rather than grouped, a provider has one group.
+  - id: cloudflare
+    name: Cloudflare
+    adapter: statuspage
+    baseUrl: https://www.cloudflarestatus.com
+    tags: [shared]
+
+notifications:
+  slack:
+    enabled: true
+    webhookUrl: "${SLACK_WEBHOOK_URL}"
+  teams:
+    enabled: true
+    webhookUrl: "${GLOBEX_TEAMS_WEBHOOK_URL}"
+
+# First match wins: Globex's major outages reach both, everything else Slack.
+routing:
+  - provider: group:client-globex
+    minSeverity: major_outage
+    channels: [slack, teams]
+  - provider: "*"
+    channels: [slack]

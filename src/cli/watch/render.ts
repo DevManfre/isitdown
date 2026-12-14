@@ -6,7 +6,7 @@ import type { Translate } from "./watcher.ts";
 /** ANSI: clear the screen and move the cursor home, so each redraw replaces the last rather than scrolling. */
 export const CLEAR_SCREEN = "\x1b[2J\x1b[H";
 
-const STATUS_KEY: Record<OverallStatus, string> = {
+export const STATUS_KEY: Record<OverallStatus, string> = {
   operational: "status.operational",
   degraded: "status.degraded",
   partial_outage: "status.partial-outage",
@@ -15,14 +15,14 @@ const STATUS_KEY: Record<OverallStatus, string> = {
 };
 
 /** No colour library: plain SGR codes, and only ever around text this same function also supplies. */
-const STATUS_COLOR: Record<OverallStatus, string> = {
+export const STATUS_COLOR: Record<OverallStatus, string> = {
   operational: "\x1b[32m",
   degraded: "\x1b[33m",
   partial_outage: "\x1b[33m",
   major_outage: "\x1b[31m",
   unknown: "\x1b[90m",
 };
-const RESET = "\x1b[0m";
+export const RESET = "\x1b[0m";
 
 function pad(value: string, width: number): string {
   return value.length >= width ? value : value + " ".repeat(width - value.length);

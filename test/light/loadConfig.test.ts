@@ -316,6 +316,57 @@ routing:
   await assert.rejects(() => loadConfig(path, {}), /sentry/);
 });
 
+test("a routing rule may target a group, a tag or a component of a provider the file defines", async () => {
+  const path = await configFile(`
+services:
+  - id: github
+    name: GitHub
+    adapter: statuspage
+    baseUrl: https://www.githubstatus.com
+    group: deploy-path
+    tags: [critical]
+notifications:
+  telegram:
+    enabled: true
+    botToken: t
+    chatId: c
+routing:
+  - provider: group:deploy-path
+    channels: [telegram]
+  - provider: tag:critical
+    channels: [telegram]
+  - provider: github#api
+    channels: []
+`);
+  const config = await loadConfig(path, {});
+  assert.deepEqual(
+    config.rules.map((rule) => rule.provider),
+    ["group:deploy-path", "tag:critical", "github#api"],
+  );
+});
+
+test("a routing rule naming a group, tag or provider no service carries is fatal", async () => {
+  for (const target of ["group:nowhere", "tag:nothing", "sentry#api"]) {
+    const path = await configFile(`
+services:
+  - id: github
+    name: GitHub
+    adapter: statuspage
+    baseUrl: https://www.githubstatus.com
+    group: deploy-path
+notifications:
+  telegram:
+    enabled: true
+    botToken: t
+    chatId: c
+routing:
+  - provider: "${target}"
+    channels: [telegram]
+`);
+    await assert.rejects(() => loadConfig(path, {}), new RegExp(target.replace(/[#:]/g, ".")));
+  }
+});
+
 test("an invalid routing rule is fatal and names the field", async () => {
   const path = await configFile(`
 services:

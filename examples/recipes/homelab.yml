@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DevManfre/isitdown/main/schema/config.schema.json
+# Recipe: a homelab with Home Assistant — docs/recipes/homelab.md
+#
+# The base path's providers swapped for what a homelab leans on, two probes on
+# boxes in the house, and Home Assistant as the channel: retained MQTT
+# messages for sensors, and a webhook for an automation.
+
+services:
+  - id: tailscale
+    name: Tailscale
+    adapter: statuspage
+    baseUrl: https://status.tailscale.com
+  - id: docker
+    name: Docker Hub
+    adapter: statuspage
+    baseUrl: https://www.dockerstatus.com
+  - id: cloudflare
+    name: Cloudflare
+    adapter: statuspage
+    baseUrl: https://www.cloudflarestatus.com
+  # The router: answers ping, has no page.
+  - id: router
+    name: Router
+    adapter: icmp
+    baseUrl: http://192.168.1.1
+    options:
+      count: "3"
+  # Home Assistant itself. /api/ answers 401 without a token, which still
+  # means it is up — so 401 is accepted rather than putting a token here.
+  - id: home-assistant
+    name: Home Assistant
+    adapter: http
+    baseUrl: http://homeassistant.local:8123
+    options:
+      path: "/api/"
+      expectStatus: "200-299,401"
+
+notifications:
+  # One retained JSON message per provider on isitdown/<provider>: an MQTT
+  # sensor in Home Assistant reads it (broker: the Mosquitto add-on).
+  mqtt:
+    enabled: true
+    brokerUrl: "${MQTT_BROKER_URL}"
+    username: "${MQTT_USERNAME}"
+    password: "${MQTT_PASSWORD}"
+  # A webhook-triggered automation: the webhook id in the URL is the secret.
+  webhook:
+    enabled: true
+    url: "${HA_WEBHOOK_URL}"
+
+# The Light edition reads LAN targets anyway, with a warning at start; listing
+# them here says you meant it.
+egress:
+  allow:
+    - 192.168.1.0/24
+    - homeassistant.local

@@ -37,7 +37,8 @@ stato, da quando ha quello stato, e l'orario dell'ultimo campione — e, sotto,
 una coda con gli ultimi cambi di stato man mano che arrivano. Non c'è
 navigazione, non c'è un grafico, e non c'è un secondo schermo; è una scelta
 deliberata, non uno stato provvisorio (vedi la nota di perimetro nella issue
-di partenza). `Ctrl+C` per uscire.
+di partenza) — la vista da tastiera è un comando a sé,
+[`isitdown tui`](#1014-isitdown-tui). `Ctrl+C` per uscire.
 
 ### 10.2 `isitdown discover`
 
@@ -526,3 +527,45 @@ Entrambi leggono `--file`, che per impostazione predefinita è
 edition stessa, quindi con `docker exec` non serve nessun flag) e altrimenti
 `data/transitions.jsonl` sotto la cartella corrente. Una riga troncata da un
 arresto brusco viene saltata e contata su stderr, mai nell'output.
+
+### 10.14 `isitdown tui`
+
+`watch` con una tastiera (roadmap 12.4): la stessa istanza, sfogliata invece
+che guardata.
+
+```
+utilizzo: isitdown tui [--url <url>] [--token <token>] [--refresh <secondi>]
+```
+
+| Opzione | Predefinito | Significato |
+|---|---|---|
+| `--url` | `$ISITDOWN_URL`, poi `http://localhost:3000` | L'istanza dell'edizione UI da leggere. |
+| `--token` | `$ISITDOWN_TOKEN`, poi `$API_TOKEN` | Un token API ([6](api.it.md#6-api-http)). Senza token la TUI legge soltanto, e i tasti di scrittura non vengono offerti. |
+| `--refresh` | `30` | Secondi tra una lettura e l'altra dell'elenco dei provider. |
+
+Due schermi. L'**elenco** mostra ogni provider con il suo stato a parole,
+l'uptime a 90 giorni e se è silenziato; `/` lo filtra per nome o id mentre
+scrivi, e scorre sotto il cursore per quanto lunga sia la flotta. **Invio**
+apre un provider: i componenti, gli incidenti aperti, gli ultimi 90 giorni come
+un glifo Unicode al giorno — `█` operativo, `▆` degradato, `▄` interruzione
+parziale, `▂` interruzione grave, `·` nessun dato, così il grafico si legge
+anche senza colore — con il numero di incidenti e il disservizio della
+finestra, e gli incidenti più recenti.
+
+| Tasto | Fa |
+|---|---|
+| `↑` `↓` o `j` `k`, `PagSu` `PagGiù` | sposta |
+| `Invio` o `→` | apre il provider |
+| `Esc`, `←` o `Backspace` | torna all'elenco; nel filtro, lo azzera |
+| `/` | filtra l'elenco |
+| `r` | rilegge subito |
+| `m` / `u` / `p` | silenzia (per la durata predefinita dell'istanza), riattiva, poll — solo con un token, e dopo un y/N |
+| `q` o `Ctrl+C` | esce |
+
+I tasti di scrittura sono i comandi di scrittura di
+[10.11](#1011-isitdown-mute-unmute-poll-annotate) dietro un tasto: stesse
+route, stessi scope, stesso y/N, e un rifiuto dice quale scope manca al token.
+Lo schermo sta in qualunque terminale da 80×24 in giù e si ridisegna quando lo
+si ridimensiona. E un terminale serve: in una pipe o da uno script si ferma e
+indica `isitdown status --json`. Non aggiunge nessuna dipendenza — sequenze di
+escape scritte a mano, come `watch`.
