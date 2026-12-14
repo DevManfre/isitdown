@@ -356,6 +356,7 @@ npm run coverage         # le stesse due suite sotto una soglia minima di copert
 npm run test:integration # suite end-to-end:  test/**/*.itest.ts
 npm run test:visual      # baseline visive + un passaggio axe-core: ogni vista, entrambi i temi, entrambe le lingue
 npm run test:visual:stories # lo stesso per componente: ogni storia del catalogo (serve build:catalog)
+npm run screens          # gli screenshot del README in docs/img/screens (serve build:ui; lo esegue il rilascio)
 npm run test:mutation    # mutation testing sul diff engine
 npm run check:latency    # 200 provider sintetici, un mese di storico, ogni lettura cronometrata contro il suo tetto p95
 npm run canary           # ogni pagina del catalogo, dal vivo, contro i fixture del suo adapter (1.9)

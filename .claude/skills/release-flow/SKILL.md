@@ -28,7 +28,7 @@ scripts/release.sh X.Y.Z              # the release; run it with run_in_backgrou
 
 Decide the version first (commits since the last tag: new feature → minor, fixes only → patch). The script is dev-only (`scripts/` is in `.mergeexclude`) and does exactly the manual fallback's steps below, in this order:
 
-preconditions (on `dev`, clean tracked tree, `mergeclean` alias, `gh auth`, `X.Y.Z` greater than the current version, tag and `release/vX.Y.Z` absent) → nvm Node 26 on `PATH` → hand bump of `package.json` + `package-lock.json` → `npm run changelog -- --release X.Y.Z` → bump commit → push `dev` → CI run **for that exact SHA** (`gh run list --commit`, never "latest") watched with `--exit-status --interval 10` → `release/vX.Y.Z` from `main`, `git mergeclean dev`, message amend → the two tree checks → push the branch → PR → `gh pr merge --auto --merge --delete-branch` → wait for `MERGED` → `tag-release.yml` run for the merge commit watched to the end → verification of release, four image tags, binary and `.sha256` → back to `dev`.
+preconditions (on `dev`, clean tracked tree, `mergeclean` alias, `gh auth`, `X.Y.Z` greater than the current version, tag and `release/vX.Y.Z` absent) → nvm Node 26 on `PATH` → hand bump of `package.json` + `package-lock.json` → `npm run changelog -- --release X.Y.Z` → `npm run build:ui && npm run screens`, `git add docs/img/screens` (README screenshots, roadmap 14.4) → bump commit → push `dev` → CI run **for that exact SHA** (`gh run list --commit`, never "latest") watched with `--exit-status --interval 10` → `release/vX.Y.Z` from `main`, `git mergeclean dev`, message amend → the two tree checks → push the branch → PR → `gh pr merge --auto --merge --delete-branch` → wait for `MERGED` → `tag-release.yml` run for the merge commit watched to the end → verification of release, four image tags, binary and `.sha256` → back to `dev`.
 
 Read its output, not its exit code alone: the last lines are the per-phase timings and `vX.Y.Z is published`. On failure it names the phase, leaves the repository exactly where it stopped (it never rolls back, never resolves a conflict, never uses `--admin`) and exits non-zero. Then handle it per "When a gate fails" and the step it names; once fixed, either finish with the manual steps from that point or re-run the script if nothing was pushed yet.
 
@@ -66,6 +66,7 @@ Bump *before* pushing, so the one CI run on `dev` covers the commit that ships. 
 npm pkg set version=X.Y.Z
 node -e 'const fs=require("fs"),p="package-lock.json",j=JSON.parse(fs.readFileSync(p,"utf8"));j.version="X.Y.Z";if(j.packages&&j.packages[""])j.packages[""].version="X.Y.Z";fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")'
 npm run changelog -- --release X.Y.Z    # CHANGELOG.md gains the vX.Y.Z section, dated today
+npm run build:ui && npm run screens && git add docs/img/screens   # README screenshots (14.4); unchanged UI = no diff
 git commit -am "🔖 RELEASE - bump the version to X.Y.Z"
 git push origin dev:dev
 SHA=$(git rev-parse HEAD)

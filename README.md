@@ -123,6 +123,34 @@ and translated into six languages. Every route behind it is documented in
 [the HTTP API](docs/api.md); the walkthrough is in
 [Verifying a deployment](docs/verifying.md).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/overview-dark-en.png">
+  <img src="docs/img/screens/overview-light-en.png" alt="IsItDown dashboard: Overview" width="880">
+</picture>
+<p align="center"><sub>Overview</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/history-dark-en.png">
+  <img src="docs/img/screens/history-light-en.png" alt="IsItDown dashboard: History" width="880">
+</picture>
+<p align="center"><sub>History</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/incident-dark-en.png">
+  <img src="docs/img/screens/incident-light-en.png" alt="IsItDown dashboard: An incident's page" width="880">
+</picture>
+<p align="center"><sub>An incident's page</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/settings-dark-en.png">
+  <img src="docs/img/screens/settings-light-en.png" alt="IsItDown dashboard: Settings" width="880">
+</picture>
+<p align="center"><sub>Settings</sub></p>
+
+The pictures follow your GitHub theme. They are redrawn from the visual test
+harness at every release (`npm run screens`), on its fixed demo fleet, so they
+are never older than the last version.
+
 ---
 
 ## 2. Quick start

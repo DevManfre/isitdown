@@ -44,6 +44,7 @@
     "test:mutation": "node tools/mutation.mjs",
     "test:visual": "node tools/visual-regression.mjs",
     "test:visual:stories": "node tools/visual-regression.mjs --stories",
+    "screens": "node tools/visual-regression.mjs --readme",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "changelog": "node tools/changelog.mjs"
   },

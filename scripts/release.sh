@@ -134,6 +134,12 @@ else
     || fail "patching package-lock.json"
 fi
 run npm run changelog -- --release "$VERSION"
+# Roadmap 14.4: the README's screenshots, redrawn from this tree. Byte-identical
+# when the dashboard did not move, so the bump commit carries only real changes.
+# A new file is staged by hand: `commit -a` below only picks up tracked ones.
+run npm run build:ui
+run npm run screens
+run git add docs/img/screens
 
 phase "commit and push dev"
 run git commit -a -m "🔖 RELEASE - bump the version to $VERSION"
