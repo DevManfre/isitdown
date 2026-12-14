@@ -3,6 +3,7 @@ design
 docs/superpowers
 specs
 .superpowers
+.impeccable
 
 # Node / build output
 node_modules/
