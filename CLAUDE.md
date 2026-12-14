@@ -114,8 +114,13 @@ it is done when the running instance shows it. Every time:
    string. So climb a third rung: look at the rendered page, not its source.
    A headless browser is available with no setup: Playwright isn't a project
    dependency, but its Chromium build is already cached, so `npx --yes
-   playwright@latest screenshot <url> <file>` renders a real page (the
-   package can't be `import`ed from a script — use the CLI). Only this rung
+   playwright@1.65.1 screenshot --wait-for-timeout 3000 <url> <file>` renders
+   a real page (the package can't be `import`ed from a script — use the CLI).
+   Pin the version, never `@latest`: each Playwright release wants its own
+   Chromium revision, and a new one fails with "Executable doesn't exist"
+   until it is downloaded. 1.65.1 matches the cached
+   `chromium_headless_shell-1255`; `ls ~/.cache/ms-playwright` shows which
+   revisions are there. Only this rung
    proves the app boots — the earlier two just prove the bytes are right.
    Confirm container health too: `docker compose ps` should say `healthy`.
 4. Say what to reload — `http://localhost:3000` (or `:5173` in local dev
@@ -236,6 +241,7 @@ This repo ships with Claude Code skills under `.claude/skills/` tailored to recu
 - `readme-translation-sync` — an edit to `README.md` or a `docs/` page lands in its `.it.md` twin in the same pass, section for section.
 - `git-commit-style` — write commit messages in the required `<emoji> <TITLE> - <description>` format.
 - `release-flow` — ship a release: push `dev`, gate on CI, bump the version, `mergeclean` into `main`, tag, verify the published images.
+- `renovate-sweep` — triage the open Renovate PRs (merge / fix-then-merge / wait / close), fix what CI caught, merge into `dev` one at a time, delete the leftover `renovate/*` branches.
 - `writing-code` — write or modify production code (read neighbours first, exact scope, match conventions).
 - `testing-discipline` — general testing discipline: red-green, behaviour over internals, never weaken a failing test.
 
