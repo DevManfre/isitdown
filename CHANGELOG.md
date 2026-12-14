@@ -4,7 +4,26 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.63.0 — 2026-12-14
+
+### CLI
+
+- 🚨 keep the control character out of the tui key decoder's regex
+- ✨ browse providers, incidents and 90-day history from the keyboard with isitdown tui
+
+### DOCS
+
+- 📝 add five recipes with a ready config.yml validated by a test
+
+### LIGHT
+
+- 🐛 accept group, tag and component routing targets in config.yml
+
 ## v2.62.0 — 2026-12-13
+
+### RELEASE
+
+- 🔖 bump the version to 2.62.0
 
 ### DOCKER
 
