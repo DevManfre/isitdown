@@ -55,7 +55,7 @@
     "undici": "^8.14.1",
     "web-push": "^3.6.7",
     "yaml": "^2.5.0",
-    "zod": "^3.25.0"
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
