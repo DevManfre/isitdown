@@ -80,8 +80,13 @@ function attributes(raw: string): Record<string, string> {
   return attrs;
 }
 
+// Inside a tag a quote opens a quoted value only when a matching one closes
+// it and a `>` still follows, and is a plain character otherwise — the same
+// reading backtracking used to reach, decided up front. Letting every quote
+// be either made the match exponential in the number of quotes, so one
+// malformed page could stall the whole poller.
 const TOKEN =
-  /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[\s\S]*?\?>|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>])*?)(\/?)>/g;
+  /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[\s\S]*?\?>|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"(?=[^>]*>)|'[^']*'(?=[^>]*>)|"(?![^"]*"[^>]*>)|'(?![^']*'[^>]*>)|[^>"'])*?)(\/?)>/g;
 
 /**
  * Reads a document into a tree. The root is a synthetic element holding
