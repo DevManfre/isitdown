@@ -6,78 +6,78 @@
   "type": "object",
   "properties": {
     "include": {
+      "description": "Files merged into this one, as globs relative to its folder, e.g. providers/*.yml. Lists concatenate, mappings merge, the same key or id twice is an error. One level deep; never outside this folder.",
       "type": "array",
       "items": {
         "type": "string",
         "minLength": 1
-      },
-      "description": "Files merged into this one, as globs relative to its folder, e.g. providers/*.yml. Lists concatenate, mappings merge, the same key or id twice is an error. One level deep; never outside this folder."
+      }
     },
     "pollIntervalMinutes": {
+      "description": "Minutes between polls of every provider, 1–1440. Default 3.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 1440,
-      "description": "Minutes between polls of every provider, 1–1440. Default 3."
+      "maximum": 1440
     },
     "requestTimeoutSeconds": {
+      "description": "Timeout of each HTTP request in seconds, 1–120. Default 8.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 120,
-      "description": "Timeout of each HTTP request in seconds, 1–120. Default 8."
+      "maximum": 120
     },
     "maxRetries": {
+      "description": "Attempts per provider per cycle, with backoff, 1–10. Default 3.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 10,
-      "description": "Attempts per provider per cycle, with backoff, 1–10. Default 3."
+      "maximum": 10
     },
     "failureThreshold": {
+      "description": "Consecutive failed cycles before one \"monitoring degraded\" warning, 1–100. Default 5.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 100,
-      "description": "Consecutive failed cycles before one \"monitoring degraded\" warning, 1–100. Default 5."
+      "maximum": 100
     },
     "adaptivePolling": {
-      "type": "boolean",
-      "description": "Poll a provider with an open incident on adaptiveIntervalMinutes instead of its own cadence. Default true."
+      "description": "Poll a provider with an open incident on adaptiveIntervalMinutes instead of its own cadence. Default true.",
+      "type": "boolean"
     },
     "adaptiveIntervalMinutes": {
+      "description": "Cadence for a provider in trouble, 1–1440; never slower than its own. Default 1.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 1440,
-      "description": "Cadence for a provider in trouble, 1–1440; never slower than its own. Default 1."
+      "maximum": 1440
     },
     "calmCeilingMinutes": {
+      "description": "Slow a provider that keeps saying the same thing down to this many minutes (×1.5 every three calm reads); any change puts it straight back on its own cadence. Probes are never slowed. 0–15, default 0 (off).",
       "type": "integer",
       "minimum": 0,
-      "maximum": 15,
-      "description": "Slow a provider that keeps saying the same thing down to this many minutes (×1.5 every three calm reads); any change puts it straight back on its own cadence. Probes are never slowed. 0–15, default 0 (off)."
+      "maximum": 15
     },
     "confirmSamples": {
+      "description": "Consecutive polls that must agree before a change notifies, 1–10. Default 1 (off).",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 10,
-      "description": "Consecutive polls that must agree before a change notifies, 1–10. Default 1 (off)."
+      "maximum": 10
     },
     "correlationThreshold": {
+      "description": "Providers going bad inside correlationWindowMinutes before one shared-failure alert replaces their own. 0 or 1 is off (default).",
       "type": "integer",
       "minimum": 0,
-      "maximum": 100,
-      "description": "Providers going bad inside correlationWindowMinutes before one shared-failure alert replaces their own. 0 or 1 is off (default)."
+      "maximum": 100
     },
     "correlationWindowMinutes": {
+      "description": "How wide the shared-failure window is, in minutes, 1–1440. Default 10.",
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 1440,
-      "description": "How wide the shared-failure window is, in minutes, 1–1440. Default 10."
+      "maximum": 1440
     },
     "locale": {
+      "description": "Language of notification messages: en, it, de, es, fr or pt. Default en.",
       "type": "string",
-      "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-      "default": "en",
-      "description": "Language of notification messages: en, it, de, es, fr or pt. Default en."
+      "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
     },
     "services": {
+      "minItems": 1,
       "type": "array",
       "items": {
         "type": "object",
@@ -98,59 +98,65 @@
             "description": "How the page is read: statuspage, rss, html, http, tcp, dns and others (see docs/configuration.md)."
           },
           "baseUrl": {
-            "type": "string",
-            "description": "The status page or endpoint URL, http or https."
+            "description": "The status page or endpoint URL, http or https.",
+            "type": "string"
           },
           "enabled": {
-            "type": "boolean",
             "default": true,
-            "description": "false keeps the entry but stops polling it. Default true."
+            "description": "false keeps the entry but stops polling it. Default true.",
+            "type": "boolean"
           },
           "group": {
+            "description": "Slug of the group this provider belongs to; routing can target group:<slug>.",
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]*$",
-            "description": "Slug of the group this provider belongs to; routing can target group:<slug>."
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
           },
           "dependsOn": {
+            "description": "Ids of providers this one runs on, named as the probable cause of a shared failure.",
+            "minItems": 1,
+            "maxItems": 20,
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$"
-            },
-            "minItems": 1,
-            "maxItems": 20,
-            "description": "Ids of providers this one runs on, named as the probable cause of a shared failure."
+            }
           },
           "crossChecks": {
+            "description": "Probes and imap only: the provider (optionally provider#component) whose page this is a second opinion on.",
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]*(#[A-Za-z0-9][A-Za-z0-9 ._-]*)?$",
-            "description": "Probes and imap only: the provider (optionally provider#component) whose page this is a second opinion on."
+            "pattern": "^[a-z0-9][a-z0-9-]*(#[A-Za-z0-9][A-Za-z0-9 ._-]*)?$"
           },
           "intervalMinutes": {
+            "description": "This provider's own cadence, 1–1440; omit to follow pollIntervalMinutes.",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 1440,
-            "description": "This provider's own cadence, 1–1440; omit to follow pollIntervalMinutes."
+            "maximum": 1440
           },
           "intervalSeconds": {
+            "description": "Probes only: cadence in seconds, 10–3600. Never together with intervalMinutes.",
             "type": "integer",
             "minimum": 10,
-            "maximum": 3600,
-            "description": "Probes only: cadence in seconds, 10–3600. Never together with intervalMinutes."
+            "maximum": 3600
           },
           "options": {
+            "description": "Adapter-specific settings, as strings (see the adapter's section in docs/configuration.md).",
             "type": "object",
-            "additionalProperties": {
+            "propertyNames": {
               "type": "string"
             },
-            "description": "Adapter-specific settings, as strings (see the adapter's section in docs/configuration.md)."
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "mutedUntil": {
+            "description": "ISO 8601 UTC time until which this provider notifies nothing.",
             "type": "string",
             "format": "date-time",
-            "description": "ISO 8601 UTC time until which this provider notifies nothing."
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "components": {
+            "default": [],
+            "description": "Components to watch, each with its id and name; empty watches the whole page.",
             "type": "array",
             "items": {
               "type": "object",
@@ -171,93 +177,93 @@
                 "name"
               ],
               "additionalProperties": false
-            },
-            "default": [],
-            "description": "Components to watch, each with its id and name; empty watches the whole page."
+            }
           },
           "scopeToComponents": {
-            "type": "boolean",
             "default": false,
-            "description": "true derives the provider's status from the selected components only. Default false."
+            "description": "true derives the provider's status from the selected components only. Default false.",
+            "type": "boolean"
           },
           "publicPage": {
+            "description": "How the public status page shows this provider: visible, alias, detail level.",
             "type": "object",
             "properties": {
               "visible": {
-                "type": "boolean",
-                "description": "false keeps the provider off the public page entirely. Default true."
+                "description": "false keeps the provider off the public page entirely. Default true.",
+                "type": "boolean"
               },
               "alias": {
+                "description": "The name the public page shows instead of the real one.",
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80,
-                "description": "The name the public page shows instead of the real one."
+                "maxLength": 80
               },
               "detail": {
+                "description": "status: status only; incidents: plus open incident titles; full: everything the page carries. Default full.",
                 "type": "string",
                 "enum": [
                   "status",
                   "incidents",
                   "full"
-                ],
-                "description": "status: status only; incidents: plus open incident titles; full: everything the page carries. Default full."
+                ]
               }
             },
-            "additionalProperties": false,
-            "description": "How the public status page shows this provider: visible, alias, detail level."
+            "additionalProperties": false
           },
           "favorite": {
-            "type": "boolean",
-            "description": "Star the provider: listed first and always in the weekly summary."
+            "description": "Star the provider: listed first and always in the weekly summary.",
+            "type": "boolean"
           },
           "slaTarget": {
+            "description": "Promised monthly uptime in percent, 50–100 (e.g. 99.9).",
             "type": "number",
             "minimum": 50,
-            "maximum": 100,
-            "description": "Promised monthly uptime in percent, 50–100 (e.g. 99.9)."
+            "maximum": 100
           },
           "outageCostPerHour": {
+            "description": "What an hour of outage costs you, as a bare number in your own currency.",
             "type": "number",
             "exclusiveMinimum": 0,
-            "maximum": 1000000000,
-            "description": "What an hour of outage costs you, as a bare number in your own currency."
+            "maximum": 1000000000
           },
           "authority": {
+            "description": "Override whether this source is declared (the provider's word) or observed (our own reading).",
             "type": "string",
             "enum": [
               "declared",
               "observed"
-            ],
-            "description": "Override whether this source is declared (the provider's word) or observed (our own reading)."
+            ]
           },
           "impact": {
+            "description": "What breaks when this provider does, one sentence carried into every message.",
             "type": "string",
             "minLength": 1,
-            "maxLength": 200,
-            "description": "What breaks when this provider does, one sentence carried into every message."
+            "maxLength": 200
           },
           "owner": {
+            "description": "Who answers for this provider, carried into every message.",
             "type": "string",
             "minLength": 1,
-            "maxLength": 80,
-            "description": "Who answers for this provider, carried into every message."
+            "maxLength": 80
           },
           "runbook": {
+            "description": "What to do when it is down, in Markdown; linked from every message.",
             "type": "string",
             "minLength": 1,
-            "maxLength": 4000,
-            "description": "What to do when it is down, in Markdown; linked from every message."
+            "maxLength": 4000
           },
           "tags": {
+            "description": "Free lowercase labels; routing can target tag:<slug>.",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$"
-            },
-            "maxItems": 20,
-            "description": "Free lowercase labels; routing can target tag:<slug>."
+            }
           },
           "muteSchedules": {
+            "description": "Planned mutes: one-off spans or weekly windows.",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "anyOf": [
@@ -267,11 +273,13 @@
                     "from": {
                       "type": "string",
                       "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                       "description": "Start of a one-off mute, ISO 8601 with offset."
                     },
                     "until": {
                       "type": "string",
                       "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                       "description": "End of a one-off mute, ISO 8601 with offset; after from."
                     }
                   },
@@ -285,6 +293,7 @@
                   "type": "object",
                   "properties": {
                     "days": {
+                      "minItems": 1,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -298,7 +307,6 @@
                           "sun"
                         ]
                       },
-                      "minItems": 1,
                       "description": "Weekdays a weekly mute runs on: mon, tue, wed, thu, fri, sat, sun."
                     },
                     "start": {
@@ -312,10 +320,10 @@
                       "description": "End of a weekly mute, 24-hour HH:MM; may wrap past midnight."
                     },
                     "timeZone": {
-                      "type": "string",
-                      "maxLength": 64,
                       "default": "auto",
-                      "description": "IANA time zone the weekly window is read in, or \"auto\" for the process's own. Default auto."
+                      "description": "IANA time zone the weekly window is read in, or \"auto\" for the process's own. Default auto.",
+                      "type": "string",
+                      "maxLength": 64
                     }
                   },
                   "required": [
@@ -326,29 +334,31 @@
                   "additionalProperties": false
                 }
               ]
-            },
-            "maxItems": 20,
-            "description": "Planned mutes: one-off spans or weekly windows."
+            }
           },
           "maintenanceWindows": {
+            "description": "Maintenance you declare for this provider, treated as if its page had published it.",
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "title": {
-                  "type": "string",
-                  "maxLength": 120,
                   "default": "",
-                  "description": "What the maintenance is, shown on the timeline."
+                  "description": "What the maintenance is, shown on the timeline.",
+                  "type": "string",
+                  "maxLength": 120
                 },
                 "startsAt": {
                   "type": "string",
                   "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                   "description": "When the window opens, ISO 8601 with offset."
                 },
                 "endsAt": {
                   "type": "string",
                   "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                   "description": "When the window closes, ISO 8601 with offset; after startsAt."
                 }
               },
@@ -357,9 +367,7 @@
                 "endsAt"
               ],
               "additionalProperties": false
-            },
-            "maxItems": 50,
-            "description": "Maintenance you declare for this provider, treated as if its page had published it."
+            }
           }
         },
         "required": [
@@ -370,1098 +378,1068 @@
         ],
         "additionalProperties": false
       },
-      "minItems": 1,
       "description": "The providers to watch: at least one."
     },
     "notifications": {
+      "description": "The channels changes are sent to, keyed by channel id.",
+      "default": {},
       "type": "object",
       "properties": {
         "telegram": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "botToken": {
-              "type": "string",
               "default": "",
-              "description": "The bot's token from @BotFather. Reference a secret as ${VAR}."
+              "description": "The bot's token from @BotFather. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "chatId": {
-              "type": "string",
               "default": "",
-              "description": "The chat, group or channel id the bot posts to."
+              "description": "The chat, group or channel id the bot posts to.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Telegram, through a bot."
+          "description": "Telegram, through a bot.",
+          "additionalProperties": false
         },
         "webhook": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "url": {
-              "type": "string",
               "default": "",
-              "description": "The URL each change is POSTed to as JSON. Reference a secret as ${VAR}."
+              "description": "The URL each change is POSTed to as JSON. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "secret": {
-              "type": "string",
               "default": "",
-              "description": "Optional shared secret that signs each request in the X-IsItDown-Signature header. Reference a secret as ${VAR}."
+              "description": "Optional shared secret that signs each request in the X-IsItDown-Signature header. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A generic JSON webhook, optionally HMAC-signed."
+          "description": "A generic JSON webhook, optionally HMAC-signed.",
+          "additionalProperties": false
         },
         "discord": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The channel's incoming webhook URL. Reference a secret as ${VAR}."
+              "description": "The channel's incoming webhook URL. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Discord, through a channel webhook."
+          "description": "Discord, through a channel webhook.",
+          "additionalProperties": false
         },
         "slack": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The channel's incoming webhook URL. Reference a secret as ${VAR}."
+              "description": "The channel's incoming webhook URL. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Slack, through an incoming webhook."
+          "description": "Slack, through an incoming webhook.",
+          "additionalProperties": false
         },
         "ntfy": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "topicUrl": {
-              "type": "string",
               "default": "",
-              "description": "The topic's full URL, on ntfy.sh or a self-hosted server."
+              "description": "The topic's full URL, on ntfy.sh or a self-hosted server.",
+              "type": "string"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "Access token, only for a server with access control. Reference a secret as ${VAR}."
+              "description": "Access token, only for a server with access control. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "ntfy push notifications."
+          "description": "ntfy push notifications.",
+          "additionalProperties": false
         },
         "gotify": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Gotify server's URL."
+              "description": "The Gotify server's URL.",
+              "type": "string"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "The application token. Reference a secret as ${VAR}."
+              "description": "The application token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Gotify push notifications."
+          "description": "Gotify push notifications.",
+          "additionalProperties": false
         },
         "matrix": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "homeserverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The homeserver's URL."
+              "description": "The homeserver's URL.",
+              "type": "string"
             },
             "roomId": {
-              "type": "string",
               "default": "",
-              "description": "The room's internal id (!…:server)."
+              "description": "The room's internal id (!…:server).",
+              "type": "string"
             },
             "accessToken": {
-              "type": "string",
               "default": "",
-              "description": "The sending user's access token. Reference a secret as ${VAR}."
+              "description": "The sending user's access token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A Matrix room."
+          "description": "A Matrix room.",
+          "additionalProperties": false
         },
         "pagerduty": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "routingKey": {
-              "type": "string",
               "default": "",
-              "description": "The Events API v2 integration key. Reference a secret as ${VAR}."
+              "description": "The Events API v2 integration key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "region": {
-              "type": "string",
               "default": "",
-              "description": "\"eu\" for an account in PagerDuty's EU service region; empty otherwise."
+              "description": "\"eu\" for an account in PagerDuty's EU service region; empty otherwise.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "PagerDuty Events API v2."
+          "description": "PagerDuty Events API v2.",
+          "additionalProperties": false
         },
         "opsgenie": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "apiKey": {
-              "type": "string",
               "default": "",
-              "description": "The Alerts API key. Reference a secret as ${VAR}."
+              "description": "The Alerts API key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "region": {
-              "type": "string",
               "default": "",
-              "description": "\"eu\" for an account in Opsgenie's EU region; empty otherwise."
+              "description": "\"eu\" for an account in Opsgenie's EU region; empty otherwise.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Opsgenie Alerts API."
+          "description": "Opsgenie Alerts API.",
+          "additionalProperties": false
         },
         "apprise": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Apprise API server's URL."
+              "description": "The Apprise API server's URL.",
+              "type": "string"
             },
             "configKey": {
-              "type": "string",
               "default": "",
-              "description": "Key of a configuration the server stores. Set this or urls. Reference a secret as ${VAR}."
+              "description": "Key of a configuration the server stores. Set this or urls. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "urls": {
-              "type": "string",
               "default": "",
-              "description": "Apprise service URLs, comma-separated, for a stateless server. Set this or configKey. Reference a secret as ${VAR}."
+              "description": "Apprise service URLs, comma-separated, for a stateless server. Set this or configKey. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "An Apprise API server, fanning out to its services."
+          "description": "An Apprise API server, fanning out to its services.",
+          "additionalProperties": false
         },
         "splunk-oncall": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "apiKey": {
-              "type": "string",
               "default": "",
-              "description": "The REST integration's API key. Reference a secret as ${VAR}."
+              "description": "The REST integration's API key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "routingKey": {
-              "type": "string",
               "default": "",
-              "description": "The routing key that picks the escalation policy."
+              "description": "The routing key that picks the escalation policy.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Splunk On-Call (VictorOps)."
+          "description": "Splunk On-Call (VictorOps).",
+          "additionalProperties": false
         },
         "squadcast": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Incident Webhook URL, which carries the integration key. Reference a secret as ${VAR}."
+              "description": "The Incident Webhook URL, which carries the integration key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Squadcast Incident Webhook."
+          "description": "Squadcast Incident Webhook.",
+          "additionalProperties": false
         },
         "zenduty": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "integrationKey": {
-              "type": "string",
               "default": "",
-              "description": "The Events API integration key. Reference a secret as ${VAR}."
+              "description": "The Events API integration key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Zenduty Events API."
+          "description": "Zenduty Events API.",
+          "additionalProperties": false
         },
         "incident-io": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "alertSourceId": {
-              "type": "string",
               "default": "",
-              "description": "The HTTP alert source's config id."
+              "description": "The HTTP alert source's config id.",
+              "type": "string"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "The alert source's bearer token. Reference a secret as ${VAR}."
+              "description": "The alert source's bearer token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "An incident.io HTTP alert source."
+          "description": "An incident.io HTTP alert source.",
+          "additionalProperties": false
         },
         "grafana-oncall": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The formatted webhook integration URL. Reference a secret as ${VAR}."
+              "description": "The formatted webhook integration URL. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Grafana OnCall formatted webhook."
+          "description": "Grafana OnCall formatted webhook.",
+          "additionalProperties": false
         },
         "mattermost": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Mattermost server's URL."
+              "description": "The Mattermost server's URL.",
+              "type": "string"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "The bot's access token. Reference a secret as ${VAR}."
+              "description": "The bot's access token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "channelId": {
-              "type": "string",
               "default": "",
-              "description": "The id of the channel to post in."
+              "description": "The id of the channel to post in.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Mattermost, through a bot."
+          "description": "Mattermost, through a bot.",
+          "additionalProperties": false
         },
         "rocketchat": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Rocket.Chat server's URL."
+              "description": "The Rocket.Chat server's URL.",
+              "type": "string"
             },
             "userId": {
-              "type": "string",
               "default": "",
-              "description": "The bot user's id."
+              "description": "The bot user's id.",
+              "type": "string"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "The bot user's auth token. Reference a secret as ${VAR}."
+              "description": "The bot user's auth token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "roomId": {
-              "type": "string",
               "default": "",
-              "description": "The id of the room to post in."
+              "description": "The id of the room to post in.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Rocket.Chat, through its REST API."
+          "description": "Rocket.Chat, through its REST API.",
+          "additionalProperties": false
         },
         "zulip": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "siteUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Zulip organization's URL."
+              "description": "The Zulip organization's URL.",
+              "type": "string"
             },
             "botEmail": {
-              "type": "string",
               "default": "",
-              "description": "The bot's email address."
+              "description": "The bot's email address.",
+              "type": "string"
             },
             "apiKey": {
-              "type": "string",
               "default": "",
-              "description": "The bot's API key. Reference a secret as ${VAR}."
+              "description": "The bot's API key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "stream": {
-              "type": "string",
               "default": "",
-              "description": "The channel (stream) to post in."
+              "description": "The channel (stream) to post in.",
+              "type": "string"
             },
             "topic": {
-              "type": "string",
               "default": "",
-              "description": "A fixed topic; empty uses one topic per provider."
+              "description": "A fixed topic; empty uses one topic per provider.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Zulip, through a bot."
+          "description": "Zulip, through a bot.",
+          "additionalProperties": false
         },
         "google-chat": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The space's incoming webhook URL, which carries the key and token. Reference a secret as ${VAR}."
+              "description": "The space's incoming webhook URL, which carries the key and token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A Google Chat space webhook."
+          "description": "A Google Chat space webhook.",
+          "additionalProperties": false
         },
         "twilio-sms": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "accountSid": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio account SID."
+              "description": "The Twilio account SID.",
+              "type": "string"
             },
             "authToken": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio auth token. Reference a secret as ${VAR}."
+              "description": "The Twilio auth token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "from": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio number to send from, E.164 (+39…)."
+              "description": "The Twilio number to send from, E.164 (+39…).",
+              "type": "string"
             },
             "to": {
-              "type": "string",
               "default": "",
-              "description": "The number to text, E.164 (+39…)."
+              "description": "The number to text, E.164 (+39…).",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "SMS through Twilio."
+          "description": "SMS through Twilio.",
+          "additionalProperties": false
         },
         "twilio-call": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "accountSid": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio account SID."
+              "description": "The Twilio account SID.",
+              "type": "string"
             },
             "authToken": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio auth token. Reference a secret as ${VAR}."
+              "description": "The Twilio auth token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "from": {
-              "type": "string",
               "default": "",
-              "description": "The Twilio number to call from, E.164 (+39…)."
+              "description": "The Twilio number to call from, E.164 (+39…).",
+              "type": "string"
             },
             "to": {
-              "type": "string",
               "default": "",
-              "description": "The number to call, E.164 (+39…)."
+              "description": "The number to call, E.164 (+39…).",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A phone call through Twilio."
+          "description": "A phone call through Twilio.",
+          "additionalProperties": false
         },
         "bark": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "deviceKey": {
-              "type": "string",
               "default": "",
-              "description": "The Bark app's device key. Reference a secret as ${VAR}."
+              "description": "The Bark app's device key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "A self-hosted Bark server's URL; empty uses the public one."
+              "description": "A self-hosted Bark server's URL; empty uses the public one.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Bark push notifications on iOS."
+          "description": "Bark push notifications on iOS.",
+          "additionalProperties": false
         },
         "signal": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "serverUrl": {
-              "type": "string",
               "default": "",
-              "description": "The signal-cli-rest-api server's URL."
+              "description": "The signal-cli-rest-api server's URL.",
+              "type": "string"
             },
             "number": {
-              "type": "string",
               "default": "",
-              "description": "The registered number that sends."
+              "description": "The registered number that sends.",
+              "type": "string"
             },
             "recipients": {
-              "type": "string",
               "default": "",
-              "description": "Numbers or group ids to send to, comma-separated."
+              "description": "Numbers or group ids to send to, comma-separated.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Signal, through a signal-cli-rest-api server."
+          "description": "Signal, through a signal-cli-rest-api server.",
+          "additionalProperties": false
         },
         "syslog": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "url": {
-              "type": "string",
               "default": "",
-              "description": "udp://, tcp:// or tls://host:port of the syslog receiver."
+              "description": "udp://, tcp:// or tls://host:port of the syslog receiver.",
+              "type": "string"
             },
             "facility": {
-              "type": "string",
               "default": "",
-              "description": "local0 to local7; empty means local0."
+              "description": "local0 to local7; empty means local0.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Syslog (RFC 5424)."
+          "description": "Syslog (RFC 5424).",
+          "additionalProperties": false
         },
         "mqtt": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "brokerUrl": {
-              "type": "string",
               "default": "",
-              "description": "mqtt:// or mqtts:// broker URL."
+              "description": "mqtt:// or mqtts:// broker URL.",
+              "type": "string"
             },
             "topic": {
-              "type": "string",
               "default": "",
-              "description": "Topic prefix; empty means isitdown."
+              "description": "Topic prefix; empty means isitdown.",
+              "type": "string"
             },
             "username": {
-              "type": "string",
               "default": "",
-              "description": "Broker user name, if the broker wants one. Reference a secret as ${VAR}."
+              "description": "Broker user name, if the broker wants one. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "password": {
-              "type": "string",
               "default": "",
-              "description": "Broker password. Reference a secret as ${VAR}."
+              "description": "Broker password. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "An MQTT broker."
+          "description": "An MQTT broker.",
+          "additionalProperties": false
         },
         "mastodon": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "instanceUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Mastodon instance's URL."
+              "description": "The Mastodon instance's URL.",
+              "type": "string"
             },
             "accessToken": {
-              "type": "string",
               "default": "",
-              "description": "An access token with the write:statuses scope. Reference a secret as ${VAR}."
+              "description": "An access token with the write:statuses scope. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "visibility": {
-              "type": "string",
               "default": "",
-              "description": "Post visibility; empty means public."
+              "description": "Post visibility; empty means public.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A public Mastodon post."
+          "description": "A public Mastodon post.",
+          "additionalProperties": false
         },
         "bluesky": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "handle": {
-              "type": "string",
               "default": "",
-              "description": "The account's handle."
+              "description": "The account's handle.",
+              "type": "string"
             },
             "appPassword": {
-              "type": "string",
               "default": "",
-              "description": "An app password for the account. Reference a secret as ${VAR}."
+              "description": "An app password for the account. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "serviceUrl": {
-              "type": "string",
               "default": "",
-              "description": "The PDS URL, when it is not bsky.social."
+              "description": "The PDS URL, when it is not bsky.social.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "A public Bluesky post."
+          "description": "A public Bluesky post.",
+          "additionalProperties": false
         },
         "pushover": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "token": {
-              "type": "string",
               "default": "",
-              "description": "The application's API token. Reference a secret as ${VAR}."
+              "description": "The application's API token. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "userKey": {
-              "type": "string",
               "default": "",
-              "description": "The user or group key. Reference a secret as ${VAR}."
+              "description": "The user or group key. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "device": {
-              "type": "string",
               "default": "",
-              "description": "One registered device; empty sends to every device on the account."
+              "description": "One registered device; empty sends to every device on the account.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Pushover push notifications."
+          "description": "Pushover push notifications.",
+          "additionalProperties": false
         },
         "teams": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "webhookUrl": {
-              "type": "string",
               "default": "",
-              "description": "The Power Automate workflow trigger URL, or an old connector's webhook URL. Reference a secret as ${VAR}."
+              "description": "The Power Automate workflow trigger URL, or an old connector's webhook URL. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Microsoft Teams, through a workflow or connector webhook."
+          "description": "Microsoft Teams, through a workflow or connector webhook.",
+          "additionalProperties": false
         },
         "email": {
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Turn this channel on. Default false."
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
             },
             "host": {
-              "type": "string",
               "default": "",
-              "description": "SMTP server host name."
+              "description": "SMTP server host name.",
+              "type": "string"
             },
             "port": {
-              "type": "string",
               "default": "",
-              "description": "SMTP port, as a string. Empty uses the default for the TLS mode."
+              "description": "SMTP port, as a string. Empty uses the default for the TLS mode.",
+              "type": "string"
             },
             "secure": {
-              "type": "string",
               "default": "",
-              "description": "\"true\" for implicit TLS (port 465); otherwise STARTTLS is used when the server offers it."
+              "description": "\"true\" for implicit TLS (port 465); otherwise STARTTLS is used when the server offers it.",
+              "type": "string"
             },
             "allowInsecureAuth": {
-              "type": "string",
               "default": "",
-              "description": "\"true\" sends credentials over an unencrypted connection, for an MTA on the same machine."
+              "description": "\"true\" sends credentials over an unencrypted connection, for an MTA on the same machine.",
+              "type": "string"
             },
             "allowSelfSigned": {
-              "type": "string",
               "default": "",
-              "description": "\"true\" accepts a certificate no public CA signed, such as a self-hosted server's own."
+              "description": "\"true\" accepts a certificate no public CA signed, such as a self-hosted server's own.",
+              "type": "string"
             },
             "username": {
-              "type": "string",
               "default": "",
-              "description": "SMTP user name, when the server wants credentials. Reference a secret as ${VAR}."
+              "description": "SMTP user name, when the server wants credentials. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "password": {
-              "type": "string",
               "default": "",
-              "description": "SMTP password. Reference a secret as ${VAR}."
+              "description": "SMTP password. Reference a secret as ${VAR}.",
+              "type": "string"
             },
             "from": {
-              "type": "string",
               "default": "",
-              "description": "Sender address."
+              "description": "Sender address.",
+              "type": "string"
             },
             "to": {
-              "type": "string",
               "default": "",
-              "description": "Recipient addresses, comma-separated."
+              "description": "Recipient addresses, comma-separated.",
+              "type": "string"
             },
             "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",
-              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$",
-              "default": "en",
-              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
             },
             "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
               "type": "string",
-              "maxLength": 2000,
-              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel."
+              "maxLength": 2000
             }
           },
-          "additionalProperties": false,
-          "description": "Email over SMTP."
+          "description": "Email over SMTP.",
+          "additionalProperties": false
         }
       },
-      "additionalProperties": false,
-      "default": {},
-      "description": "The channels changes are sent to, keyed by channel id."
+      "additionalProperties": false
     },
     "routing": {
+      "description": "Ordered rules choosing which channels hear about a change; the first match wins. Absent sends everything everywhere.",
       "type": "array",
       "items": {
         "type": "object",
@@ -1492,6 +1470,13 @@
             "description": "Which changes the rule matches: a service id, group:<slug>, tag:<slug>, <id>#<component>, or \"*\"."
           },
           "classes": {
+            "default": [
+              "status",
+              "incident",
+              "maintenance",
+              "monitoring"
+            ],
+            "description": "Event classes matched: status, incident, maintenance, monitoring. Default all.",
             "type": "array",
             "items": {
               "type": "string",
@@ -1501,27 +1486,24 @@
                 "maintenance",
                 "monitoring"
               ]
-            },
-            "default": [
-              "status",
-              "incident",
-              "maintenance",
-              "monitoring"
-            ],
-            "description": "Event classes matched: status, incident, maintenance, monitoring. Default all."
+            }
           },
           "minSeverity": {
+            "default": "any",
+            "description": "Lowest severity matched: any, degraded, partial_outage, major_outage. Default any.",
             "type": "string",
             "enum": [
               "any",
               "degraded",
               "partial_outage",
               "major_outage"
-            ],
-            "default": "any",
-            "description": "Lowest severity matched: any, degraded, partial_outage, major_outage. Default any."
+            ]
           },
           "channels": {
+            "default": [
+              "*"
+            ],
+            "description": "Channel ids to send to, \"*\" for every enabled channel, or [] to mute. Default [\"*\"].",
             "type": "array",
             "items": {
               "anyOf": [
@@ -1534,303 +1516,303 @@
                   "pattern": "^[a-z0-9][a-z0-9-]*$"
                 }
               ]
-            },
-            "default": [
-              "*"
-            ],
-            "description": "Channel ids to send to, \"*\" for every enabled channel, or [] to mute. Default [\"*\"]."
+            }
           }
         },
         "required": [
           "provider"
         ],
         "additionalProperties": false
-      },
-      "description": "Ordered rules choosing which channels hear about a change; the first match wins. Absent sends everything everywhere."
+      }
     },
     "delivery": {
+      "description": "Quiet hours, digests, caps and the other delivery controls. All off by default.",
       "type": "object",
       "properties": {
         "quietHours": {
+          "description": "Hours when only serious changes get through.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Hold back changes below minSeverity during the window. Default false."
+              "description": "Hold back changes below minSeverity during the window. Default false.",
+              "type": "boolean"
             },
             "start": {
-              "type": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
               "default": "23:00",
-              "description": "Window start, 24-hour HH:MM (inclusive). Default 23:00."
+              "description": "Window start, 24-hour HH:MM (inclusive). Default 23:00.",
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
             },
             "end": {
-              "type": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
               "default": "07:00",
-              "description": "Window end, 24-hour HH:MM (exclusive); may wrap midnight. Default 07:00."
+              "description": "Window end, 24-hour HH:MM (exclusive); may wrap midnight. Default 07:00.",
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
             },
             "timeZone": {
-              "type": "string",
-              "maxLength": 64,
               "default": "auto",
-              "description": "IANA time zone the window is read in, or \"auto\" for the process's own. Default auto."
+              "description": "IANA time zone the window is read in, or \"auto\" for the process's own. Default auto.",
+              "type": "string",
+              "maxLength": 64
             },
             "minSeverity": {
+              "default": "major_outage",
+              "description": "Severity that still gets through inside the window. Default major_outage.",
               "type": "string",
               "enum": [
                 "any",
                 "degraded",
                 "partial_outage",
                 "major_outage"
-              ],
-              "default": "major_outage",
-              "description": "Severity that still gets through inside the window. Default major_outage."
+              ]
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "Hours when only serious changes get through."
+          "additionalProperties": false
         },
         "digest": {
+          "description": "Batch non-urgent changes into one message per window.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Batch changes below immediateFloor into one message per window. Default false."
+              "description": "Batch changes below immediateFloor into one message per window. Default false.",
+              "type": "boolean"
             },
             "windowMinutes": {
+              "default": 15,
+              "description": "Length of the digest window in minutes, 1–1440. Default 15.",
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 1440,
-              "default": 15,
-              "description": "Length of the digest window in minutes, 1–1440. Default 15."
+              "maximum": 1440
             },
             "immediateFloor": {
+              "default": "major_outage",
+              "description": "Severity sent at once instead of batched. Default major_outage.",
               "type": "string",
               "enum": [
                 "any",
                 "degraded",
                 "partial_outage",
                 "major_outage"
-              ],
-              "default": "major_outage",
-              "description": "Severity sent at once instead of batched. Default major_outage."
+              ]
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "Batch non-urgent changes into one message per window."
+          "additionalProperties": false
         },
         "cap": {
+          "description": "A ceiling on messages per provider per hour.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Cap the messages per provider per rolling hour. Default false."
+              "description": "Cap the messages per provider per rolling hour. Default false.",
+              "type": "boolean"
             },
             "maxPerHour": {
+              "default": 10,
+              "description": "Most changes per provider per hour, 1–1000. Default 10.",
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 1000,
-              "default": 10,
-              "description": "Most changes per provider per hour, 1–1000. Default 10."
+              "maximum": 1000
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "A ceiling on messages per provider per hour."
+          "additionalProperties": false
         },
         "updateInPlace": {
-          "type": "boolean",
           "default": false,
-          "description": "Edit one message per incident instead of sending one per update, where the channel can. Default false."
+          "description": "Edit one message per incident instead of sending one per update, where the channel can. Default false.",
+          "type": "boolean"
         },
         "maintenanceNotice": {
+          "description": "A heads-up before a declared maintenance window opens.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Announce a declared maintenance window before it opens. Default false."
+              "description": "Announce a declared maintenance window before it opens. Default false.",
+              "type": "boolean"
             },
             "leadMinutes": {
+              "default": 120,
+              "description": "How long before the window to announce it, in minutes, 1–10080. Default 120.",
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 10080,
-              "default": 120,
-              "description": "How long before the window to announce it, in minutes, 1–10080. Default 120."
+              "maximum": 10080
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "A heads-up before a declared maintenance window opens."
+          "additionalProperties": false
         },
         "escalation": {
+          "description": "Resend an unacknowledged change on another channel.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Resend an unacknowledged change on another channel. UI edition only. Default false."
+              "description": "Resend an unacknowledged change on another channel. UI edition only. Default false.",
+              "type": "boolean"
             },
             "afterMinutes": {
+              "default": 15,
+              "description": "Minutes without acknowledgement before escalating, 1–1440. Default 15.",
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 1440,
-              "default": 15,
-              "description": "Minutes without acknowledgement before escalating, 1–1440. Default 15."
+              "maximum": 1440
             },
             "channel": {
-              "type": "string",
-              "maxLength": 64,
               "default": "",
-              "description": "The channel id the escalation goes to."
+              "description": "The channel id the escalation goes to.",
+              "type": "string",
+              "maxLength": 64
             },
             "minSeverity": {
+              "default": "major_outage",
+              "description": "Lowest severity that escalates. Default major_outage.",
               "type": "string",
               "enum": [
                 "any",
                 "degraded",
                 "partial_outage",
                 "major_outage"
-              ],
-              "default": "major_outage",
-              "description": "Lowest severity that escalates. Default major_outage."
+              ]
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "Resend an unacknowledged change on another channel."
+          "additionalProperties": false
         },
         "channelHealth": {
+          "description": "An alert when a channel keeps failing.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Tell the other channels when one keeps failing. Default false."
+              "description": "Tell the other channels when one keeps failing. Default false.",
+              "type": "boolean"
             },
             "afterFailures": {
+              "default": 3,
+              "description": "Failed messages in a row before saying so, 2–100. Default 3.",
               "type": "integer",
               "minimum": 2,
-              "maximum": 100,
-              "default": 3,
-              "description": "Failed messages in a row before saying so, 2–100. Default 3."
+              "maximum": 100
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "An alert when a channel keeps failing."
+          "additionalProperties": false
         },
         "incidentSummary": {
+          "description": "One summary when a shared failure ends.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Replace the resolved messages of a shared failure with one summary. Default false."
+              "description": "Replace the resolved messages of a shared failure with one summary. Default false.",
+              "type": "boolean"
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "One summary when a shared failure ends."
+          "additionalProperties": false
         },
         "coalesce": {
+          "description": "Collapse a run of updates to the same incident.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Send only the latest of a run of updates to the same incident. Default false."
+              "description": "Send only the latest of a run of updates to the same incident. Default false.",
+              "type": "boolean"
             },
             "windowMinutes": {
+              "default": 2,
+              "description": "How long an update waits for a newer one, in minutes, 1–60. Default 2.",
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 60,
-              "default": 2,
-              "description": "How long an update waits for a newer one, in minutes, 1–60. Default 2."
+              "maximum": 60
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "Collapse a run of updates to the same incident."
+          "additionalProperties": false
         },
         "knownOutage": {
+          "description": "Quiet updates during an outage already announced.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Batch further updates of an incident already in major outage into the digest. Default false."
+              "description": "Batch further updates of an incident already in major outage into the digest. Default false.",
+              "type": "boolean"
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "Quiet updates during an outage already announced."
+          "additionalProperties": false
         },
         "report": {
+          "description": "A weekly or monthly fleet report on one channel.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Send the fleet's weekly or monthly report. UI edition only. Default false."
+              "description": "Send the fleet's weekly or monthly report. UI edition only. Default false.",
+              "type": "boolean"
             },
             "frequency": {
+              "default": "weekly",
+              "description": "weekly or monthly. Default weekly.",
               "type": "string",
               "enum": [
                 "weekly",
                 "monthly"
-              ],
-              "default": "weekly",
-              "description": "weekly or monthly. Default weekly."
+              ]
             },
             "channel": {
-              "type": "string",
-              "maxLength": 64,
               "default": "",
-              "description": "The channel id the report goes to."
+              "description": "The channel id the report goes to.",
+              "type": "string",
+              "maxLength": 64
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "A weekly or monthly fleet report on one channel."
+          "additionalProperties": false
         },
         "onCall": {
+          "description": "A weekly on-call rotation of recipients.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Also notify whoever is on call this week. Default false."
+              "description": "Also notify whoever is on call this week. Default false.",
+              "type": "boolean"
             },
             "minSeverity": {
+              "default": "major_outage",
+              "description": "Lowest severity the on-call person hears. Default major_outage.",
               "type": "string",
               "enum": [
                 "any",
                 "degraded",
                 "partial_outage",
                 "major_outage"
-              ],
-              "default": "major_outage",
-              "description": "Lowest severity the on-call person hears. Default major_outage."
+              ]
             },
             "rotation": {
+              "default": [],
+              "description": "Recipient ids taking turns, one per week (Monday to Sunday, UTC).",
+              "maxItems": 32,
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
-              },
-              "maxItems": 32,
-              "default": [],
-              "description": "Recipient ids taking turns, one per week (Monday to Sunday, UTC)."
+              }
             },
             "startsOn": {
+              "default": "",
+              "description": "Any day of the rotation's first week, YYYY-MM-DD.",
               "anyOf": [
                 {
                   "type": "string",
@@ -1840,38 +1822,35 @@
                   "type": "string",
                   "const": ""
                 }
-              ],
-              "default": "",
-              "description": "Any day of the rotation's first week, YYYY-MM-DD."
+              ]
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "A weekly on-call rotation of recipients."
+          "additionalProperties": false
         },
         "deliveryTest": {
+          "description": "A weekly routine test message on every channel.",
+          "default": {},
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean",
               "default": false,
-              "description": "Send every enabled channel a routine test message once a week. Default false."
+              "description": "Send every enabled channel a routine test message once a week. Default false.",
+              "type": "boolean"
             }
           },
-          "additionalProperties": false,
-          "default": {},
-          "description": "A weekly routine test message on every channel."
+          "additionalProperties": false
         },
         "attachChart": {
-          "type": "boolean",
           "default": false,
-          "description": "Attach the provider's last 24 hours as an SVG chart, on email and webhook. UI edition only. Default false."
+          "description": "Attach the provider's last 24 hours as an SVG chart, on email and webhook. UI edition only. Default false.",
+          "type": "boolean"
         }
       },
-      "additionalProperties": false,
-      "description": "Quiet hours, digests, caps and the other delivery controls. All off by default."
+      "additionalProperties": false
     },
     "recipients": {
+      "description": "People reached through several channels, preferred channel first.",
+      "maxItems": 50,
       "type": "array",
       "items": {
         "type": "object",
@@ -1888,13 +1867,13 @@
             "description": "The person's name."
           },
           "channels": {
+            "minItems": 2,
+            "maxItems": 10,
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$"
             },
-            "minItems": 2,
-            "maxItems": 10,
             "description": "Channel ids in order of preference, at least two, each once."
           }
         },
@@ -1904,65 +1883,63 @@
           "channels"
         ],
         "additionalProperties": false
-      },
-      "maxItems": 50,
-      "description": "People reached through several channels, preferred channel first."
+      }
     },
     "egress": {
+      "description": "Egress policy: which private or loopback targets a probe may reach.",
       "type": "object",
       "properties": {
         "allow": {
+          "default": [],
+          "description": "Private addresses, CIDR ranges or host names a probe may reach, on top of EGRESS_ALLOW.",
+          "maxItems": 200,
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
-          },
-          "maxItems": 200,
-          "default": [],
-          "description": "Private addresses, CIDR ranges or host names a probe may reach, on top of EGRESS_ALLOW."
+          }
         }
       },
-      "additionalProperties": false,
-      "description": "Egress policy: which private or loopback targets a probe may reach."
+      "additionalProperties": false
     },
     "history": {
+      "description": "The Light edition's record of status changes, beside the state file.",
       "type": "object",
       "properties": {
         "keep": {
+          "description": "Months of transitions.jsonl to keep, the current one included, 1–120. Default 12.",
           "type": "integer",
           "exclusiveMinimum": 0,
-          "maximum": 120,
-          "description": "Months of transitions.jsonl to keep, the current one included, 1–120. Default 12."
+          "maximum": 120
         }
       },
-      "additionalProperties": false,
-      "description": "The Light edition's record of status changes, beside the state file."
+      "additionalProperties": false
     },
     "heartbeat": {
+      "description": "IsItDown's own dead-man's switch: a URL pinged after every cycle.",
       "type": "object",
       "properties": {
         "url": {
+          "description": "Pinged after every poll cycle that completed.",
           "type": "string",
-          "format": "uri",
-          "description": "Pinged after every poll cycle that completed."
+          "format": "uri"
         },
         "failUrl": {
+          "description": "Pinged instead after a cycle that failed.",
           "type": "string",
-          "format": "uri",
-          "description": "Pinged instead after a cycle that failed."
+          "format": "uri"
         },
         "method": {
+          "description": "HTTP method of the ping: GET or POST. Default GET.",
+          "default": "GET",
           "type": "string",
           "enum": [
             "GET",
             "POST"
-          ],
-          "default": "GET",
-          "description": "HTTP method of the ping: GET or POST. Default GET."
+          ]
         }
       },
-      "additionalProperties": false,
-      "description": "IsItDown's own dead-man's switch: a URL pinged after every cycle."
+      "additionalProperties": false
     }
   },
   "required": [
