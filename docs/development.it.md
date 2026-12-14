@@ -941,8 +941,10 @@ firma cosign, all'SBOM e alla provenance che la release allega:
   Trivy stesso, con l'id dell'advisory, uno `statement` che dice perché e una
   data `expired_at`; `paths` la restringe a dove è stata trovata.
   `npm run check:cve-exceptions` (in `ci.yml`) rifiuta una voce senza motivo o
-  senza data, o con un pattern al posto dell'id, e fallisce il giorno dopo la
-  scadenza. Non esiste un interruttore che spegne la scansione.
+  senza data, o con un pattern al posto dell'id, avvisa da una settimana prima
+  della scadenza e fallisce il giorno stesso della scadenza, quello in cui
+  Trivy smette di rispettarla, così i due non sono mai in disaccordo. Non
+  esiste un interruttore che spegne la scansione.
 - `.github/workflows/codeql.yml` esegue le query JavaScript/TypeScript di CodeQL
   a ogni pull request e a ogni push su `dev` e `main`; i risultati finiscono
   nella scheda Security.

@@ -2,8 +2,9 @@
 # docs/development.md §9.7. The supply-chain workflow fails on a HIGH or
 # CRITICAL vulnerability with a fix available; an entry here accepts one CVE,
 # with the reason and the date it stops being accepted. `npm run
-# check:cve-exceptions` refuses an entry without either, and fails CI the day
-# after it expires.
+# check:cve-exceptions` refuses an entry without either, warns from a week
+# before it expires, and fails CI on the expiry day itself — the day Trivy
+# stops honouring it.
 #
 #   - id: CVE-2026-12345
 #     statement: the vulnerable path is never reached — why, in one sentence

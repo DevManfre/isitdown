@@ -895,8 +895,9 @@ the cosign signature, SBOM and provenance the release attaches:
   file — with the advisory's id, a `statement` saying why, and an `expired_at`
   date; `paths` narrows it to where it was found. `npm run check:cve-exceptions`
   (in `ci.yml`) refuses an entry without a reason or a date, or with a pattern
-  for an id, and fails the day after one expires. There is no switch that turns
-  the scan off.
+  for an id, warns from a week before an entry expires, and fails on the
+  expiry day itself — the day Trivy stops honouring it, so the two never
+  disagree. There is no switch that turns the scan off.
 - `.github/workflows/codeql.yml` runs CodeQL's JavaScript/TypeScript queries on
   every pull request and every push to `dev` and `main`; findings land in the
   Security tab.
