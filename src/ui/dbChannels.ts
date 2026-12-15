@@ -53,7 +53,7 @@ export function listChannels(db: DatabaseSync): StoredChannel[] {
     .map((row) => ({
       id: row.id,
       enabled: row.enabled === 1,
-      config: z.record(z.string()).parse(JSON.parse(row.config)),
+      config: z.record(z.string(), z.string()).parse(JSON.parse(row.config)),
     }));
 }
 

@@ -64,7 +64,7 @@ jobs:
       contents: read
       checks: read # CI's `verify` check on the tagged commit
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: refs/tags/${{ env.TAG }}
 
@@ -103,7 +103,7 @@ jobs:
       light: ${{ steps.light.outputs.digest }}
       ui: ${{ steps.ui.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: refs/tags/${{ env.TAG }}
 
@@ -122,10 +122,10 @@ jobs:
       # arm64 is built under emulation: the audience is Raspberry Pi and ARM
       # VPS owners, and storage is node:sqlite, so there is no native module to
       # cross-compile.
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -137,7 +137,7 @@ jobs:
       # the multi-platform index, attestations included.
       - name: Build and push the Light edition
         id: light
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           target: light
@@ -151,7 +151,7 @@ jobs:
 
       - name: Build and push the UI edition
         id: ui
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           target: ui
@@ -171,12 +171,12 @@ jobs:
     steps:
       # Full history: the release notes are generated from the commits since
       # the previous tag. The tag, not the caller's `main`, is what is built.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -205,7 +205,7 @@ jobs:
           # config.yml, at a URL that never moves once the release exists.
           cp schema/config.schema.json release-assets/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-assets
           path: release-assets/
@@ -222,13 +222,13 @@ jobs:
       packages: write # tag the images in GHCR
       id-token: write # keyless cosign signing via the workflow's OIDC token
     steps:
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
 
       # Keyless: the signature is bound to this workflow's identity, so a
       # verifier can check *what built the image*, not just that it is signed.
@@ -266,14 +266,14 @@ jobs:
           tag_image "$LIGHT" "${IMAGE}:light-latest" "${IMAGE}:light-v${VERSION}"
           tag_image "$UI" "${IMAGE}:ui-latest" "${IMAGE}:ui-v${VERSION}"
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: release-assets
           path: release-assets
 
       # tag_name explicit: its default is github.ref, which a called run has
       # pointing at `main`.
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ env.TAG }}
           body_path: release-assets/release-notes.md

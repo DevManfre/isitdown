@@ -29,7 +29,7 @@ test("schema key paths see through wrappers, arrays and unions", () => {
     a: z.number().optional(),
     b: z.array(z.object({ c: z.string().default("") })),
     d: z.union([z.object({ e: z.string() }), z.object({ e: z.string(), f: z.boolean() })]),
-    g: z.record(z.string()),
+    g: z.record(z.string(), z.string()),
   });
   assert.deepEqual(schemaKeyPaths(schema), ["a", "b[].c", "d.e", "d.f", "g"]);
 });

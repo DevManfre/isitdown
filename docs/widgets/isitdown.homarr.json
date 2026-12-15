@@ -1,0 +1,13 @@
+{
+  "$schema": "homarr-custom-widget-v2",
+  "name": "IsItDown",
+  "description": "The worst status across your IsItDown fleet, with counts. Reads GET /widget.",
+  "sources": {
+    "default": { "name": "IsItDown", "baseUrl": "http://isitdown.local:3000", "auth": "none" }
+  },
+  "requests": {
+    "fleet": { "path": "/widget", "trigger": "load", "cacheSeconds": 30 }
+  },
+  "options": {},
+  "template": "<Stack gap=\"xs\" p=\"md\">\n  <Group justify=\"space-between\"><Text fw={700}>IsItDown</Text><RefreshButton label=\"Refresh IsItDown\" /></Group>\n  {status.fleet?.loading ? <Skeleton height={60} radius=\"md\" /> : status.fleet?.error ? <Alert color=\"red\" title=\"Unreachable\">IsItDown did not answer. {status.fleet.error}</Alert> : <Stack gap=\"xs\">\n    <Badge size=\"lg\" variant=\"light\" color={data.fleet?.status === \"operational\" ? \"green\" : data.fleet?.status === \"degraded\" ? \"yellow\" : data.fleet?.status === \"unknown\" ? \"gray\" : \"red\"}>{data.fleet?.status === \"operational\" ? \"All good\" : data.fleet?.status === \"degraded\" ? \"Degraded\" : data.fleet?.status === \"partial_outage\" ? \"Partial outage\" : data.fleet?.status === \"major_outage\" ? \"Outage\" : \"Unknown\"}</Badge>\n    <SimpleGrid cols={3} spacing=\"xs\">\n      <Stack gap={0}><Text size=\"xs\" c=\"dimmed\">Up</Text><Text fw={700}>{data.fleet?.operational ?? 0}/{data.fleet?.providers ?? 0}</Text></Stack>\n      <Stack gap={0}><Text size=\"xs\" c=\"dimmed\">Down</Text><Text fw={700}>{data.fleet?.down ?? 0}</Text></Stack>\n      <Stack gap={0}><Text size=\"xs\" c=\"dimmed\">Incidents</Text><Text fw={700}>{data.fleet?.incidents ?? 0}</Text></Stack>\n    </SimpleGrid>\n  </Stack>}\n</Stack>"
+}

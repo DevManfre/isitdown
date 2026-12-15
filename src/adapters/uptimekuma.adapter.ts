@@ -84,8 +84,8 @@ const beatSchema = z.object({
 });
 
 const heartbeatSchema = z.object({
-  heartbeatList: z.record(z.string(), z.array(beatSchema)).default({}),
-  uptimeList: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
+  heartbeatList: z.record(z.string(), z.array(beatSchema)).prefault({}),
+  uptimeList: z.record(z.string(), z.union([z.number(), z.string()])).prefault({}),
 });
 
 /**

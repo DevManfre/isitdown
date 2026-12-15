@@ -107,3 +107,12 @@ test("an unclosed element still parses, and its text stays under it", () => {
   assert.notEqual(element, null);
   assert.equal(textOf(element!), "open inner");
 });
+
+test("a tag full of stray quotes is read in linear time, so one hostile page cannot stall the poller", () => {
+  // Each quote could open a quoted value or be a plain character: a pattern
+  // that tries both doubles its work per quote, and 40 of them took minutes.
+  const started = performance.now();
+  const text = selectText(`<p class="status">ok</p><a ${'""'.repeat(2000)}${'"'.repeat(2000)}`, ".status");
+  assert.ok(performance.now() - started < 1000, "parsing took over a second");
+  assert.equal(text, "ok");
+});

@@ -13,6 +13,7 @@ import {
   deliveryTestSchema,
   digestSchema,
   pollingSchema,
+  patchOf,
   quietHoursSchema,
 } from "../../core/config.schema.ts";
 import { deliveryOf, readSettings, writeSettings } from "../dbSettings.ts";
@@ -41,24 +42,23 @@ import { issues } from "./config.shared.ts";
  * not touch, and race their own next keystroke.
  */
 const deliveryPatchSchema = z.object({
-  quietHours: quietHoursSchema.partial().optional(),
-  digest: digestSchema.partial().optional(),
-  cap: alertCapSchema.partial().optional(),
+  quietHours: patchOf(quietHoursSchema).optional(),
+  digest: patchOf(digestSchema).optional(),
+  cap: patchOf(alertCapSchema).optional(),
   updateInPlace: z.boolean().optional(),
-  maintenanceNotice: maintenanceNoticeSchema.partial().optional(),
-  escalation: escalationSchema.partial().optional(),
-  channelHealth: channelHealthSchema.partial().optional(),
-  incidentSummary: incidentSummarySchema.partial().optional(),
-  coalesce: coalesceSchema.partial().optional(),
-  knownOutage: knownOutageSchema.partial().optional(),
-  report: reportSchema.partial().optional(),
-  onCall: onCallSchema.partial().optional(),
-  deliveryTest: deliveryTestSchema.partial().optional(),
+  maintenanceNotice: patchOf(maintenanceNoticeSchema).optional(),
+  escalation: patchOf(escalationSchema).optional(),
+  channelHealth: patchOf(channelHealthSchema).optional(),
+  incidentSummary: patchOf(incidentSummarySchema).optional(),
+  coalesce: patchOf(coalesceSchema).optional(),
+  knownOutage: patchOf(knownOutageSchema).optional(),
+  report: patchOf(reportSchema).optional(),
+  onCall: patchOf(onCallSchema).optional(),
+  deliveryTest: patchOf(deliveryTestSchema).optional(),
   attachChart: z.boolean().optional(),
 });
 
-const settingsPatchSchema = pollingSchema
-  .partial()
+const settingsPatchSchema = patchOf(pollingSchema)
   // Retention is not a polling field and lives only in this edition: the Light
   // edition prunes nothing, so the shared schema has no business knowing it.
   .extend({

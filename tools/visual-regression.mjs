@@ -323,7 +323,63 @@ async function renderStories(only, judge, accessibility) {
   }
 }
 
+/** Where `--readme` writes the README's screenshots (roadmap 14.4). */
+const SCREENS_DIR = join(ROOT, "docs/img/screens");
+
+/**
+ * The frames the README shows: one per view a newcomer asks about, plus the
+ * incident page, which no rail entry reaches.
+ */
+const SCREENS = [
+  { name: "overview", hash: "#/overview" },
+  { name: "history", hash: "#/history" },
+  { name: "incident", hash: "#/incidents/anthropic/i-visual-1" },
+  { name: "settings", hash: "#/settings" },
+];
+
+/**
+ * Roadmap 14.4. The README's screenshots, drawn by this harness rather than by
+ * hand: same fixture, same frozen clock, same browser that resolves no host but
+ * the loopback — so no third-party favicon ends up in a published picture, and
+ * an unchanged dashboard redraws byte-for-byte the same files, which is what
+ * lets the release flow run this every time and commit only what moved.
+ *
+ * English frames for README.md, Italian for README.it.md, both themes. Not
+ * compared with anything and not audited: `test:visual` already does both, on
+ * the same views.
+ */
+async function renderScreens() {
+  await mkdir(SCREENS_DIR, { recursive: true });
+  await withServer("default", async (base) => {
+    await withBrowser({ frozenAt: NOW, timeZone: TIME_ZONE }, async ({ shot }) => {
+      for (const view of SCREENS) {
+        for (const theme of THEMES) {
+          for (const locale of LOCALES) {
+            const { png } = await shot({
+              url: `${base}/${view.hash}`,
+              colorScheme: theme,
+              storage: { "isitdown.theme": theme, "isitdown.uiLocale": locale },
+              ...VIEWPORT,
+            });
+            await writeFile(join(SCREENS_DIR, shotName(view.name, theme, locale)), png);
+          }
+        }
+      }
+    });
+  });
+  console.log(`${SCREENS.length * THEMES.length * LOCALES.length} screenshots written to docs/img/screens`);
+}
+
 async function main() {
+  if (process.argv.includes("--readme")) {
+    if (!existsSync(join(WEB_DIR, "index.html"))) {
+      console.error(`no bundle at ${WEB_DIR}. Run "npm run build:ui" first.`);
+      process.exit(1);
+    }
+    freezeClock(NOW);
+    await renderScreens();
+    return;
+  }
   const update = process.argv.includes("--update");
   const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length);
   // Roadmap 13.9: the catalog's stories, one component per frame, instead of

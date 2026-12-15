@@ -63,6 +63,10 @@ export function badgeRoutes(runtime: UiRuntimeCore): Router {
    * The shape is deliberately flat and small — counts and one worst-status
    * word, no nested history — because those widgets render a handful of
    * key/value pairs and poll often.
+   *
+   * It is a public API (roadmap 7.7): Homepage, Homarr, Glance and Dashy
+   * configs name these fields. A field may be added; one renamed or removed
+   * bumps `version`, which those configs can then check.
    */
   router.get("/widget", async (_req, res) => {
     const services = listServices(db).filter((service) => service.enabled);
@@ -78,6 +82,7 @@ export function badgeRoutes(runtime: UiRuntimeCore): Router {
     const { retentionDays } = readSettings(db, runtime.logger);
 
     res.json({
+      version: 1,
       status: worstStatus(statuses),
       providers: services.length,
       operational: statuses.filter((status) => status === "operational").length,

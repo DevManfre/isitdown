@@ -38,7 +38,7 @@ jobs:
     steps:
       # The base branch, never the pull request's own code: this job holds a
       # token that can delete caches.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
@@ -56,7 +56,7 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - run: node tools/cache-prune.mjs ${{ inputs.dry-run && '--dry-run' || '' }}
