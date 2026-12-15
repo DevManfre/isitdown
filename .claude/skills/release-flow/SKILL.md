@@ -58,6 +58,8 @@ gh auth status                          # gh must be logged in for the run gates
 
 Decide the version from the commits since the last tag: new feature → minor, fixes only → patch.
 
+**A major (`X.0.0`) only:** recheck `docs/comparison.md` and its `.it.md` twin first — every price, count, licence and release date against the linked source — and move its "Last checked" date (roadmap 14.2). Commit that on `dev` before the bump; a stale comparison is worse than none.
+
 ### 1. Bump the version by hand, then push dev once
 
 Bump *before* pushing, so the one CI run on `dev` covers the commit that ships. `npm version` is broken in this repo: it fails after already writing the bumped version, so a retry double-bumps. Never run it. Patch both files:
