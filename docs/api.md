@@ -234,13 +234,14 @@ entity ends up pointing at the wrong key. The resource URL is the address the
 request came in on: inside Home Assistant's own container, `localhost` means
 Home Assistant.
 
-REST rather than MQTT discovery, deliberately. MQTT is the richer integration
-and it would cost a broker at runtime and an MQTT client in `package.json` —
-this project advertises three runtime dependencies and no message broker, which
-is a promise rather than an accident. One request feeds every sensor: Home
+This is the way with no broker: one request feeds every sensor — Home
 Assistant fetches the resource once per `scan_interval` and each template reads
-its own key out of it, and the whole thing is a SQLite read that never touches a
-provider.
+its own key out of it — and the whole thing is a SQLite read that never touches
+a provider. With a broker already running (the Mosquitto add-on, say), MQTT
+discovery does the same with nothing to paste, and in the Light edition too:
+the mqtt channel's `discovery` switch
+([configuration](configuration.md#36-notification-channels), roadmap 7.6). IsItDown
+speaks MQTT itself, so neither way adds a runtime dependency.
 
 ### 6.3 History backfill
 

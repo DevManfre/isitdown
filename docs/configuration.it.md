@@ -801,6 +801,7 @@ prova reale (roadmap 4.5).
 | `MQTT_TOPIC` | entrambe | | `isitdown` | Opzionale. Prefisso dei topic; i messaggi vanno su `<prefisso>/<provider>`. |
 | `MQTT_USERNAME` | entrambe | | — | Opzionale. Solo per un broker che chiede credenziali. |
 | `MQTT_PASSWORD` | entrambe | ✓ | — | Opzionale. Inviata solo insieme a un nome utente. |
+| `MQTT_DISCOVERY` | entrambe | | — | Opzionale. `true` replica anche ogni provider in Home Assistant con la MQTT discovery (roadmap 7.6). |
 | `MASTODON_INSTANCE_URL` | entrambe | | — | Istanza Mastodon (`https://mastodon.social`). Obbligatoria se quel canale è attivo. |
 | `MASTODON_ACCESS_TOKEN` | entrambe | ✓ | — | Il token di un'applicazione con `write:statuses`. Obbligatorio con il precedente. |
 | `MASTODON_VISIBILITY` | entrambe | | `public` | Opzionale. `public`, `unlisted` o `private`. |
@@ -1673,7 +1674,7 @@ lettura vecchia.
 | Bark (iOS) | `bark` | `BARK_DEVICE_KEY` (`BARK_SERVER_URL` opzionale) |
 | Signal | `signal` | `SIGNAL_API_URL`, `SIGNAL_NUMBER`, `SIGNAL_RECIPIENTS` |
 | Syslog | `syslog` | `SYSLOG_URL` (`SYSLOG_FACILITY` opzionale) |
-| MQTT | `mqtt` | `MQTT_BROKER_URL` (`MQTT_TOPIC`, `MQTT_USERNAME`, `MQTT_PASSWORD` opzionali) |
+| MQTT | `mqtt` | `MQTT_BROKER_URL` (`MQTT_TOPIC`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_DISCOVERY` opzionali) |
 | Mastodon | `mastodon` | `MASTODON_INSTANCE_URL`, `MASTODON_ACCESS_TOKEN` (`MASTODON_VISIBILITY` opzionale) |
 | Bluesky | `bluesky` | `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD` (`BLUESKY_SERVICE_URL` opzionale) |
 | Desktop (Web Push) | `webpush` | nessuna |
@@ -1947,6 +1948,22 @@ sovrascriverebbero quello stato. MQTT 3.1.1 è parlato direttamente su un
 socket — connessione, una publish QoS 1, attesa della conferma del broker,
 disconnessione — quindi il canale non aggiunge dipendenze all'immagine Light né
 al binario singolo.
+
+**Home Assistant con la MQTT discovery** (roadmap 7.6) è lo stesso canale con
+`discovery: "true"` (`MQTT_DISCOVERY=true` nella UI edition): ogni provider
+abilitato diventa un binary sensor `problem` sotto un unico dispositivo
+*IsItDown*, senza YAML da scrivere — `ON` finché il provider ha un problema,
+`OFF` quando è operativo, con stato, incidenti aperti e status page come
+attributi. È uno specchio, non un messaggio: alla fine di ogni ciclo IsItDown
+pubblica, retained, la configurazione di discovery su
+`homeassistant/binary_sensor/isitdown_<provider>/config` e lo stato su
+`<prefisso>/<provider>/state` — solo per un provider nuovo o cambiato dall'ultimo
+ciclo, quindi un ciclo normale non apre nessuna connessione. Un provider rimosso
+o disabilitato riceve messaggi retained vuoti su entrambi i topic, ed è così che
+Home Assistant sa di dover cancellare l'entità. Il primo ciclo dopo un avvio
+ripubblica tutto; un provider rimosso mentre IsItDown era fermo è l'unico caso
+che non può conoscere — quell'entità va cancellata in Home Assistant. Un broker
+irraggiungibile finisce nel log, e tutto viene ritentato al ciclo successivo.
 
 **Mastodon e Bluesky** (roadmap 3.9) pubblicano in pubblico: insieme alla pagina
 di stato pubblica, sono l'account di stato che un piccolo team non ha mai

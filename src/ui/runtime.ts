@@ -19,6 +19,7 @@ import { createScheduler, dispatchContextOf, type Scheduler } from "../core/sche
 import { initTracing, tracer } from "../core/tracing.ts";
 import { createWebPushNotifier } from "../notifiers/webpush.notifier.ts";
 import { buildNotifiers } from "../notifiers/index.ts";
+import { createMqttDiscovery } from "../notifiers/mqtt.discovery.ts";
 import { createApp } from "./app.ts";
 import { createAdapterDebugStore, type AdapterDebugStore } from "./adapterDebug.ts";
 import { seedSelfMonitor, useSelfMonitor } from "./selfMonitor.ts";
@@ -265,6 +266,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const reports = createReportService({ history, sla });
   const trust = createTrustService(db);
   const configSource = createDbConfigSource(db, options.env, logger);
+  const mqttDiscovery = createMqttDiscovery(logger);
 
   const pushSubscriptions = createSqlitePushSubscriptionStore(db);
   /**
@@ -434,6 +436,12 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
           status,
         },
       });
+
+      // Roadmap 7.6: Home Assistant's entities follow the fleet, when the mqtt
+      // channel asks for it. After the dashboard's own event, since a broker
+      // that is slow to answer must not hold the tabs back.
+      const mirrored = await configSource.load();
+      await mqttDiscovery.sync(mirrored.channels, mirrored.services, store);
 
       await reportSlaBurn();
     await reportPeriodic();

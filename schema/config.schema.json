@@ -1216,6 +1216,11 @@
               "description": "Broker password. Reference a secret as ${VAR}.",
               "type": "string"
             },
+            "discovery": {
+              "default": "",
+              "description": "\"true\" also mirrors every provider into Home Assistant via MQTT discovery.",
+              "type": "string"
+            },
             "locale": {
               "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
               "type": "string",

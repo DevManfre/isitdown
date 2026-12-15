@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { rollback } from "./open.ts";
 import { snapshotInto } from "./snapshot.ts";
 
-export const SCHEMA_VERSION = 47;
+export const SCHEMA_VERSION = 48;
 
 /**
  * The `settings` row naming the IsItDown version that last moved the schema —
@@ -1129,6 +1129,22 @@ function upgrade(db: DatabaseSync, from: number): void {
         reading TEXT NOT NULL
       );
     `);
+  }
+
+  if (from < 48) {
+    // The mqtt channel's Home Assistant discovery switch (roadmap 7.6). Seeding
+    // only covers a fresh database, so an existing installation is given the
+    // *field* here, like the webhook's secret at 14: the variable it names is
+    // unset until the operator sets it, and unset is off — as before.
+    const mqtt = db.prepare("SELECT config FROM channels WHERE id = 'mqtt'").get() as { config: string } | undefined;
+    if (mqtt !== undefined) {
+      const config = JSON.parse(mqtt.config) as Record<string, string>;
+      if (config["discoveryEnv"] === undefined) {
+        db.prepare("UPDATE channels SET config = ? WHERE id = 'mqtt'").run(
+          JSON.stringify({ ...config, discoveryEnv: "MQTT_DISCOVERY" }),
+        );
+      }
+    }
   }
 
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

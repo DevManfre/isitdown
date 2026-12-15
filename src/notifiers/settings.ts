@@ -66,7 +66,8 @@ export const OPTIONAL_CHANNEL_SETTINGS: Record<string, readonly string[]> = {
   zulip: ["topic"],
   bark: ["serverUrl"],
   syslog: ["facility"],
-  mqtt: ["topic", "username", "password"],
+  // Home Assistant discovery (roadmap 7.6) is off until asked for.
+  mqtt: ["topic", "username", "password", "discovery"],
   mastodon: ["visibility"],
   bluesky: ["serviceUrl"],
 };

@@ -2,8 +2,8 @@
 # Recipe: a homelab with Home Assistant — docs/recipes/homelab.md
 #
 # The base path's providers swapped for what a homelab leans on, two probes on
-# boxes in the house, and Home Assistant as the channel: retained MQTT
-# messages for sensors, and a webhook for an automation.
+# boxes in the house, and Home Assistant as the channel: sensors through MQTT
+# discovery, and a webhook for an automation.
 
 services:
   - id: tailscale
@@ -36,13 +36,14 @@ services:
       expectStatus: "200-299,401"
 
 notifications:
-  # One retained JSON message per provider on isitdown/<provider>: an MQTT
-  # sensor in Home Assistant reads it (broker: the Mosquitto add-on).
+  # Every provider becomes a Home Assistant binary sensor through MQTT
+  # discovery (broker: the Mosquitto add-on), and a removed one disappears.
   mqtt:
     enabled: true
     brokerUrl: "${MQTT_BROKER_URL}"
     username: "${MQTT_USERNAME}"
     password: "${MQTT_PASSWORD}"
+    discovery: "true"
   # A webhook-triggered automation: the webhook id in the URL is the secret.
   webhook:
     enabled: true

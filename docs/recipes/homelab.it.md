@@ -15,9 +15,12 @@ in cui arrivano le notizie.
   viene accettato invece di mettere un token nel file
   ([`icmp`](../configuration.it.md#gli-adapter-icmp-e-docker--le-macchine-dellhomelab)).
 - **Home Assistant come canale, in due modi:**
-  - `mqtt` — un messaggio JSON retained per provider su `isitdown/<provider>`,
-    verso l'add-on Mosquitto. Un sensore MQTT in Home Assistant lo legge;
-    essendo retained, sa com'è messo ogni provider anche dopo un riavvio.
+  - `mqtt` con `discovery: "true"` — ogni provider compare da solo in Home
+    Assistant, come binary sensor sotto un unico dispositivo *IsItDown*,
+    attraverso l'add-on Mosquitto: niente YAML da scrivere, e un provider tolto
+    dal file sparisce anche da Home Assistant
+    ([3.6](../configuration.it.md#36-canali-di-notifica)). Il messaggio JSON
+    retained su `isitdown/<provider>` resta, per chiunque altro ascolti.
   - `webhook` — un'automazione attivata da webhook, per "fai lampeggiare la luce
     dell'ingresso quando qualcosa cade". L'id del webhook nell'URL è il segreto,
     quindi l'URL è una variabile.
@@ -32,6 +35,7 @@ notifications:
     brokerUrl: "${MQTT_BROKER_URL}"
     username: "${MQTT_USERNAME}"
     password: "${MQTT_PASSWORD}"
+    discovery: "true"
   webhook:
     enabled: true
     url: "${HA_WEBHOOK_URL}"

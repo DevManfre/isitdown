@@ -302,6 +302,7 @@ const mqttSchema = z.object({
   topic: setting("Topic prefix; empty means isitdown."),
   username: secret("Broker user name, if the broker wants one."),
   password: secret("Broker password."),
+  discovery: setting("\"true\" also mirrors every provider into Home Assistant via MQTT discovery."),
 });
 
 /**
