@@ -222,7 +222,7 @@ export const serviceDefinitionSchema = z.object({
    */
   intervalSeconds: z.number().int().min(MIN_INTERVAL_SECONDS).max(3600).optional()
     .describe("Probes only: cadence in seconds, 10–3600. Never together with intervalMinutes."),
-  options: z.record(z.string()).optional()
+  options: z.record(z.string(), z.string()).optional()
     .describe("Adapter-specific settings, as strings (see the adapter's section in docs/configuration.md)."),
   /**
    * ISO 8601, UTC. While it is in the future the provider notifies nothing —
@@ -381,13 +381,19 @@ export const pollingSchema = z.object({
   correlationWindowMinutes: z.number().int().positive().max(1440).default(10),
 });
 
-export const localeSchema = z
+/**
+ * A locale tag with no default, for the places where leaving it out has to
+ * stay "not set": zod 4 fills a default even inside `.optional()`, so a
+ * per-channel locale built on `localeSchema` would always read "en".
+ */
+export const localeTagSchema = z
   .string()
   .regex(
     /^[a-z]{2}(-[a-z0-9]+)*$/,
     "must be a lowercase locale tag such as en or pt-br",
-  )
-  .default("en");
+  );
+
+export const localeSchema = localeTagSchema.default("en");
 
 /**
  * One routing rule, shared by the Light edition's `routing:` block and the UI
@@ -593,21 +599,21 @@ export const deliveryTestSchema = z.object({
 });
 
 export const deliverySchema = z.object({
-  quietHours: quietHoursSchema.default({}).describe("Hours when only serious changes get through."),
-  digest: digestSchema.default({}).describe("Batch non-urgent changes into one message per window."),
-  cap: alertCapSchema.default({}).describe("A ceiling on messages per provider per hour."),
+  quietHours: quietHoursSchema.prefault({}).describe("Hours when only serious changes get through."),
+  digest: digestSchema.prefault({}).describe("Batch non-urgent changes into one message per window."),
+  cap: alertCapSchema.prefault({}).describe("A ceiling on messages per provider per hour."),
   updateInPlace: z.boolean().default(false)
     .describe("Edit one message per incident instead of sending one per update, where the channel can. Default false."),
-  maintenanceNotice: maintenanceNoticeSchema.default({})
+  maintenanceNotice: maintenanceNoticeSchema.prefault({})
     .describe("A heads-up before a declared maintenance window opens."),
-  escalation: escalationSchema.default({}).describe("Resend an unacknowledged change on another channel."),
-  channelHealth: channelHealthSchema.default({}).describe("An alert when a channel keeps failing."),
-  incidentSummary: incidentSummarySchema.default({}).describe("One summary when a shared failure ends."),
-  coalesce: coalesceSchema.default({}).describe("Collapse a run of updates to the same incident."),
-  knownOutage: knownOutageSchema.default({}).describe("Quiet updates during an outage already announced."),
-  report: reportSchema.default({}).describe("A weekly or monthly fleet report on one channel."),
-  onCall: onCallSchema.default({}).describe("A weekly on-call rotation of recipients."),
-  deliveryTest: deliveryTestSchema.default({}).describe("A weekly routine test message on every channel."),
+  escalation: escalationSchema.prefault({}).describe("Resend an unacknowledged change on another channel."),
+  channelHealth: channelHealthSchema.prefault({}).describe("An alert when a channel keeps failing."),
+  incidentSummary: incidentSummarySchema.prefault({}).describe("One summary when a shared failure ends."),
+  coalesce: coalesceSchema.prefault({}).describe("Collapse a run of updates to the same incident."),
+  knownOutage: knownOutageSchema.prefault({}).describe("Quiet updates during an outage already announced."),
+  report: reportSchema.prefault({}).describe("A weekly or monthly fleet report on one channel."),
+  onCall: onCallSchema.prefault({}).describe("A weekly on-call rotation of recipients."),
+  deliveryTest: deliveryTestSchema.prefault({}).describe("A weekly routine test message on every channel."),
   attachChart: z.boolean().default(false)
     .describe("Attach the provider's last 24 hours as an SVG chart, on email and webhook. UI edition only. Default false."),
 });
@@ -661,3 +667,22 @@ export const recipientsSchema = z
       }
     });
   });
+
+type WithoutDefault<S> = S extends z.ZodDefault<infer I> ? I : S extends z.ZodPrefault<infer I> ? I : S;
+
+/**
+ * What `.partial()` meant in zod 3: every field optional, and a field the
+ * patch leaves out stays out. Zod 4's `.partial()` fills each field's default
+ * instead, which would turn a one-field PATCH into a reset of all the others.
+ */
+export function patchOf<T extends z.ZodRawShape>(
+  schema: z.ZodObject<T>,
+): z.ZodObject<{ [K in keyof T]: z.ZodOptional<WithoutDefault<T[K]>> }> {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => {
+      const bare = field instanceof z.ZodDefault || field instanceof z.ZodPrefault ? field.unwrap() : field;
+      return [key, (bare as z.ZodType).optional()];
+    }),
+  );
+  return z.object(shape) as unknown as z.ZodObject<{ [K in keyof T]: z.ZodOptional<WithoutDefault<T[K]>> }>;
+}

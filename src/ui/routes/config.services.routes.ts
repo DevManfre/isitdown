@@ -49,7 +49,7 @@ const bulkPatchSchema = z
     patch: servicePatchSchema
       .pick({ enabled: true, intervalMinutes: true, group: true, mutedUntil: true, tags: true })
       .strict()
-      .default({}),
+      .prefault({}),
     /** Added to whatever each provider already carries, rather than replacing it. */
     addTags: tagList.default([]),
     removeTags: tagList.default([]),

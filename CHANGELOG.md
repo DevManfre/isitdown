@@ -4,7 +4,64 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.64.0 — 2026-12-15
+
+### CI
+
+- 🔒 pin every action to a commit and drop the catalog token's write
+
+### CLI
+
+- 🐛 escape backslashes in report table cells
+
+### ADAPTERS
+
+- 🐛 read a tag full of stray quotes in linear time
+
+### TOOLS
+
+- 🔧 generate the config JSON Schema with zod's own toJSONSchema
+
+### SCHEMA
+
+- ♻️ port the schemas to zod 4 without changing what they accept
+
+### DEPS
+
+- ⬆️ bump zod to v4 [SECURITY]
+- ⬆️ bump happy-dom to v21 [SECURITY] (#81)
+- 🔒️ refresh body-parser and proxy-addr past CVE-2026-111181 and CVE-2026-90711
+- ⬆️ bump dashboard stack
+
+### GIT
+
+- 🙈 ignore the .impeccable directory
+
+### CLAUDE
+
+- 🔧 add the renovate-sweep skill and pin Playwright for the live screenshot
+
+### CVE
+
+- 🐛 expire an accepted CVE on its expiry day, as Trivy does, and warn a week ahead
+
+### DOCS
+
+- ✨ draw the README screenshots from the visual harness at every release
+
+### API
+
+- ✨ version the /widget summary and ship Homepage, Homarr, Glance and Dashy recipes
+
+### BUNDLE
+
+- 🔨 raise the JS budget for Renovate's radix-ui 1.8.4 bump
+
 ## v2.63.0 — 2026-12-14
+
+### RELEASE
+
+- 🔖 bump the version to 2.63.0
 
 ### CLI
 

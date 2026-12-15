@@ -417,6 +417,7 @@ widget — counts and one word, no nested history:
 
 ```json
 {
+  "version": 1,
   "status": "major_outage",
   "providers": 4,
   "operational": 2,
@@ -433,6 +434,12 @@ widget — counts and one word, no nested history:
 Neither endpoint contacts a provider and neither records anything: both are
 reads of stored state, which is what makes them safe to poll often.
 
+The summary is a public, versioned API (roadmap 7.7): the home-page recipes
+below name its fields, and so does any config an operator wrote from them. A
+field may be added at any time; one renamed or removed bumps `version`. A test
+pins the shape, and another reads every recipe in `docs/widgets/` and fails if
+one names a field `/widget` does not answer.
+
 `GET /render/fleet.png?w=800&h=480` draws the fleet as a picture for a screen
 that has no colour and no browser (roadmap 4.25): a 1-bit PNG, black ink on white,
 for an e-ink photo frame, a TRMNL, a Kindle in kiosk mode, or a chat that wants one
@@ -445,6 +452,35 @@ font — capitals, digits and the punctuation a name carries; anything else draw
 as `?` — so it needs no extra package. `/render/fleet.svg` is the same page as
 vector text. Both are `Cache-Control: max-age=60` and, like the badge, read stored
 state without contacting a provider.
+
+#### Homelab home pages
+
+Roadmap 7.7. Four ready recipes for the home pages a homelab usually runs, each
+tried against a live instance and drawn in the picture below it (Homepage
+2.10, Homarr 2.16, Glance 0.8.8, Dashy 4.10). Each one is
+a file in [`docs/widgets/`](widgets/): copy it, then change
+`http://isitdown.local:3000` to your instance's address. The home page fetches
+`/widget` from its own server (Dashy through its proxy), so that address is the
+one the home page's container can reach — on a shared Compose network, the
+service name, e.g. `http://isitdown:3000`.
+
+| Home page | Recipe | How |
+|---|---|---|
+| [Homepage](https://gethomepage.dev) | [`isitdown.homepage.yaml`](widgets/isitdown.homepage.yaml) | A `customapi` service widget: paste the entry into `services.yaml`. `remap` turns the status word into a sentence. |
+| [Homarr](https://homarr.dev) (v2) | [`isitdown.homarr.json`](widgets/isitdown.homarr.json) | A `homarr-custom-widget-v2` definition: *Manage → Custom widgets → Import*, confirm the address it shows, then add *IsItDown* to a board. Needs no credential. |
+| [Glance](https://github.com/glanceapp/glance) | [`isitdown.glance.yaml`](widgets/isitdown.glance.yaml) | A `custom-api` widget: paste it into a column's `widgets:` in `glance.yml`. The status line turns green, red or grey with it. |
+| [Dashy](https://dashy.to) | [`isitdown.dashy.yaml`](widgets/isitdown.dashy.yaml) | A `customapi` widget: paste it into a section's `widgets:` in `conf.yml`. `useProxy: true` because IsItDown sends no CORS header. |
+
+| Homepage | Homarr |
+|---|---|
+| ![IsItDown in Homepage](img/widgets/homepage.png) | ![IsItDown in Homarr](img/widgets/homarr.png) |
+| **Glance** | **Dashy** |
+| ![IsItDown in Glance](img/widgets/glance.png) | ![IsItDown in Dashy](img/widgets/dashy.png) |
+
+All four poll once a minute (Homarr every 30 seconds); `/widget` is a read of
+stored state, so a shorter interval costs IsItDown nothing but shows nothing
+newer than the last poll cycle either. None of them can be iframed instead:
+the dashboard answers `frame-ancestors 'none'`.
 
 #### Phone home-screen widgets
 

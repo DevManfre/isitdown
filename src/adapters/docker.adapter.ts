@@ -42,7 +42,7 @@ const containerSchema = z
     Names: z.array(z.string()).default([]),
     State: z.string().default(""),
     Status: z.string().default(""),
-    Labels: z.record(z.string()).nullish(),
+    Labels: z.record(z.string(), z.string()).nullish(),
   })
   .passthrough();
 

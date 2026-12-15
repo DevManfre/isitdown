@@ -74,7 +74,7 @@ export const outpostRequestSchema = z.object({
     id: z.string().min(1),
     name: z.string().min(1),
     baseUrl: z.string().min(1),
-    options: z.record(z.string()).optional(),
+    options: z.record(z.string(), z.string()).optional(),
   }),
   timeoutMs: z.number().int().positive().max(120_000),
 });

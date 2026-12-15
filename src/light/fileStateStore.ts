@@ -11,14 +11,14 @@ const FORMAT_VERSION = 1;
 
 const fileSchema = z.object({
   version: z.literal(FORMAT_VERSION),
-  providers: z.record(providerRuntimeStateSchema),
+  providers: z.record(z.string(), providerRuntimeStateSchema),
   /**
    * Message ids per channel and incident (roadmap 3.19), keyed by a serialised
    * triple. Defaulted rather than versioned: a file written before message
    * editing existed simply has none, and a version bump would have made an
    * upgrade fatal for a feature that is off by default.
    */
-  messageRefs: z.record(z.string()).default({}),
+  messageRefs: z.record(z.string(), z.string()).prefault({}),
 });
 
 const baseline = (): ProviderRuntimeState => ({

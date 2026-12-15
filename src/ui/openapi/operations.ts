@@ -660,8 +660,12 @@ export const operationsPaths: Json = {
       responses: {
         "200": ok({
           type: "object",
-          required: ["status", "providers", "operational", "degraded", "down", "unknown", "muted", "incidents", "lastPollAt", "retentionDays"],
+          required: ["version", "status", "providers", "operational", "degraded", "down", "unknown", "muted", "incidents", "lastPollAt", "retentionDays"],
           properties: {
+            version: {
+              type: "integer",
+              description: "The shape's version: bumped when a field is renamed or removed, never when one is added.",
+            },
             status: ref("OverallStatus"),
             providers: { type: "integer" },
             operational: { type: "integer" },

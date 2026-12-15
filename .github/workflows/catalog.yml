@@ -17,8 +17,10 @@ on:
     - cron: "41 4 * * 1"
   workflow_dispatch:
 
+# Read only: every push below goes out over the deploy key, never
+# GITHUB_TOKEN, so the token has nothing to write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: catalog
@@ -32,13 +34,13 @@ jobs:
       # requires the "verify" check, which a commit made here can't have, and
       # the deploy key is the ruleset's one bypass besides admins. A push made
       # this way also triggers CI on dev, which a GITHUB_TOKEN push never does.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: dev
           fetch-depth: 0
           ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: .nvmrc
           cache: npm

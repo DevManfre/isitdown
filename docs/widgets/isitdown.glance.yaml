@@ -1,0 +1,25 @@
+# IsItDown on a Glance page (glanceapp/glance) — roadmap 7.7.
+# Paste the widget into a column's widgets: list in glance.yml.
+- type: custom-api
+  title: IsItDown
+  cache: 1m
+  url: http://isitdown.local:3000/widget
+  template: |
+    {{ $status := .JSON.String "status" }}
+    <p class="size-h3 {{ if eq $status "operational" }}color-positive{{ else if eq $status "unknown" }}color-subdue{{ else }}color-negative{{ end }}">
+      {{ if eq $status "operational" }}All good{{ else if eq $status "degraded" }}Degraded{{ else if eq $status "partial_outage" }}Partial outage{{ else if eq $status "major_outage" }}Outage{{ else }}Unknown{{ end }}
+    </p>
+    <div class="flex justify-between text-center margin-top-10">
+      <div>
+        <div class="color-highlight size-h3">{{ .JSON.Int "operational" }}/{{ .JSON.Int "providers" }}</div>
+        <div class="size-h6">UP</div>
+      </div>
+      <div>
+        <div class="color-highlight size-h3">{{ .JSON.Int "down" }}</div>
+        <div class="size-h6">DOWN</div>
+      </div>
+      <div>
+        <div class="color-highlight size-h3">{{ .JSON.Int "incidents" }}</div>
+        <div class="size-h6">INCIDENTS</div>
+      </div>
+    </div>

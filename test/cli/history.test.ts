@@ -11,7 +11,7 @@ import {
   runReport,
   type HistoryDeps,
 } from "../../src/cli/history/run.ts";
-import { summariseMonth } from "../../src/cli/history/report.ts";
+import { renderMonthlyReport, summariseMonth } from "../../src/cli/history/report.ts";
 import type { Transition } from "../../src/light/transitions.ts";
 
 const FIXTURE = fileURLToPath(new URL("../fixtures/light-history/transitions.jsonl", import.meta.url));
@@ -91,4 +91,17 @@ test("arguments: --since, --month, the default file", () => {
 
   assert.equal(defaultFile({}), "data/transitions.jsonl");
   assert.equal(defaultFile({ DATA_PATH: "/app/data/state.json" }), "/app/data/transitions.jsonl");
+});
+
+test("a backslash in an incident name cannot unescape the pipe after it and split the row", () => {
+  const transitions: Transition[] = [
+    { v: 1, at: "2026-10-03T14:00:00.000Z", provider: "github", from: "operational", to: "major_outage", incidents: [{ id: "inc-1", name: "path C:\\| degraded" }] },
+    { v: 1, at: "2026-10-03T20:00:00.000Z", provider: "github", from: "major_outage", to: "operational", incidents: [] },
+  ] as Transition[];
+  const row = renderMonthlyReport(transitions, "2026-10", new Date("2026-11-01T00:00:00Z"))
+    .split("\n")
+    .find((line) => line.includes("path C:"));
+  assert.ok(row !== undefined);
+  // Three cells: an unescaped pipe is a cell border, an escaped one (\|) is not.
+  assert.equal(row.split(/(?<!\\)(?:\\\\)*\|/).length - 2, 3, row);
 });

@@ -9,6 +9,7 @@ import {
   componentSelectionSchema,
   muteSchedulesSchema,
   operatorMaintenanceWindowsSchema,
+  patchOf,
   publicPageSchema,
   type PublicPageSetting,
   serviceDefinitionSchema,
@@ -142,7 +143,7 @@ export function listServices(db: DatabaseSync): ServiceDefinition[] {
 function jsonColumn<K extends string, T>(
   key: K,
   value: string | null,
-  schema: z.ZodType<T[], z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T[], unknown>,
 ): Partial<Record<K, T[]>> {
   if (value === null) return {};
   let raw: unknown;
@@ -228,8 +229,7 @@ export function insertService(
  * `undefined` cannot say it: on a patch it means "leave this alone", so
  * clearing an interval needs a value of its own.
  */
-export const servicePatchSchema = serviceDefinitionSchema
-  .partial()
+export const servicePatchSchema = patchOf(serviceDefinitionSchema)
   .omit({ id: true })
   .extend({
     intervalMinutes: z

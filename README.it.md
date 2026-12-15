@@ -125,6 +125,34 @@ e tradotta in sei lingue. Ogni route che ci sta dietro è documentata nell'
 [API HTTP](docs/api.it.md); il percorso guidato è in
 [Verificare un deployment](docs/verifying.it.md).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/overview-dark-it.png">
+  <img src="docs/img/screens/overview-light-it.png" alt="Dashboard di IsItDown: Panoramica" width="880">
+</picture>
+<p align="center"><sub>Panoramica</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/history-dark-it.png">
+  <img src="docs/img/screens/history-light-it.png" alt="Dashboard di IsItDown: Cronologia" width="880">
+</picture>
+<p align="center"><sub>Cronologia</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/incident-dark-it.png">
+  <img src="docs/img/screens/incident-light-it.png" alt="Dashboard di IsItDown: La pagina di un incidente" width="880">
+</picture>
+<p align="center"><sub>La pagina di un incidente</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/settings-dark-it.png">
+  <img src="docs/img/screens/settings-light-it.png" alt="Dashboard di IsItDown: Impostazioni" width="880">
+</picture>
+<p align="center"><sub>Impostazioni</sub></p>
+
+Le immagini seguono il tema di GitHub. Sono ridisegnate dall'harness dei test
+visivi a ogni rilascio (`npm run screens`), sul suo parco demo fisso, quindi non
+sono mai più vecchie dell'ultima versione.
+
 ---
 
 ## 2. Avvio rapido

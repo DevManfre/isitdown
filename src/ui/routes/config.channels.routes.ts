@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Router } from "express";
 import {
-  localeSchema,
+  localeTagSchema,
   recipientsSchema,
   routingRulesSchema,
 } from "../../core/config.schema.ts";
@@ -24,14 +24,14 @@ import { issues } from "./config.shared.ts";
 
 const channelPatchSchema = z.object({
   enabled: z.boolean().optional(),
-  fields: z.record(z.string()).optional(),
+  fields: z.record(z.string(), z.string()).optional(),
   /**
    * The language this channel's messages are written in (roadmap 3.20), or an
    * empty string to go back to the installation's own. Empty rather than `null`
    * because this is what a cleared `<select>` sends, and a second spelling of
    * "unset" is a second thing to get wrong.
    */
-  locale: z.union([localeSchema, z.literal("")]).optional(),
+  locale: z.union([localeTagSchema, z.literal("")]).optional(),
   /**
    * This channel's message template (roadmap 3.15); empty clears it. Length is
    * checked here and the token set in `updateChannel`, which is where the Light
@@ -44,7 +44,7 @@ const channelPatchSchema = z.object({
 // nothing; the value rules themselves live in the secrets file.
 const channelSecretsSchema = z.object({
   fields: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .refine((fields) => Object.keys(fields).length > 0, {
       message: "at least one field is required",
     }),

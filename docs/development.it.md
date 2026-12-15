@@ -356,6 +356,7 @@ npm run coverage         # le stesse due suite sotto una soglia minima di copert
 npm run test:integration # suite end-to-end:  test/**/*.itest.ts
 npm run test:visual      # baseline visive + un passaggio axe-core: ogni vista, entrambi i temi, entrambe le lingue
 npm run test:visual:stories # lo stesso per componente: ogni storia del catalogo (serve build:catalog)
+npm run screens          # gli screenshot del README in docs/img/screens (serve build:ui; lo esegue il rilascio)
 npm run test:mutation    # mutation testing sul diff engine
 npm run check:latency    # 200 provider sintetici, un mese di storico, ogni lettura cronometrata contro il suo tetto p95
 npm run canary           # ogni pagina del catalogo, dal vivo, contro i fixture del suo adapter (1.9)
@@ -940,8 +941,10 @@ firma cosign, all'SBOM e alla provenance che la release allega:
   Trivy stesso, con l'id dell'advisory, uno `statement` che dice perché e una
   data `expired_at`; `paths` la restringe a dove è stata trovata.
   `npm run check:cve-exceptions` (in `ci.yml`) rifiuta una voce senza motivo o
-  senza data, o con un pattern al posto dell'id, e fallisce il giorno dopo la
-  scadenza. Non esiste un interruttore che spegne la scansione.
+  senza data, o con un pattern al posto dell'id, avvisa da una settimana prima
+  della scadenza e fallisce il giorno stesso della scadenza, quello in cui
+  Trivy smette di rispettarla, così i due non sono mai in disaccordo. Non
+  esiste un interruttore che spegne la scansione.
 - `.github/workflows/codeql.yml` esegue le query JavaScript/TypeScript di CodeQL
   a ogni pull request e a ogni push su `dev` e `main`; i risultati finiscono
   nella scheda Security.
