@@ -820,7 +820,9 @@ git commit -am "🔖 RELEASE - bump the version to X.Y.Z"
 nuova versione, quindi un secondo tentativo fa un doppio bump. Si aggiornano
 `package.json` e `package-lock.json` (`version` e `packages[""].version`) a mano.
 La skill `release-flow` ha la sequenza completa, dal bump su `dev` alla pull
-request verso `main` fino alla release pubblicata.
+request verso `main` fino alla release pubblicata. Prima di una major, il
+[confronto con le alternative](comparison.it.md) viene ricontrollato sulle sue
+fonti e la sua data aggiornata — è la pagina che invecchia da sola.
 
 Il merge della pull request di rilascio (`release/vX.Y.Z`) su `main` è il
 rilascio: `.github/workflows/tag-release.yml` gira a ogni push su `main`, e

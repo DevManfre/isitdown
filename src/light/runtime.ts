@@ -17,6 +17,7 @@ import { createScheduler, type Scheduler } from "../core/scheduler.ts";
 import { initTracing, tracer } from "../core/tracing.ts";
 import type { StateStore } from "../core/stateStore.interface.ts";
 import { buildNotifiers } from "../notifiers/index.ts";
+import { createMqttDiscovery } from "../notifiers/mqtt.discovery.ts";
 import { createHotConfig, watchConfigFile, type ReloadOutcome } from "./config/hotReload.ts";
 import { loadConfig, type LightConfig } from "./config/loadConfig.ts";
 import { createFileStateStore } from "./fileStateStore.ts";
@@ -116,6 +117,7 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
   let lastCycle: CycleSummary | null = null;
 
   const poller = createPoller({ getAdapter, store, logger, outposts: readOutposts(options.env) });
+  const mqttDiscovery = createMqttDiscovery(logger);
   // The state file keeps the message ids too, so an incident's updates can edit
   // the message its opening sent (roadmap 3.19).
   const dispatcher = createDispatcher({ logger, messageRefs: store, onSent: (record) => metrics.recordSent(record) });
@@ -129,14 +131,18 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
     heartbeat: readHeartbeatTarget(options.env),
     // One write of the state file per cycle, after dispatch has saved its
     // message ids too, rather than one per mutation (ALE-234).
-    onCycle: (result) => {
+    onCycle: async (result) => {
       metrics.recordCycle(result);
       lastCycle = {
         finishedAt: result.finishedAt,
         providers: result.results.length,
         failed: result.results.filter((entry) => !entry.ok).length,
       };
-      return store.flush();
+      await store.flush();
+      // Roadmap 7.6: Home Assistant's entities follow the fleet, when the mqtt
+      // channel asks for it. After the state is on disk, so a broker that is
+      // slow to answer never delays that write.
+      await mqttDiscovery.sync(current.channels, current.services, store);
     },
   });
 

@@ -119,6 +119,14 @@ export const DOWN: Readonly<Record<number, Down>> = {
     dropTables("day_buckets")(db);
   },
   47: both(dropTables("fire_drills"), dropColumns("notifications", "drill")),
+  // The mqtt row's discovery field: an older build would offer a setting it
+  // does nothing with.
+  48: (db) => {
+    const mqtt = db.prepare("SELECT config FROM channels WHERE id = 'mqtt'").get() as { config: string } | undefined;
+    if (mqtt === undefined) return;
+    const { discoveryEnv: _dropped, ...config } = JSON.parse(mqtt.config) as Record<string, string>;
+    db.prepare("UPDATE channels SET config = ? WHERE id = 'mqtt'").run(JSON.stringify(config));
+  },
 };
 
 /** The file holding the database as it was before going down to `version`. */

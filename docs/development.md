@@ -782,7 +782,9 @@ git commit -am "🔖 RELEASE - bump the version to X.Y.Z"
 the new version, so a retry bumps twice. Bump `package.json` and
 `package-lock.json` (`version` and `packages[""].version`) by hand. The
 `release-flow` skill has the whole sequence, from the bump on `dev` through the
-pull request into `main` to the published release.
+pull request into `main` to the published release. Before a major, the
+[comparison with the alternatives](comparison.md) is checked again against its
+sources and its date moved — it is the page that goes stale on its own.
 
 Merging the release pull request (`release/vX.Y.Z`) into `main` is the release:
 `.github/workflows/tag-release.yml` runs on every push to `main`, and when the
