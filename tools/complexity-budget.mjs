@@ -37,7 +37,11 @@ export const BUDGET = {
   // (roadmap 11.4), so a long fleet can be split per team; and how many months
   // of the transitions log to keep, ALE-114 (roadmap 11.3) — rotation is by
   // month and fixed, so the count of months is the one thing left to decide.
-  configKeys: 259,
+  // 259 -> 260 (+1: notifications.mqtt.discovery): Home Assistant entities over
+  // MQTT discovery, ALE-130 (roadmap 7.6). A switch on the channel that already
+  // holds the broker, rather than a second broker block; off by default, since
+  // publishing under homeassistant/ is not something to do unasked.
+  configKeys: 260,
   // +3 (HEARTBEAT_URL, _FAIL_URL, _METHOD), same issue: the UI edition has no
   // config.yml, so the environment is its only way in. The proxy variables of
   // ALE-141 (10.7) are read by Node itself and add nothing here.

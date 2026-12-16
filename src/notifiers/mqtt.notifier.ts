@@ -10,7 +10,7 @@ import { tlsServerName } from "../core/tlsServerName.ts";
 
 const DEFAULT_PORT = { mqtt: 1883, mqtts: 8883 } as const;
 
-const settingsSchema = z.object({
+export const mqttSettingsSchema = z.object({
   /** The broker: `mqtt://broker.lan:1883`, or `mqtts://` for TLS. */
   brokerUrl: z
     .string()
@@ -41,7 +41,17 @@ const settingsSchema = z.object({
   /** Only for a broker with authentication; both or neither. */
   username: z.string().default(""),
   password: z.string().default(""),
+  /** "true" also mirrors every provider as a Home Assistant entity — see `mqtt.discovery.ts`. */
+  discovery: z
+    .string()
+    .optional()
+    .transform((value) => (value ?? "").trim().toLowerCase() === "true"),
 });
+
+export type MqttSettings = z.infer<typeof mqttSettingsSchema>;
+
+/** Where this channel's messages go: the configured prefix, or `isitdown`. */
+export const mqttPrefix = (topic: string): string => (topic === "" ? "isitdown" : topic).replace(/\/+$/, "");
 
 /**
  * MQTT — roadmap 3.9. For home automation that is not Home Assistant: Node-RED,
@@ -59,8 +69,8 @@ const settingsSchema = z.object({
  * and the single binary free of a dependency for one channel.
  */
 export function createMqttNotifier(settings: Record<string, string>): Notifier {
-  const { brokerUrl, topic, username, password } = settingsSchema.parse(settings);
-  const prefix = (topic === "" ? "isitdown" : topic).replace(/\/+$/, "");
+  const { brokerUrl, topic, username, password } = mqttSettingsSchema.parse(settings);
+  const prefix = mqttPrefix(topic);
 
   return {
     id: "mqtt",
@@ -81,11 +91,13 @@ export function createMqttNotifier(settings: Record<string, string>): Notifier {
         at: change.at,
       };
       try {
-        await publish(brokerUrl, { username, password }, {
-          topic: digest ? `${prefix}/digest` : `${prefix}/${payload.service.id}`,
-          payload: Buffer.from(JSON.stringify(message), "utf8"),
-          retain: !digest && RETAINED.has(change.kind),
-        });
+        await publish(brokerUrl, { username, password }, [
+          {
+            topic: digest ? `${prefix}/digest` : `${prefix}/${payload.service.id}`,
+            payload: Buffer.from(JSON.stringify(message), "utf8"),
+            retain: !digest && RETAINED.has(change.kind),
+          },
+        ]);
       } catch (error) {
         throw new ChannelError("mqtt", `mqtt notification failed: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -107,19 +119,27 @@ const CONNACK_REFUSAL: Record<number, string> = {
 
 const PACKET = { connect: 0x10, connack: 0x20, publish: 0x30, puback: 0x40, disconnect: 0xe0 } as const;
 
-const PACKET_ID = 1;
-
 interface Broker {
   tls: boolean;
   host: string;
   port: number;
 }
 
-/** Connects, publishes once at QoS 1, waits for the PUBACK, disconnects. */
-function publish(
+export interface MqttMessage {
+  topic: string;
+  payload: Buffer;
+  retain: boolean;
+}
+
+/**
+ * Connects, publishes each message at QoS 1 in turn — the next one only once
+ * the broker has acknowledged the last — and disconnects. One connection for a
+ * batch, so mirroring a whole fleet is not a connection per provider.
+ */
+export function publish(
   broker: Broker,
   credentials: { username: string; password: string },
-  message: { topic: string; payload: Buffer; retain: boolean },
+  messages: readonly MqttMessage[],
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const socket: Socket = broker.tls
@@ -127,6 +147,8 @@ function publish(
       : connectTcp({ host: broker.host, port: broker.port });
     let buffered = Buffer.alloc(0);
     let settled = false;
+    // Packet ids are 1..n in order, so the PUBACK awaited is always `acked + 1`.
+    let acked = 0;
     const finish = (error?: Error): void => {
       if (settled) return;
       settled = true;
@@ -154,9 +176,13 @@ function publish(
         if (read.type === PACKET.connack) {
           const code = read.body[1] ?? 255;
           if (code !== 0) return finish(new Error(`the broker refused the connection: ${CONNACK_REFUSAL[code] ?? `code ${code}`}`));
-          socket.write(publishPacket(message));
-        } else if (read.type === PACKET.puback && read.body.length >= 2 && read.body.readUInt16BE(0) === PACKET_ID) {
-          return finish();
+          if (messages.length === 0) return finish();
+          socket.write(publishPacket(messages[0] as MqttMessage, 1));
+        } else if (read.type === PACKET.puback && read.body.length >= 2 && read.body.readUInt16BE(0) === acked + 1) {
+          acked += 1;
+          const next = messages[acked];
+          if (next === undefined) return finish();
+          socket.write(publishPacket(next, acked + 1));
         }
       }
     });
@@ -181,12 +207,12 @@ function connectPacket(credentials: { username: string; password: string }): Buf
   );
 }
 
-function publishPacket(message: { topic: string; payload: Buffer; retain: boolean }): Buffer {
+function publishPacket(message: MqttMessage, id: number): Buffer {
   // QoS 1 in bits 1–2, retain in bit 0.
   const flags = (1 << 1) | (message.retain ? 1 : 0);
   return packet(
     PACKET.publish | flags,
-    Buffer.concat([string(message.topic), Buffer.from([PACKET_ID >> 8, PACKET_ID & 0xff]), message.payload]),
+    Buffer.concat([string(message.topic), Buffer.from([id >> 8, id & 0xff]), message.payload]),
   );
 }
 

@@ -216,6 +216,8 @@ const DEFAULT_CHANNELS = [
       topicEnv: "MQTT_TOPIC",
       usernameEnv: "MQTT_USERNAME",
       passwordEnv: "MQTT_PASSWORD",
+      // "true" mirrors every provider into Home Assistant (roadmap 7.6).
+      discoveryEnv: "MQTT_DISCOVERY",
     },
   },
   // Mastodon public post (roadmap 3.9): instance, an access token with

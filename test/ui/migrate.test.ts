@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "../../src/ui/db/open.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/ui/db/migrate.ts";
+import { migrateDown } from "../../src/ui/db/migrateDown.ts";
 import { seedDefaults } from "../../src/ui/db/seed.ts";
 import pkg from "../../package.json" with { type: "json" };
 
@@ -811,5 +812,25 @@ test("an upgrade that fails half way leaves the previous schema, not a half-appl
   assert.deepEqual(names(db, "table"), ["dashboards"]);
   const [row] = db.prepare("PRAGMA user_version").all() as { user_version: number }[];
   assert.equal(row?.user_version, 0);
+  db.close();
+});
+
+test("migrating from schema 47 gives an existing mqtt channel its discovery field, and going down takes it away", async () => {
+  const db = await freshDb();
+  migrate(db);
+  // How an installation from before roadmap 7.6 looks: the mqtt row as it was
+  // seeded then, already filled in and switched on by its operator.
+  const before = { brokerUrlEnv: "MY_BROKER", topicEnv: "MQTT_TOPIC", usernameEnv: "MQTT_USERNAME", passwordEnv: "MQTT_PASSWORD" };
+  db.prepare("INSERT INTO channels (id, enabled, config) VALUES ('mqtt', 1, ?)").run(JSON.stringify(before));
+  db.exec("PRAGMA user_version = 47");
+
+  migrate(db);
+
+  const row = () => db.prepare("SELECT enabled, config FROM channels WHERE id = 'mqtt'").get() as { enabled: number; config: string };
+  assert.deepEqual(JSON.parse(row().config), { ...before, discoveryEnv: "MQTT_DISCOVERY" });
+  assert.equal(row().enabled, 1);
+
+  migrateDown(db, 47);
+  assert.deepEqual(JSON.parse(row().config), before);
   db.close();
 });

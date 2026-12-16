@@ -15,9 +15,13 @@ news lands.
   so `401` is accepted instead of putting a token in the file
   ([`icmp`](../configuration.md#the-icmp-and-docker-adapters--the-homelabs-own-boxes)).
 - **Home Assistant as the channel, two ways:**
-  - `mqtt` — one retained JSON message per provider on `isitdown/<provider>`,
-    to the Mosquitto add-on. An MQTT sensor in Home Assistant reads it; being
-    retained, it knows where each provider stands even after a restart.
+  - `mqtt` with `discovery: "true"` — every provider appears in Home Assistant
+    on its own, as a binary sensor under one *IsItDown* device, through the
+    Mosquitto add-on: no YAML to write, and a provider removed from the file
+    disappears from Home Assistant too
+    ([3.6](../configuration.md#36-notification-channels)). The retained JSON
+    message on `isitdown/<provider>` is still there for anything else that
+    listens.
   - `webhook` — a webhook-triggered automation, for "flash the hall light when
     something goes down". The webhook id in the URL is the secret, so the URL
     is a variable.
@@ -32,6 +36,7 @@ notifications:
     brokerUrl: "${MQTT_BROKER_URL}"
     username: "${MQTT_USERNAME}"
     password: "${MQTT_PASSWORD}"
+    discovery: "true"
   webhook:
     enabled: true
     url: "${HA_WEBHOOK_URL}"

@@ -45,6 +45,7 @@ Il manuale, un file per sezione:
 - [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown tui`, la stessa flotta sfogliata da tastiera — filtro, componenti, incidenti e un grafico a 90 giorni, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown history`/`report`, i cambi di stato della Light e il report di uptime di un mese letti dal suo registro, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
 - [13. Deprecazioni](docs/deprecations.it.md) — cosa se ne sta andando e quando, e il report d'uso facoltativo che decide il resto
+- [14. Confronto con le alternative](docs/comparison.it.md) — StatusGator, IsDown, Uptime Kuma, Gatus, Upptime e Statping-ng a confronto, con i punti in cui ciascuno batte IsItDown
 
 Ogni pagina ha accanto la sua gemella inglese (`docs/<nome>.md`).
 

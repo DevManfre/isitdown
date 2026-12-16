@@ -238,12 +238,15 @@ per puntare alla chiave sbagliata. La URL della risorsa è l'indirizzo da cui è
 arrivata la richiesta: dentro il container di Home Assistant, `localhost`
 significa Home Assistant.
 
-REST e non MQTT discovery, deliberatamente. MQTT è l'integrazione più ricca e
-costerebbe un broker a runtime e un client MQTT in `package.json` — questo
-progetto dichiara tre dipendenze a runtime e nessun message broker, ed è una
-promessa più che un caso. Una sola richiesta alimenta tutti i sensori: Home
-Assistant preleva la risorsa una volta per `scan_interval` e ogni template legge
-la propria chiave, e il tutto è una lettura SQLite che non tocca mai un provider.
+Questa è la strada senza broker: una sola richiesta alimenta tutti i sensori —
+Home Assistant preleva la risorsa una volta per `scan_interval` e ogni template
+legge la propria chiave — e il tutto è una lettura SQLite che non tocca mai un
+provider. Con un broker già in funzione (l'add-on Mosquitto, per esempio), la
+MQTT discovery fa lo stesso senza niente da incollare, e anche nella Light
+edition: l'interruttore `discovery` del canale mqtt
+([configurazione](configuration.it.md#36-canali-di-notifica), roadmap 7.6). IsItDown
+parla MQTT da sé, quindi nessuna delle due strade aggiunge una dipendenza a
+runtime.
 
 ### 6.3 Backfill dello storico
 

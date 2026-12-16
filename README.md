@@ -45,6 +45,7 @@ The manual, one file per section:
 - [10. Terminal client](docs/cli.md) — `isitdown watch`, a read-only fleet view for a terminal, `isitdown tui`, the same fleet browsed from the keyboard — filter, components, incidents and a 90-day chart, `isitdown status`, the fleet once with an exit code for scripts, `isitdown doctor`, the installation's health as a ✓/✗ list, `isitdown init`, a Light `config.yml` from three questions, `isitdown prompt`, the fleet's worst state as one symbol in a shell prompt or tmux, `isitdown history`/`report`, the Light edition's status changes and a month's uptime report read from its own log, `isitdown mute`/`poll`/`annotate`, the only commands that write, behind a scoped token and a y/N, `isitdown discover`, a first fleet read from a project's own files, and `isitdown import`, a fleet carried over from Uptime Kuma, Gatus, Statping or StatusGator
 - [11. Security](docs/security.md) — the threat model: what is trusted, what is stored where, what each attacker can do, what is out of scope
 - [13. Deprecations](docs/deprecations.md) — what is on its way out and when, and the opt-in usage report that decides what is next
+- [14. Compared with the alternatives](docs/comparison.md) — StatusGator, IsDown, Uptime Kuma, Gatus, Upptime and Statping-ng side by side, with where each one beats IsItDown
 
 Each page has an Italian twin beside it (`docs/<name>.it.md`).
 
