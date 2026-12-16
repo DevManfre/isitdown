@@ -50,7 +50,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 # of /out lands them where the loader looks. The file capability is not copied
 # (COPY drops xattrs), so ping uses an unprivileged ICMP socket — which a
 # container allows by default, and which needs no capability at all.
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS tools
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS tools
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping \
@@ -65,7 +65,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping \
 # it runs on a base with no node_modules and no shell. Sign-in is the
 # operator's: a token from `claude setup-token`, saved in Settings → AI
 # implementation. Without the flag this stage leaves an empty directory.
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS claude-code
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS claude-code
 ARG WITH_CLAUDE_CODE=false
 # Unpinned on purpose: an opt-in local build that follows the current CLI, never
 # part of the published image, so hadolint's version-pin rule does not apply.
