@@ -78,6 +78,8 @@
   "notification.runbook": "Runbook: {runbook}",
 
   "chatops.help": "IsItDown commands\n\n/status — every provider, worst first\n/status <provider> — one provider\n/history <provider> [7|30|90] — uptime over a window\n/mute <provider> <30m|2h|1d> — stop alerts for a while\n/unmute <provider> — start them again\n/ack <provider> — say you are on it\n/help — this message",
+  "chatops.command.description": "Ask IsItDown about the providers it watches",
+  "chatops.command.option": "A command, e.g. status github — leave empty for the list",
   "chatops.status.heading": "{count} of {total} provider(s) are not operational.",
   "chatops.status.all-operational": "All {count} provider(s) are operational.",
   "chatops.status.empty": "No providers are being watched yet.",
