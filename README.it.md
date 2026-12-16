@@ -237,6 +237,10 @@ npm run build:ui    && node dist/ui/server.js       # UI, poi apri :3000
 Variabili utili in locale: `CONFIG_PATH`, `DATA_PATH`, `DB_PATH`, `PORT`,
 `LOG_LEVEL` (vedi [3.3](docs/configuration.it.md#33-variabili-dambiente)).
 
+Per tenere l'edizione Light in esecuzione su un server senza container,
+installala come il servizio systemd blindato in `deploy/systemd/`
+([Docker §4.14](docs/docker.it.md#414-senza-container-un-servizio-systemd-blindato)).
+
 ---
 
 ## 11. Roadmap

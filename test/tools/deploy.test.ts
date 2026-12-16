@@ -188,3 +188,53 @@ test("the chart gives a Light edition with lightHttpPort the UI edition's probes
   const service = await read("deploy/helm/isitdown/templates/service.yaml");
   assert.match(service, /^\{\{- if include "isitdown\.servesHttp" \. \}\}/);
 });
+
+/**
+ * The systemd unit — ALE-148. Same idea as the manifests above: nothing here
+ * starts systemd, it pins what would only fail on the operator's server.
+ */
+const unitDirectives = async (): Promise<Map<string, string[]>> => {
+  const directives = new Map<string, string[]>();
+  for (const line of (await read("deploy/systemd/isitdown.service")).split("\n")) {
+    const match = /^([A-Za-z]+)=(.*)$/.exec(line);
+    if (match?.[1] === undefined || match[2] === undefined) continue;
+    directives.set(match[1], [...(directives.get(match[1]) ?? []), match[2]]);
+  }
+  return directives;
+};
+
+test("the systemd unit reads and writes where its own directories are", async () => {
+  const unit = await unitDirectives();
+  const env = new Map(
+    (unit.get("Environment") ?? []).map((pair) => pair.split("=", 2) as [string, string]),
+  );
+  // ProtectSystem=strict leaves only StateDirectory= writable: a DATA_PATH
+  // anywhere else is a service that starts and then fails its first write.
+  assert.equal(unit.get("StateDirectory")?.[0], "isitdown");
+  assert.equal(env.get("DATA_PATH"), "/var/lib/isitdown/state.json");
+  assert.equal(unit.get("ConfigurationDirectory")?.[0], "isitdown");
+  assert.equal(env.get("CONFIG_PATH"), "/etc/isitdown/config.yml");
+  // The file `npm run build:light` produces: outDir dist, rootDir src.
+  assert.match(unit.get("ExecStart")?.[0] ?? "", / \/opt\/isitdown\/dist\/light\/index\.js$/);
+  // `systemctl reload` is the hot reload of roadmap 11.2, which listens for HUP.
+  assert.match(unit.get("ExecReload")?.[0] ?? "", /kill -HUP \$MAINPID$/);
+  assert.match(await read("src/light/index.ts"), /process\.on\("SIGHUP"/);
+});
+
+test("the systemd unit never denies the writable-executable memory V8's JIT needs", async () => {
+  const unit = await unitDirectives();
+  assert.equal(unit.get("MemoryDenyWriteExecute"), undefined);
+  assert.deepEqual(unit.get("DynamicUser"), ["yes"]);
+  assert.deepEqual(unit.get("NoNewPrivileges"), ["yes"]);
+  assert.deepEqual(unit.get("ProtectSystem"), ["strict"]);
+});
+
+test("every credential the systemd unit suggests is a secret the NAME_FILE convention reads", async () => {
+  const { SECRET_ENV_VARS } = await import("../../src/core/secretEnv.ts");
+  const text = await read("deploy/systemd/isitdown.service");
+  const suggested = [...text.matchAll(/Environment=([A-Z0-9_]+)_FILE=%d\//g)].map((match) => match[1]);
+  assert.ok(suggested.length > 0, "the unit shows at least one credential");
+  for (const name of suggested) {
+    assert.ok((SECRET_ENV_VARS as readonly string[]).includes(name ?? ""), `${name} is not in SECRET_ENV_VARS`);
+  }
+});
