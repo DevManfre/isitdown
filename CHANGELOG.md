@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.65.0 — 2026-12-16
+
+### DOCS
+
+- 📝 add an honest comparison with the alternatives
+
+### COMPLEXITY
+
+- 🔧 raise the config key ceiling to 260 for mqtt discovery
+
+### MQTT
+
+- ✨ mirror every provider into Home Assistant through MQTT discovery
+
 ## v2.64.0 — 2026-12-15
+
+### RELEASE
+
+- 🔖 bump the version to 2.64.0
 
 ### CI
 
