@@ -69,7 +69,11 @@ export const BUDGET = {
   // its host reuses BIND_HOST rather than a LIGHT_HTTP_HOST of its own. The
   // other is not new: `isitdown history`/`report` (ALE-114) read the Light
   // edition's own DATA_PATH to find its log, counted again for the CLI.
-  envVars: 60,
+  // 60 -> 64 (+4: SLACK_APP_TOKEN, SLACK_COMMAND_CHANNEL_IDS, DISCORD_BOT_TOKEN,
+  // DISCORD_COMMAND_CHANNEL_IDS): chatops on Slack and Discord, ALE-128 (roadmap
+  // 7.10). Two per app and no *_CHATOPS switch: the token is the opt-in, and the
+  // channel list has no default because the alert webhooks name no channel.
+  envVars: 64,
   subsystems: 9,
   targets: 13,
   adapters: 30,
