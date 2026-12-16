@@ -75,7 +75,10 @@ export const BUDGET = {
   // channel list has no default because the alert webhooks name no channel.
   envVars: 64,
   subsystems: 9,
-  targets: 13,
+  // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
+  // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One
+  // file, no code; the base the .deb/.rpm, AUR and Nix packages would build on.
+  targets: 14,
   adapters: 30,
   channels: 31,
 };
