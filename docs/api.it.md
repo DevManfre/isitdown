@@ -338,7 +338,10 @@ diventati ciechi) sopra una timeline di stato per provider, il polling (durata e
 tasso di errori per provider) e le notifiche (invii per canale ed esito, più gli
 errori di un giorno per canale). Un test verifica ogni query del file contro i
 nomi delle metriche che `/metrics` esporta davvero, così una serie rinominata fa
-fallire la build invece di svuotare un pannello in silenzio.
+fallire la build invece di svuotare un pannello in silenzio. La dashboard
+sovrappone anche le annotazioni scritte dal canale `grafana` (roadmap 7.2,
+[Configurazione §3.6](configuration.it.md#36-canali-di-notifica)): attiva quel
+canale e l'outage di un provider compare come una regione su ogni pannello.
 
 Non c'è autenticazione: questa è una dashboard locale per un singolo operatore. Non
 pubblicare la porta 3000 su una rete di cui non ti fidi.

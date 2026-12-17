@@ -331,7 +331,10 @@ per-provider status timeline, polling (duration and failure rate per provider),
 and notifications (deliveries per channel and outcome, and a day's failures per
 channel). A test checks every query in the file against the metric names
 `/metrics` actually exports, so a renamed series fails the build rather than
-quietly emptying a panel.
+quietly emptying a panel. The dashboard also overlays the annotations the
+`grafana` channel writes (roadmap 7.2, [Configuration
+§3.6](configuration.md#36-notification-channels)): turn that channel on and a
+provider's outage shows as a region across every panel.
 
 There is no authentication: this is a local, single-operator dashboard. Do not
 publish port 3000 to a network you do not trust.

@@ -1,0 +1,98 @@
+{
+  "incident-opened": [
+    {
+      "method": "POST",
+      "url": "https://api.datadoghq.com/api/v1/events",
+      "headers": {
+        "content-type": "application/json",
+        "dd-api-key": "SECRET-KEY"
+      },
+      "body": {
+        "title": "🔴 GitHub — MAJOR OUTAGE",
+        "text": "Incident: API requests failing\nStatus: Investigating\nUpdated: 2026-08-19 14:32 UTC\nhttps://www.githubstatus.com",
+        "aggregation_key": "isitdown/github/incident/inc-1",
+        "alert_type": "error",
+        "date_happened": 1787149927,
+        "source_type_name": "isitdown",
+        "tags": [
+          "source:isitdown",
+          "provider:github",
+          "status:major_outage",
+          "kind:incident_opened"
+        ]
+      }
+    }
+  ],
+  "incident-resolved": [
+    {
+      "method": "POST",
+      "url": "https://api.datadoghq.com/api/v1/events",
+      "headers": {
+        "content-type": "application/json",
+        "dd-api-key": "SECRET-KEY"
+      },
+      "body": {
+        "title": "🟢 GitHub — RESOLVED",
+        "text": "Incident \"API requests failing\" has been resolved.\nUpdated: 2026-08-19 14:32 UTC\nhttps://www.githubstatus.com",
+        "aggregation_key": "isitdown/github/incident/inc-1",
+        "alert_type": "success",
+        "date_happened": 1787149927,
+        "source_type_name": "isitdown",
+        "tags": [
+          "source:isitdown",
+          "provider:github",
+          "status:operational",
+          "kind:incident_resolved"
+        ]
+      }
+    }
+  ],
+  "status-degraded": [
+    {
+      "method": "POST",
+      "url": "https://api.datadoghq.com/api/v1/events",
+      "headers": {
+        "content-type": "application/json",
+        "dd-api-key": "SECRET-KEY"
+      },
+      "body": {
+        "title": "🟡 GitHub — DEGRADED",
+        "text": "Status changed from Operational to Degraded.\nUpdated: 2026-08-19 14:32 UTC\nhttps://www.githubstatus.com",
+        "aggregation_key": "isitdown/github/status",
+        "alert_type": "warning",
+        "date_happened": 1787149927,
+        "source_type_name": "isitdown",
+        "tags": [
+          "source:isitdown",
+          "provider:github",
+          "status:degraded",
+          "kind:status_change"
+        ]
+      }
+    }
+  ],
+  "maintenance-upcoming": [
+    {
+      "method": "POST",
+      "url": "https://api.datadoghq.com/api/v1/events",
+      "headers": {
+        "content-type": "application/json",
+        "dd-api-key": "SECRET-KEY"
+      },
+      "body": {
+        "title": "⚙️ GitHub — maintenance ahead",
+        "text": "Scheduled maintenance starts in 2 h: Database upgrade\nStarts: 2026-08-19 16:00 UTC — expected duration: 30 min\nhttps://www.githubstatus.com",
+        "aggregation_key": "isitdown/github/maintenance/mnt-1",
+        "alert_type": "info",
+        "date_happened": 1787149927,
+        "source_type_name": "isitdown",
+        "tags": [
+          "source:isitdown",
+          "provider:github",
+          "status:operational",
+          "kind:maintenance_upcoming"
+        ]
+      }
+    }
+  ]
+}

@@ -850,6 +850,75 @@
           "description": "Grafana OnCall formatted webhook.",
           "additionalProperties": false
         },
+        "grafana": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
+            },
+            "url": {
+              "default": "",
+              "description": "The Grafana server's URL.",
+              "type": "string"
+            },
+            "token": {
+              "default": "",
+              "description": "A service account token with the Annotations writer permission. Reference a secret as ${VAR}.",
+              "type": "string"
+            },
+            "dashboardUid": {
+              "default": "",
+              "description": "A dashboard's uid to pin annotations to; empty makes organization annotations.",
+              "type": "string"
+            },
+            "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
+              "type": "string",
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
+            },
+            "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "description": "Grafana annotations on a dashboard's graphs.",
+          "additionalProperties": false
+        },
+        "datadog": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn this channel on. Default false.",
+              "type": "boolean"
+            },
+            "apiKey": {
+              "default": "",
+              "description": "A Datadog API key. Reference a secret as ${VAR}.",
+              "type": "string"
+            },
+            "site": {
+              "default": "",
+              "description": "The account's site, e.g. datadoghq.eu; empty is datadoghq.com (US1).",
+              "type": "string"
+            },
+            "locale": {
+              "description": "Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt).",
+              "type": "string",
+              "pattern": "^[a-z]{2}(-[a-z0-9]+)*$"
+            },
+            "template": {
+              "description": "Custom message text with {{tokens}}, replacing the built-in wording on this channel.",
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "description": "Datadog events, overlaid on its graphs.",
+          "additionalProperties": false
+        },
         "mattermost": {
           "type": "object",
           "properties": {

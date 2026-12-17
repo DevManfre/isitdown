@@ -2323,5 +2323,7 @@
   "drill.confirm.marker": "Every message starts with the drill marker, in each channel's own language.",
   "drill.confirm.send": "Send the drill",
   "drill.banner": "Fire drill on {provider} — the messages going out are pretend. Ends at {ends}.",
-  "drill.log-badge": "Drill"
+  "drill.log-badge": "Drill",
+  "channel.name.grafana": "Grafana annotations",
+  "channel.name.datadog": "Datadog"
 }

@@ -754,6 +754,11 @@ notification (roadmap 4.5).
 | `ZULIP_STREAM` | both | | — | The channel (stream) to post in. Required with the above. |
 | `ZULIP_TOPIC` | both | | — | Optional. One fixed topic; unset gives each provider a topic of its own. |
 | `GOOGLE_CHAT_WEBHOOK_URL` | both | ✓ | — | A Google Chat space's incoming webhook. Required if that channel is enabled. |
+| `GRAFANA_URL` | both | | — | Grafana server for annotations (`https://grafana.example.com`). Required if that channel is enabled. |
+| `GRAFANA_TOKEN` | both | ✓ | — | A service account token with the Annotations writer permission. Required with the above. |
+| `GRAFANA_DASHBOARD_UID` | both | | — | Optional. Pins the annotations to one dashboard; unset makes organization annotations. |
+| `DATADOG_API_KEY` | both | ✓ | — | A Datadog API key, for events. Required if that channel is enabled. |
+| `DATADOG_SITE` | both | | `datadoghq.com` | Optional. The account's site: `datadoghq.eu`, `us3.datadoghq.com`, `us5.datadoghq.com`, `ap1.datadoghq.com`, `ddog-gov.com`. |
 | `TWILIO_SMS_ACCOUNT_SID` | both | | — | Twilio account SID (`AC…`) for SMS. Required if the SMS channel is enabled. |
 | `TWILIO_SMS_AUTH_TOKEN` | both | ✓ | — | That account's auth token. Required with the above. |
 | `TWILIO_SMS_FROM` | both | | — | The Twilio number to text from, E.164. Required with the above. |
@@ -1628,6 +1633,8 @@ validators all drop the cache entry rather than pin a stale reading.
 | Mastodon | `mastodon` | `MASTODON_INSTANCE_URL`, `MASTODON_ACCESS_TOKEN` (`MASTODON_VISIBILITY` optional) |
 | Bluesky | `bluesky` | `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD` (`BLUESKY_SERVICE_URL` optional) |
 | Desktop (Web Push) | `webpush` | none |
+| Grafana annotations | `grafana` | `GRAFANA_URL`, `GRAFANA_TOKEN` (`GRAFANA_DASHBOARD_UID` optional) |
+| Datadog events | `datadog` | `DATADOG_API_KEY` (`DATADOG_SITE` optional) |
 
 Desktop push needs nothing configured: the server generates its own VAPID key
 pair the first time the channel is used and keeps it in the database, so
@@ -1910,6 +1917,23 @@ written, since what it prints is the operator's explicit choice. Mastodon edits
 a post in place when the incident it announced moves on; Bluesky has no editing,
 so each change is a post. Bluesky wants an app password, never the account's
 own.
+
+**Grafana annotations and Datadog events** (roadmap 7.2) write on a graph
+rather than to a person: a vendor's outage shows up above your own error-rate
+panel. **Grafana** posts an annotation tagged `isitdown`, `provider:<id>`,
+`status:<status>` and `kind:<kind>`. An incident's opening is a point; its
+updates rewrite that annotation's text, and its resolution sets the end time,
+which turns the point into a region spanning the outage. Every other change is
+a point of its own. With `GRAFANA_DASHBOARD_UID` unset the annotations belong to
+the organization, so any dashboard shows them through an annotation query on
+the `isitdown` tag — the committed dashboard ([API §6.4](api.md#64-prometheus-metrics)) already has
+one. The token is a service account's, with the *Annotations writer*
+permission and nothing more. **Datadog** posts one event per change to the v1
+Events API of the site you name (`DATADOG_SITE`, US1 when unset). Every change
+of one incident shares an `aggregation_key`, so opening, updates and resolution
+group into one event; the severity becomes the event's `error` / `warning` /
+`info`, and the resolution is a `success`. Neither key ever appears in an
+error.
 
 **What every channel promises** (roadmap 3.8). One contract suite,
 `test/notifiers/contract.test.ts`, holds every channel to the same properties:

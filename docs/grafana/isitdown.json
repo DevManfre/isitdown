@@ -34,7 +34,26 @@
     ]
   },
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "IsItDown incidents",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "target": {
+          "type": "tags",
+          "tags": [
+            "isitdown"
+          ],
+          "matchAny": false,
+          "limit": 100
+        }
+      }
+    ]
   },
   "links": [],
   "panels": [

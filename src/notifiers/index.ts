@@ -3,10 +3,12 @@ import type { Notifier } from "../core/notifier.interface.ts";
 import { createAppriseNotifier } from "./apprise.notifier.ts";
 import { createBarkNotifier } from "./bark.notifier.ts";
 import { createBlueskyNotifier } from "./bluesky.notifier.ts";
+import { createDatadogNotifier } from "./datadog.notifier.ts";
 import { createDiscordNotifier } from "./discord.notifier.ts";
 import { createEmailNotifier } from "./email.notifier.ts";
 import { createGoogleChatNotifier } from "./google-chat.notifier.ts";
 import { createGotifyNotifier } from "./gotify.notifier.ts";
+import { createGrafanaNotifier } from "./grafana.notifier.ts";
 import { createGrafanaOncallNotifier } from "./grafana-oncall.notifier.ts";
 import { createIncidentIoNotifier } from "./incident-io.notifier.ts";
 import { createMastodonNotifier } from "./mastodon.notifier.ts";
@@ -37,10 +39,12 @@ const factories: Record<string, NotifierFactory> = {
   apprise: createAppriseNotifier,
   bark: createBarkNotifier,
   bluesky: createBlueskyNotifier,
+  datadog: createDatadogNotifier,
   discord: createDiscordNotifier,
   email: createEmailNotifier,
   "google-chat": createGoogleChatNotifier,
   gotify: createGotifyNotifier,
+  grafana: createGrafanaNotifier,
   "grafana-oncall": createGrafanaOncallNotifier,
   "incident-io": createIncidentIoNotifier,
   mastodon: createMastodonNotifier,
