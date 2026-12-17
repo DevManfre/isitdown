@@ -126,11 +126,12 @@ started.mapLane.start();
 void started.revisions.checkAll();
 setInterval(() => void started.revisions.checkAll(), REVISION_CHECK_INTERVAL_MS).unref();
 
-// Roadmap 3.18. Started here rather than in the runtime builder, like the
-// scheduler and the map lane, so tests never open a long poll to Telegram.
-// Does nothing at all unless `TELEGRAM_CHATOPS=true`.
+// Roadmap 3.18 and 7.10. Started here rather than in the runtime builder, like
+// the scheduler and the map lane, so tests never open a connection to a chat
+// service. Does nothing at all unless `TELEGRAM_CHATOPS=true`, `SLACK_APP_TOKEN`
+// or `DISCORD_BOT_TOKEN`.
 const chatops = await createChatops(started).catch((error: unknown) => {
-  logger.error("telegram chatops failed to start", {
+  logger.error("chatops failed to start", {
     error: error instanceof Error ? error.message : String(error),
   });
   return null;
@@ -138,7 +139,7 @@ const chatops = await createChatops(started).catch((error: unknown) => {
 chatops?.start();
 // Only now is anything answering a press, so only now do Telegram messages grow
 // Ack and Mute buttons (roadmap 3.1).
-if (chatops !== null) started.interactiveChannels.add("telegram");
+if (chatops?.telegram === true) started.interactiveChannels.add("telegram");
 // One immediate pass so a fresh container has markers on the map before the
 // first quarter-hour interval elapses, rather than an empty card until then.
 void started.mapLane.refresh().catch((error: unknown) => {

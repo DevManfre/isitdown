@@ -78,6 +78,8 @@
   "notification.runbook": "Runbook : {runbook}",
 
   "chatops.help": "Commandes IsItDown\n\n/status — tous les fournisseurs, les pires d'abord\n/status <fournisseur> — un seul fournisseur\n/history <fournisseur> [7|30|90] — disponibilité sur une période\n/mute <fournisseur> <30m|2h|1d> — suspendre les alertes un moment\n/unmute <fournisseur> — les réactiver\n/ack <fournisseur> — prendre en charge\n/help — ce message",
+  "chatops.command.description": "Interroger IsItDown sur les fournisseurs surveillés",
+  "chatops.command.option": "Une commande, p. ex. status github — vide pour la liste",
   "chatops.status.heading": "{count} fournisseurs sur {total} ne sont pas opérationnels.",
   "chatops.status.all-operational": "Les {count} fournisseurs sont opérationnels.",
   "chatops.status.empty": "Aucun fournisseur n'est encore surveillé.",

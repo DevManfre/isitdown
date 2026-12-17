@@ -44,7 +44,10 @@ root in sola lettura, `/tmp` come tmpfs, ogni capability rimossa e
 `no-new-privileges` ([Docker §4.3](docker.it.md#43-volumi-healthcheck-utenti));
 lo stesso fanno il chart Helm e `deploy/k8s/`. Un bug di esecuzione di codice in
 una dipendenza non può quindi lasciare un file fuori dal volume dati né trovare
-una shell da usare.
+una shell da usare. Senza container, la unit systemd in `deploy/systemd/` traccia
+gli stessi confini e altri — un utente usa e getta, nessuna capability, un filtro
+sulle system call — e ottiene 1.2 da `systemd-analyze security`
+([Docker §4.14](docker.it.md#414-senza-container-un-servizio-systemd-blindato)).
 
 ### 11.3 Cosa è salvato dove
 

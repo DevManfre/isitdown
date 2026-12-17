@@ -810,6 +810,10 @@ notification (roadmap 4.5).
 | `ALLOWED_HOSTS` | UI | | — | Comma-separated extra hostnames the dashboard may be served under (for example a reverse proxy's name). A write whose `Origin` or `Host` is neither the dashboard's own, `localhost` nor an IP literal is refused with `403`. No wildcard. |
 | `TELEGRAM_CHATOPS` | UI | | `false` | Set it to `true` to let the Telegram bot take commands as well as send alerts ([3.17](#317-chatops--commanding-the-bot-from-telegram)). Off by default: an inbound command channel is something you opt into. |
 | `TELEGRAM_COMMAND_CHAT_IDS` | UI | | — | Extra chat ids allowed to command the bot, comma-separated. The chat the Telegram channel already sends to is always allowed; this is for an installation alerted in one chat and commanded from another. |
+| `SLACK_APP_TOKEN` | UI | ✓ | — | Slack app-level token (`xapp-…`, scope `connections:write`) that lets a Slack app take commands over Socket Mode ([3.17](#slack-and-discord)). Setting it turns Slack chatops on. |
+| `SLACK_COMMAND_CHANNEL_IDS` | UI | | — | Slack channel ids (`C…`, or `D…` for a direct message) allowed to command the app, comma-separated. No default: with none listed nothing listens. |
+| `DISCORD_BOT_TOKEN` | UI | ✓ | — | Bot token of a Discord application that takes commands over the gateway ([3.17](#slack-and-discord)). Setting it turns Discord chatops on. |
+| `DISCORD_COMMAND_CHANNEL_IDS` | UI | | — | Discord channel ids allowed to command the bot, comma-separated. No default: with none listed nothing listens. |
 | `PUBLIC_PAGE` | UI | | `false` | Set it to `true` to publish a read-only status page at `/public` ([3.18](#318-the-public-status-page)). Off by default — it is the one surface strangers can read. |
 | `PUBLIC_PAGE_TITLE` | UI | | `Service status` | The heading and the browser title of that page. |
 | `PUBLIC_PAGE_PROVIDERS` | UI | | — | Which providers to publish, comma-separated by id. Unset publishes every enabled provider. A visitor cannot widen this: the page takes no request input at all. |
@@ -2833,6 +2837,74 @@ typed into a chat to gain access to that chat protects nothing.
 
 It long-polls rather than taking a webhook, so it works from behind a router
 with no ports forwarded — the same assumption the rest of IsItDown makes.
+
+#### Slack and Discord
+
+The same commands answer in Slack and Discord, from the same code, in the
+channel's locale (the `slack` or `discord` channel's own, if it has one). Both
+apps register a single slash command, `/isitdown`, and what follows it is the
+Telegram command without its slash — `/isitdown status`, `/isitdown mute github
+2h`, `/isitdown ack github`. One command rather than six because `/status` and
+`/mute` are Slack's own. `/isitdown` alone answers with the help, which lists
+the commands in their Telegram spelling. The **I'm on it** and **Mute 2h**
+buttons stay on Telegram: Slack and Discord alert through a webhook, which has
+nobody to answer a press.
+
+Each is on as soon as its token is set — there is no `*_CHATOPS` switch, because
+these tokens exist for nothing but commands — and answers only in the channels
+you list. Unlike Telegram there is no default channel: the alert webhooks name
+none the process could trust.
+
+```bash
+SLACK_APP_TOKEN=xapp-1-…
+SLACK_COMMAND_CHANNEL_IDS=C0123456789
+
+DISCORD_BOT_TOKEN=MTAx…
+DISCORD_COMMAND_CHANNEL_IDS=111111111111111111
+```
+
+Both tokens accept the `_FILE` form ([3.4](#34-how-secrets-are-handled)).
+
+**Creating the Slack app.** At <https://api.slack.com/apps> choose **Create New
+App → From a manifest**, pick the workspace and paste:
+
+```yaml
+display_information:
+  name: IsItDown
+features:
+  bot_user:
+    display_name: IsItDown
+  slash_commands:
+    - command: /isitdown
+      description: Ask IsItDown about the providers it watches
+      usage_hint: status github
+oauth_config:
+  scopes:
+    bot:
+      - commands
+settings:
+  socket_mode_enabled: true
+```
+
+Then **Install to Workspace**, and under **Basic Information → App-Level
+Tokens** generate a token with the `connections:write` scope: that `xapp-…`
+token is `SLACK_APP_TOKEN`, and the only one IsItDown needs. A channel's id is
+at the bottom of its **View channel details** panel.
+
+**Creating the Discord app.** At <https://discord.com/developers/applications>
+choose **New Application**, open **Bot** and **Reset Token**: that token is
+`DISCORD_BOT_TOKEN`. Under **OAuth2 → URL Generator** tick the `bot` and
+`applications.commands` scopes — no permissions — and open the generated URL to
+add the bot to your server. With **Developer Mode** on (User Settings →
+Advanced), right-click a channel and **Copy Channel ID**. IsItDown registers
+`/isitdown` itself when it connects, as the application's only global command,
+so give it an application of its own.
+
+Neither takes a request in. Slack hands commands down a Socket Mode WebSocket and
+Discord down its gateway, both opened from this process, so like the Telegram
+long poll they work with no port forwarded and no public URL. A command from an
+unlisted channel is ignored in silence: Slack shows nothing, Discord tells the
+person who typed it that the app did not respond.
 
 Light edition has no chatops, because `/mute` would mean this process rewriting
 your `config.yml` behind your back. Reading it from the UI edition's database is

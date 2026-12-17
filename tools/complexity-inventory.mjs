@@ -158,6 +158,7 @@ const TARGETS = {
     { name: "Unraid template light", file: "deploy/unraid/isitdown-light.xml" },
     { name: "Unraid template ui", file: "deploy/unraid/isitdown-ui.xml" },
     { name: "Home Assistant add-on", file: "deploy/homeassistant/isitdown/Dockerfile" },
+    { name: "systemd unit", file: "deploy/systemd/isitdown.service" },
   ],
 };
 

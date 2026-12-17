@@ -42,7 +42,10 @@ runs as uid 1000. The shipped Compose file starts it with a read-only root
 filesystem, `/tmp` as tmpfs, every capability dropped and `no-new-privileges`
 ([Docker §4.3](docker.md#43-volumes-healthchecks-users)); the Helm chart and
 `deploy/k8s/` do the same. A code-execution bug in a dependency therefore cannot
-persist a file outside the data volume or find a shell to use.
+persist a file outside the data volume or find a shell to use. Without a
+container, the systemd unit in `deploy/systemd/` draws the same lines and more
+— a throwaway user, no capability, a system-call filter — and rates 1.2 on
+`systemd-analyze security` ([Docker §4.14](docker.md#414-without-containers-a-hardened-systemd-service)).
 
 ### 11.3 What is stored where
 
