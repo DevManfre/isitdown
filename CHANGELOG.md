@@ -4,7 +4,26 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.66.0 — 2026-12-17
+
+### COMPLEXITY
+
+- 🔧 raise the build target ceiling to 14 for the systemd unit
+- 🔧 raise the env var ceiling to 64 for slack and discord chatops
+
+### SYSTEMD
+
+- ✨ run the Light edition as a hardened systemd service
+
+### CHATOPS
+
+- ✨ take the same commands from Slack and Discord
+
 ## v2.65.0 — 2026-12-16
+
+### RELEASE
+
+- 🔖 bump the version to 2.65.0
 
 ### DOCS
 
