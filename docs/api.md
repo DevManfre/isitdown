@@ -563,3 +563,62 @@ Both responses are cached for a minute. `summary.json` sends
 `access-control-allow-origin: *`, because a published projection with nothing
 private in it is exactly the thing someone wants to fetch from their own page.
 Neither route is gated by `API_TOKEN`.
+
+### 6.8 Deploy markers from CI
+
+A deploy pipeline can mark every release on the charts (roadmap 7.5), so
+"was it our release or theirs?" is a glance at the History trend rather than a
+search through two timelines. Both recipes below post to
+[`POST /annotations`](#6-http-api) with a token holding only the
+`annotations:write` scope — create one under **Settings → API tokens**
+([3.12](configuration.md#312-reaching-the-api-from-another-host)) and keep it in
+the CI system's secrets. Neither installs anything: they need `curl` and `jq`,
+which hosted runners already have.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/deploy-marker-dark-en.png">
+  <img src="img/deploy-marker-light-en.png" alt="A deploy marker, the dashed line labelled acme/api@4f2c9e1 by maria, on the History trend chart" width="880">
+</picture>
+
+**GitHub Actions** — the composite Action in
+[`integrations/github-action`](../integrations/github-action/action.yml), pinned
+to a release tag:
+
+```yaml
+- name: Mark the deploy on IsItDown
+  uses: DevManfre/isitdown/integrations/github-action@v2.67.0
+  with:
+    url: https://isitdown.example.com
+    token: ${{ secrets.ISITDOWN_TOKEN }}
+    # Optional:
+    # text: "api ${{ github.ref_name }}"    # default: <repo>@<short sha> by <actor>
+    # providers: github, stripe             # default: the whole fleet
+    # colour: warn                          # accent (default), warn, danger, neutral
+```
+
+**GitLab CI** — the same script, fetched at the same tag:
+
+```yaml
+annotate-deploy:
+  stage: .post
+  image: alpine:3
+  needs: [deploy]
+  variables:
+    ISITDOWN_URL: https://isitdown.example.com
+    ISITDOWN_ANNOTATION_TEXT: "$CI_PROJECT_PATH@$CI_COMMIT_SHORT_SHA by $GITLAB_USER_LOGIN"
+    # ISITDOWN_ANNOTATION_PROVIDERS: "github, stripe"
+  script:
+    - apk add --no-cache curl jq
+    - curl -fsSL -o annotate.sh https://raw.githubusercontent.com/DevManfre/isitdown/v2.67.0/integrations/github-action/annotate.sh
+    - sh annotate.sh   # ISITDOWN_TOKEN comes from a masked CI/CD variable
+```
+
+One marker for the whole fleet unless providers are named, then one per
+provider. The label is the API's 120 characters at most — a longer commit
+message is cut with an ellipsis rather than refused — and quotes or newlines in
+it are escaped, never spliced into the request. A refusal fails the step with
+the instance's own reason (`HTTP 403 (this token lacks the annotations:write
+scope)`), never with the token; mark the step `continue-on-error: true`
+(`allow_failure: true` on GitLab) if a monitoring hiccup must not fail a
+release. CI runs the Action against the built image on every push, through a
+token with this scope alone.
