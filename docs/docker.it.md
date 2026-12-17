@@ -705,7 +705,7 @@ journalctl -u isitdown -f
 checkout del nuovo tag, gli stessi tre comandi npm e un riavvio.
 
 **Segreti.** Invece di mettere un token in `/etc/isitdown/env`, passalo come
-credenziale systemd: ogni variabile `NOME_FILE` diventa `NOME` all'avvio
+credenziale systemd: ogni variabile `NAME_FILE` diventa `NAME` all'avvio
 (roadmap 9.4), così il token non esiste mai come variabile d'ambiente — né in
 `systemctl show`, né in `/proc/<pid>/environ`. Un drop-in, una coppia per
 segreto:
