@@ -235,6 +235,10 @@ npm run build:ui    && node dist/ui/server.js       # UI, then open :3000
 Useful overrides when running locally: `CONFIG_PATH`, `DATA_PATH`, `DB_PATH`,
 `PORT`, `LOG_LEVEL` (see [3.3](docs/configuration.md#33-environment-variables)).
 
+To keep the Light edition running on a server without containers, install it as
+the hardened systemd service in `deploy/systemd/`
+([Docker §4.14](docs/docker.md#414-without-containers-a-hardened-systemd-service)).
+
 ---
 
 ## 11. Roadmap

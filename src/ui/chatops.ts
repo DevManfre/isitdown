@@ -3,7 +3,11 @@ import { handleCallback, handleMessage } from "../core/chatops/execute.ts";
 import { isActive } from "../core/maintenance.ts";
 import { offsetSegments, resolveZone, shiftDay, zonedDayKey } from "./calendarDays.ts";
 import type { MaintenanceWindow } from "../core/types.ts";
-import { createTelegramBot, type TelegramBot } from "../notifiers/telegram.bot.ts";
+import { availableLocales, SOURCE_LOCALE, t } from "../core/i18n/index.ts";
+import { idList } from "../notifiers/chatSocket.ts";
+import { createDiscordBot, type DiscordCommandText } from "../notifiers/discord.bot.ts";
+import { createSlackBot } from "../notifiers/slack.bot.ts";
+import { createTelegramBot } from "../notifiers/telegram.bot.ts";
 import { updateService } from "./dbServices.ts";
 import type { UiRuntimeCore } from "./runtime.ts";
 
@@ -154,33 +158,136 @@ export function readChatopsSettings(
   return { enabled, botToken, allowedChatIds };
 }
 
+/** Where a Slack or Discord app may be commanded from — roadmap 7.10. */
+export interface AppChatopsSettings {
+  token: string;
+  allowedChannelIds: string[];
+}
+
 /**
- * Builds the bot if the installation asked for one, and returns `null`
- * otherwise. Never throws: a misconfigured chat command must not stop the
+ * Slack and Discord chatops, each on when its token is set.
+ *
+ * No `*_CHATOPS` switch, unlike Telegram: there the bot token already exists
+ * for alerts, so commands need a second yes. `SLACK_APP_TOKEN` and
+ * `DISCORD_BOT_TOKEN` exist for nothing but commands — setting one *is* the
+ * yes. The channel list has no default for the same reason: both channels
+ * alert through a webhook, which names no channel the process could trust.
+ */
+export function readAppChatopsSettings(env: NodeJS.ProcessEnv): {
+  slack: AppChatopsSettings | null;
+  discord: AppChatopsSettings | null;
+} {
+  const read = (token: string | undefined, channels: string | undefined): AppChatopsSettings | null => {
+    const trimmed = (token ?? "").trim();
+    return trimmed === "" ? null : { token: trimmed, allowedChannelIds: idList(channels) };
+  };
+  return {
+    slack: read(env["SLACK_APP_TOKEN"], env["SLACK_COMMAND_CHANNEL_IDS"]),
+    discord: read(env["DISCORD_BOT_TOKEN"], env["DISCORD_COMMAND_CHANNEL_IDS"]),
+  };
+}
+
+/** Discord's locale codes for the catalogs that have a different name there. */
+const DISCORD_LOCALES: Record<string, string> = { es: "es-ES", pt: "pt-BR" };
+
+/** The `/isitdown` command's wording in every catalog, for Discord's command picker. */
+export function discordCommandText(locale: string): DiscordCommandText {
+  const localized = (key: string): Record<string, string> =>
+    Object.fromEntries(
+      availableLocales
+        .filter((code) => code !== SOURCE_LOCALE)
+        .map((code) => [DISCORD_LOCALES[code] ?? code, t(code, key)]),
+    );
+  return {
+    description: t(locale, "chatops.command.description"),
+    option: t(locale, "chatops.command.option"),
+    descriptionLocalizations: localized("chatops.command.description"),
+    optionLocalizations: localized("chatops.command.option"),
+  };
+}
+
+/** Whatever is listening for chat commands, started and stopped as one. */
+export interface Chatops {
+  start(): void;
+  stop(): void;
+  /** Whether the Telegram bot is among them — only it answers buttons (roadmap 3.1). */
+  telegram: boolean;
+}
+
+/**
+ * Builds the bots the installation asked for, and returns `null` when it asked
+ * for none. Never throws: a misconfigured chat command must not stop the
  * process that is monitoring things.
  */
-export async function createChatops(runtime: UiRuntimeCore): Promise<TelegramBot | null> {
+export async function createChatops(runtime: UiRuntimeCore): Promise<Chatops | null> {
   const config = await runtime.configSource.load();
+  const backend = createChatopsBackend(runtime);
+  // A channel's own locale when it has one, so the chat that reads Italian
+  // alerts gets Italian answers (roadmap 3.20's rule, applied to replies).
+  const localeOf = (id: string): string =>
+    config.channels.find((channel) => channel.id === id && channel.enabled)?.locale ?? config.locale;
+  const bots: { start(): void; stop(): void }[] = [];
+  let telegramOn = false;
+
   const telegram = config.channels.find((channel) => channel.id === "telegram" && channel.enabled);
   const settings = readChatopsSettings(runtime.env, telegram?.settings);
-  if (!settings.enabled) return null;
-  if (settings.botToken === "" || settings.allowedChatIds.length === 0) {
-    runtime.logger.warn(
-      "TELEGRAM_CHATOPS is on but there is no bot token or no chat allowed to command it, so nothing is listening",
-    );
-    return null;
+  if (settings.enabled) {
+    if (settings.botToken === "" || settings.allowedChatIds.length === 0) {
+      runtime.logger.warn(
+        "TELEGRAM_CHATOPS is on but there is no bot token or no chat allowed to command it, so nothing is listening",
+      );
+    } else {
+      const locale = localeOf("telegram");
+      telegramOn = true;
+      bots.push(
+        createTelegramBot({
+          botToken: settings.botToken,
+          allowedChatIds: settings.allowedChatIds,
+          logger: runtime.logger,
+          onCommand: (text, by) => handleMessage({ backend, locale, text, by }),
+          onCallback: (data, by) => handleCallback({ backend, locale, data, by }),
+        }),
+      );
+    }
   }
 
-  const backend = createChatopsBackend(runtime);
-  // The channel's own locale when it has one, so the chat that reads Italian
-  // alerts gets Italian answers (roadmap 3.20's rule, applied to replies).
-  const locale = telegram?.locale ?? config.locale;
+  const apps = readAppChatopsSettings(runtime.env);
+  if (apps.slack !== null) {
+    if (apps.slack.allowedChannelIds.length === 0) {
+      runtime.logger.warn("SLACK_APP_TOKEN is set but SLACK_COMMAND_CHANNEL_IDS names no channel, so nothing is listening");
+    } else {
+      const locale = localeOf("slack");
+      bots.push(
+        createSlackBot({
+          appToken: apps.slack.token,
+          allowedChannelIds: apps.slack.allowedChannelIds,
+          logger: runtime.logger,
+          onCommand: (text, by) => handleMessage({ backend, locale, text, by }),
+        }),
+      );
+    }
+  }
+  if (apps.discord !== null) {
+    if (apps.discord.allowedChannelIds.length === 0) {
+      runtime.logger.warn("DISCORD_BOT_TOKEN is set but DISCORD_COMMAND_CHANNEL_IDS names no channel, so nothing is listening");
+    } else {
+      const locale = localeOf("discord");
+      bots.push(
+        createDiscordBot({
+          botToken: apps.discord.token,
+          allowedChannelIds: apps.discord.allowedChannelIds,
+          commandText: discordCommandText(locale),
+          logger: runtime.logger,
+          onCommand: (text, by) => handleMessage({ backend, locale, text, by }),
+        }),
+      );
+    }
+  }
 
-  return createTelegramBot({
-    botToken: settings.botToken,
-    allowedChatIds: settings.allowedChatIds,
-    logger: runtime.logger,
-    onCommand: (text, by) => handleMessage({ backend, locale, text, by }),
-    onCallback: (data, by) => handleCallback({ backend, locale, data, by }),
-  });
+  if (bots.length === 0) return null;
+  return {
+    telegram: telegramOn,
+    start: () => bots.forEach((bot) => bot.start()),
+    stop: () => bots.forEach((bot) => bot.stop()),
+  };
 }

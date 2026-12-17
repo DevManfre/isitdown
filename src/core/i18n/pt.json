@@ -78,6 +78,8 @@
   "notification.runbook": "Runbook: {runbook}",
 
   "chatops.help": "Comandos do IsItDown\n\n/status — todos os fornecedores, os piores primeiro\n/status <fornecedor> — apenas um fornecedor\n/history <fornecedor> [7|30|90] — disponibilidade num período\n/mute <fornecedor> <30m|2h|1d> — silenciar os alertas por um tempo\n/unmute <fornecedor> — voltar a ativá-los\n/ack <fornecedor> — assumir\n/help — esta mensagem",
+  "chatops.command.description": "Pergunte ao IsItDown sobre os provedores que ele monitora",
+  "chatops.command.option": "Um comando, ex. status github — vazio para a lista",
   "chatops.status.heading": "{count} de {total} fornecedores não estão operacionais.",
   "chatops.status.all-operational": "Os {count} fornecedores estão operacionais.",
   "chatops.status.empty": "Ainda não há nenhum fornecedor a ser vigiado.",

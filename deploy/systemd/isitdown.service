@@ -1,0 +1,119 @@
+# IsItDown, Light edition, as a hardened systemd service — ALE-148 (roadmap 10.8).
+#
+# For an operator who runs neither Docker nor Kubernetes: Node 26 on the host,
+# the Light edition built once into /opt/isitdown (docs/docker.md §4.14 has the
+# recipe), this file in /etc/systemd/system/. Same edition, same config.yml,
+# same environment variables as the container — only the paths differ:
+#
+#   /etc/isitdown/config.yml   the configuration (ConfigurationDirectory=)
+#   /etc/isitdown/env          optional KEY=value lines, read below
+#   /var/lib/isitdown/         the state file (StateDirectory=)
+#
+# It is the base the native packages (.deb/.rpm, AUR, Nix) build on, so what
+# is decided here is decided for all of them.
+#
+# Hardening budget: `systemd-analyze security isitdown` must say "OK" or
+# better. Everything below that a poller and a notifier do not need is taken
+# away; the one thing deliberately left is writable-executable memory, because
+# V8's JIT needs it — MemoryDenyWriteExecute= would make Node abort at start.
+
+[Unit]
+Description=IsItDown — status-page poller and notifier (Light edition)
+Documentation=https://github.com/DevManfre/isitdown/blob/main/docs/docker.md
+# It polls the Internet: starting before the network is up only turns the
+# first cycle into a row of "unreachable" alerts.
+Wants=network-online.target
+After=network-online.target
+# A config.yml the edition refuses fails every start the same way: five tries
+# in five minutes, then the unit stays failed until somebody reads the journal.
+StartLimitIntervalSec=5min
+StartLimitBurst=5
+
+[Service]
+Type=exec
+# The install directory is a build of the tree, not a package of it: one place
+# to point at when somebody asks "what is running". Replace the two paths to
+# run the single-file binary (deprecated, docs/deprecations.md) instead:
+# ExecStart=/usr/local/bin/isitdown-light
+ExecStart=/usr/bin/node /opt/isitdown/dist/light/index.js
+# Roadmap 11.2: SIGHUP re-reads config.yml now. Without it `systemctl reload`
+# would have nothing to call, and an edit would wait for the next cycle.
+ExecReload=/bin/kill -HUP $MAINPID
+# A crash restarts, ten seconds later — a provider outage must not become a
+# restart storm. The start limit in [Unit] gives up after five in five minutes.
+Restart=on-failure
+RestartSec=10s
+
+Environment=NODE_ENV=production
+Environment=CONFIG_PATH=/etc/isitdown/config.yml
+Environment=DATA_PATH=/var/lib/isitdown/state.json
+# Optional: the leading "-" lets the service start without the file. The
+# secrets themselves are better passed as credentials, below, than here.
+EnvironmentFile=-/etc/isitdown/env
+
+# Secrets (roadmap 9.4): every NAME_FILE becomes NAME at start, so a credential
+# systemd loads lands without ever being an environment variable of its own —
+# not in `systemctl show`, not in /proc/<pid>/environ. Put the token in a file
+# only root can read, then uncomment a pair per secret, e.g.:
+#   install -m 600 /dev/stdin /etc/isitdown/credentials/telegram-bot-token
+# LoadCredential=telegram-bot-token:/etc/isitdown/credentials/telegram-bot-token
+# Environment=TELEGRAM_BOT_TOKEN_FILE=%d/telegram-bot-token
+
+# Whom it runs as: a user systemd invents at start and forgets at stop. No
+# account to create, nothing the process can own outside its two directories.
+DynamicUser=yes
+StateDirectory=isitdown
+StateDirectoryMode=0700
+ConfigurationDirectory=isitdown
+ConfigurationDirectoryMode=0755
+UMask=0077
+
+# Filesystem: read-only everywhere but StateDirectory=, which systemd makes
+# writable. /opt/isitdown is only read — a poller rewriting its own code is not
+# a feature.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+
+# Privileges: none to start with, none to gain. The ICMP probe uses an
+# unprivileged ping socket rather than CAP_NET_RAW (see the docs for the
+# sysctl that allows it), so the capability set can be empty.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+PrivateUsers=yes
+RemoveIPC=yes
+KeyringMode=private
+
+# Network: TCP and UDP out (status pages, DNS, notification APIs) and a Unix
+# socket for the resolver. No raw packets, no netlink, no listening port unless
+# LIGHT_HTTP_PORT asks for one.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# System calls: what an ordinary service needs, minus the privileged groups
+# and anything that changes another process or the machine.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @obsolete @debug @cpu-emulation @clock @module @raw-io
+# …given back to one caller: `ping` (the icmp adapter) drops privileges it was
+# never granted — setuid to its own uid, capset to an empty set — and exits
+# 255 when either is refused. Both are no-ops here: no capability to keep,
+# NoNewPrivileges= above, and no other uid it could become.
+SystemCallFilter=@setuid capset
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

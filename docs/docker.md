@@ -239,8 +239,9 @@ secretFiles:
 ### 4.5 Neither: the single-file Light edition
 
 > **Deprecated in 2.46, not published from 3.0** ([Deprecations](deprecations.md)):
-> run the Light container image instead. Until then the binary logs a warning
-> at every start.
+> run the Light container image instead — or, without containers, the systemd
+> service of [4.14](#414-without-containers-a-hardened-systemd-service). Until
+> then the binary logs a warning at every start.
 
 An operator who wants neither Docker nor a Node install can run the Light
 edition as one executable — roadmap 6.7. Every release attaches it beside the
@@ -643,3 +644,75 @@ Change history** shows your name instead of `local`. A `TRUSTED_PROXY` entry
 that is neither an address nor a range is logged at startup and ignored. The
 deprecated `AUDIT_ACTOR_HEADER` logs a warning too: it still names the header,
 but only a request from `TRUSTED_PROXY` is believed.
+
+### 4.14 Without containers: a hardened systemd service
+
+For a host that runs neither Docker nor Kubernetes, `deploy/systemd/isitdown.service`
+runs the Light edition from a Node install as a locked-down systemd service
+(ALE-148). It is the same edition — same `config.yml`, same environment
+variables — with Linux paths instead of `/app`:
+
+| Path | What |
+|---|---|
+| `/opt/isitdown` | the source tree, built once, read-only to the service |
+| `/etc/isitdown/config.yml` | the configuration (`ConfigurationDirectory=`) |
+| `/etc/isitdown/env` | optional `KEY=value` lines |
+| `/var/lib/isitdown/state.json` | the state (`StateDirectory=`) |
+
+It needs **Node 26 at `/usr/bin/node`** — the NodeSource or distribution
+package, not nvm, whose binary lives in a home directory the service cannot
+see — and, on a minimal image, `libatomic` (`libatomic1` on Debian), which the
+Node 26 binary links against.
+
+```bash
+sudo git clone --depth 1 --branch vX.Y.Z https://github.com/DevManfre/isitdown /opt/isitdown
+cd /opt/isitdown
+sudo npm ci && sudo npm run build:light && sudo npm prune --omit=dev
+
+sudo install -d /etc/isitdown
+sudo install -m 644 config.example.yml /etc/isitdown/config.yml    # then edit it
+sudo install -m 644 deploy/systemd/isitdown.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now isitdown
+journalctl -u isitdown -f
+```
+
+`systemctl reload isitdown` sends `SIGHUP`, which re-reads `config.yml` at once
+([Configuration 3.1](configuration.md#31-light-edition--configyml), roadmap 11.2) — the journal says
+`configuration reloaded` with what changed. Upgrading is a `git fetch`, a
+checkout of the new tag, the same three npm commands and a restart.
+
+**Secrets.** Rather than put a token in `/etc/isitdown/env`, hand it over as a
+systemd credential: every `NAME_FILE` variable becomes `NAME` at start (roadmap
+9.4), so the token never exists as an environment variable — not in
+`systemctl show`, not in `/proc/<pid>/environ`. A drop-in, one pair per secret:
+
+```bash
+sudo install -d -m 700 /etc/isitdown/credentials
+printf '%s' "$TOKEN" | sudo install -m 600 /dev/stdin /etc/isitdown/credentials/telegram-bot-token
+sudo systemctl edit isitdown
+#   [Service]
+#   LoadCredential=telegram-bot-token:/etc/isitdown/credentials/telegram-bot-token
+#   Environment=TELEGRAM_BOT_TOKEN_FILE=%d/telegram-bot-token
+```
+
+**What the unit takes away.** `systemd-analyze security isitdown` rates it
+**1.2 OK**. It runs as a user systemd invents at start (`DynamicUser=`), sees
+the filesystem read-only except its state directory, has no capability at all,
+no home directories, a private `/tmp` and no devices, may open only TCP/UDP and
+Unix sockets, and may make only the system calls an ordinary service makes. The
+one thing left on purpose is writable-executable memory: V8's JIT needs it, so
+`MemoryDenyWriteExecute=` would stop Node at start. The `icmp` adapter still
+works — `ping` uses an unprivileged ICMP socket, which `net.ipv4.ping_group_range`
+allows by default on Debian and Fedora (systemd sets it); the unit lets it make
+the two privilege-dropping calls it insists on, which can drop nothing here.
+
+Tried on Debian 13 (systemd 257) and Fedora 45 (systemd 262): the service
+starts, polls over HTTPS and loopback, pings, writes its state, delivers a
+webhook and reloads on `systemctl reload`.
+
+Only the Light edition, for now: the UI edition needs the same treatment plus
+its port and database path, and is worth a second unit when somebody runs it
+this way. The single-file binary ([4.5](#45-neither-the-single-file-light-edition))
+runs under this unit too while it is still published: change `ExecStart=` to
+its path.
