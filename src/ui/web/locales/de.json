@@ -2323,5 +2323,7 @@
   "drill.confirm.marker": "Jede Nachricht beginnt mit der Übungsmarkierung, in der Sprache des jeweiligen Kanals.",
   "drill.confirm.send": "Übung senden",
   "drill.banner": "Übung für {provider} — die gesendeten Nachrichten sind simuliert. Endet um {ends}.",
-  "drill.log-badge": "Übung"
+  "drill.log-badge": "Übung",
+  "channel.name.grafana": "Grafana-Annotationen",
+  "channel.name.datadog": "Datadog"
 }

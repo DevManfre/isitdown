@@ -337,6 +337,8 @@ export const CHANNEL_NAME_KEYS: Record<string, string> = {
   webpush: "channel.name.webpush",
   zenduty: "channel.name.zenduty",
   zulip: "channel.name.zulip",
+  grafana: "channel.name.grafana",
+  datadog: "channel.name.datadog",
 };
 
 /**

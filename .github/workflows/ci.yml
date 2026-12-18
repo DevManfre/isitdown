@@ -247,6 +247,27 @@ jobs:
           done
           if [ "${status}" != "healthy" ]; then docker logs smoke; exit 1; fi
           curl -fsS http://127.0.0.1:3000/ | grep -q 'id="root"'
+      # Roadmap 7.5: the deploy-annotation Action, run as a user's workflow runs
+      # it, against this container. The runner reaches it through Docker's
+      # bridge, so it is not a local request: the token is what lets it in, and
+      # it holds annotations:write and nothing else.
+      - name: Mint an annotations-only token
+        id: token
+        run: |
+          token="$(curl -fsS -X POST http://127.0.0.1:3000/config/tokens \
+            -H 'content-type: application/json' \
+            -d '{"name":"ci annotate","scopes":["annotations:write"]}' | jq -r .token)"
+          echo "::add-mask::${token}"
+          echo "token=${token}" >> "$GITHUB_OUTPUT"
+      - name: Annotate the deploy with the repo's own Action
+        uses: ./integrations/github-action
+        with:
+          url: http://127.0.0.1:3000
+          token: ${{ steps.token.outputs.token }}
+      - name: The marker is on the instance
+        run: |
+          # Read from inside the container: a loopback request, so no read token is needed.
+          docker exec smoke node -e "fetch('http://127.0.0.1:3000/annotations?days=7').then((r) => r.json()).then((b) => { console.log(JSON.stringify(b)); process.exit(b.annotations.length === 1 && b.annotations[0].label.startsWith(process.argv[1]) ? 0 : 1); })" "${GITHUB_REPOSITORY}@"
 
   # The two visual passes are separate jobs: each is ~2.5 minutes of
   # screenshots and they share nothing, so in parallel the run waits for the

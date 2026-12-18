@@ -426,6 +426,10 @@ usage error. A deploy pipeline's marker, unattended:
 node dist/cli/index.js annotate "deploy $CI_COMMIT_SHORT_SHA" --yes
 ```
 
+A runner with no checkout of this repository uses the GitHub Action or the
+GitLab CI recipe instead ([API §6.8](api.md#68-deploy-markers-from-ci)): the
+same request, with nothing to build.
+
 ### 10.12 `isitdown prompt`
 
 ```

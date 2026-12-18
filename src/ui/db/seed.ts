@@ -134,6 +134,14 @@ const DEFAULT_CHANNELS = [
   },
   // Grafana OnCall formatted webhook (roadmap 3.9); the URL is the credential.
   { id: "grafana-oncall", config: { webhookUrlEnv: "GRAFANA_ONCALL_WEBHOOK_URL" } },
+  // Grafana annotations (roadmap 7.2): the server, a service account token, and
+  // an optional dashboard uid — empty makes organization annotations.
+  {
+    id: "grafana",
+    config: { urlEnv: "GRAFANA_URL", tokenEnv: "GRAFANA_TOKEN", dashboardUidEnv: "GRAFANA_DASHBOARD_UID" },
+  },
+  // Datadog events (roadmap 7.2): an API key and an optional site, US1 when unset.
+  { id: "datadog", config: { apiKeyEnv: "DATADOG_API_KEY", siteEnv: "DATADOG_SITE" } },
   // Mattermost through the API with a bot token (roadmap 3.9), so a post can be
   // edited in place.
   {

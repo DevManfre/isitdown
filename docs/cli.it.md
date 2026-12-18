@@ -441,6 +441,10 @@ nessuno davanti:
 node dist/cli/index.js annotate "deploy $CI_COMMIT_SHORT_SHA" --yes
 ```
 
+Un runner senza un checkout di questo repository usa invece la GitHub Action o
+la ricetta GitLab CI ([API §6.8](api.it.md#68-marker-dei-deploy-dalla-ci)): la
+stessa richiesta, senza niente da compilare.
+
 ### 10.12 `isitdown prompt`
 
 ```

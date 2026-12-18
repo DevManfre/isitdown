@@ -201,6 +201,24 @@ export const CASES: Record<string, ContractCase> = {
     ],
     dedupKey: (request) => json(request).alert_uid,
   },
+  grafana: {
+    settings: { url: "https://grafana.example.com", token: "SECRET-TOKEN", dashboardUid: "" },
+    secrets: ["SECRET-TOKEN"],
+    ok: () => jsonResponse({ id: 1, message: "Annotation added" }),
+    readable: (request) => [json(request).text],
+    limits: () => [],
+  },
+  datadog: {
+    settings: { apiKey: "SECRET-KEY", site: "" },
+    secrets: ["SECRET-KEY"],
+    ok: () => jsonResponse({ status: "ok" }, 202),
+    readable: (request) => [`${json(request).title}\n${json(request).text}`],
+    limits: (request) => [
+      { field: "title", text: json(request).title, max: 100 },
+      { field: "text", text: json(request).text, max: 4000 },
+    ],
+    dedupKey: (request) => json(request).aggregation_key,
+  },
   mattermost: {
     settings: { serverUrl: "https://chat.example.com", token: "SECRET-TOKEN", channelId: "chan" },
     secrets: ["SECRET-TOKEN"],

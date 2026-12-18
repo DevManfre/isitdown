@@ -70,6 +70,10 @@ export const OPTIONAL_CHANNEL_SETTINGS: Record<string, readonly string[]> = {
   mqtt: ["topic", "username", "password", "discovery"],
   mastodon: ["visibility"],
   bluesky: ["serviceUrl"],
+  // Roadmap 7.2: no dashboard uid is an organization annotation, no site is
+  // Datadog's US1 — the account most operators have.
+  grafana: ["dashboardUid"],
+  datadog: ["site"],
 };
 
 /** Whether a channel still works with this credential unset. */
