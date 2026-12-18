@@ -78,7 +78,11 @@ export const BUDGET = {
   // DISCORD_COMMAND_CHANNEL_IDS): chatops on Slack and Discord, ALE-128 (roadmap
   // 7.10). Two per app and no *_CHATOPS switch: the token is the opt-in, and the
   // channel list has no default because the alert webhooks name no channel.
-  envVars: 64,
+  // 64 -> 66 (+2: SEED_CONFIG, SEED_PROVIDERS): the UI edition's first-boot
+  // seed, ALE-144 (roadmap 10.16) — read once into an empty database, then
+  // ignored. Two rather than one because a deploy that only wants a few catalog
+  // providers should not have to mount a file; setting both is refused.
+  envVars: 66,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One
