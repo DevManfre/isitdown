@@ -2323,5 +2323,7 @@
   "drill.confirm.marker": "Cada mensaje empieza con la marca de simulacro, en el idioma de cada canal.",
   "drill.confirm.send": "Enviar el simulacro",
   "drill.banner": "Simulacro en {provider} — los mensajes que salen son ficticios. Termina a las {ends}.",
-  "drill.log-badge": "Simulacro"
+  "drill.log-badge": "Simulacro",
+  "channel.name.grafana": "Anotaciones de Grafana",
+  "channel.name.datadog": "Datadog"
 }

@@ -2323,5 +2323,7 @@
   "drill.confirm.marker": "Ogni messaggio inizia con il marcatore di esercitazione, nella lingua del canale.",
   "drill.confirm.send": "Manda l'esercitazione",
   "drill.banner": "Esercitazione su {provider} — i messaggi che stanno partendo sono finti. Termina alle {ends}.",
-  "drill.log-badge": "Esercitazione"
+  "drill.log-badge": "Esercitazione",
+  "channel.name.grafana": "Annotazioni Grafana",
+  "channel.name.datadog": "Datadog"
 }

@@ -26,7 +26,7 @@ and plenty of people should run one of each.
 
 | | Notification channels | History | Public status page |
 |---|---|---|---|
-| **IsItDown** | 31, from Telegram and ntfy to PagerDuty and MQTT | Raw readings for `retentionDays` (120 by default), daily rollups beyond | Yes, with per-provider privacy ([3.18](configuration.md#318-the-public-status-page)) |
+| **IsItDown** | 33, from Telegram and ntfy to PagerDuty, MQTT and Grafana annotations | Raw readings for `retentionDays` (120 by default), daily rollups beyond | Yes, with per-provider privacy ([3.18](configuration.md#318-the-public-status-page)) |
 | StatusGator | Slack, Teams, Discord, Google Chat, email, SMS, PagerDuty, Opsgenie, webhook… | 1 month (free) to 24 months, by plan | Yes, 1–5 boards by plan |
 | IsDown | 20+; PagerDuty, Opsgenie and webhooks from the Premium plan | 6–24 months, by plan | Yes, 2 to unlimited by plan |
 | Uptime Kuma | 90+ | Not documented | Yes, several, each on its own domain |

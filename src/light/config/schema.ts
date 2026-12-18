@@ -194,6 +194,26 @@ const grafanaOncallSchema = z.object({
 });
 
 /**
+ * Grafana annotations (roadmap 7.2): the server, a service account token, and
+ * an optional dashboard to pin them to.
+ */
+const grafanaSchema = z.object({
+  enabled: channelEnabled,
+  url: setting("The Grafana server's URL."),
+  token: secret("A service account token with the Annotations writer permission."),
+  dashboardUid: setting("A dashboard's uid to pin annotations to; empty makes organization annotations."),
+});
+
+/**
+ * Datadog events (roadmap 7.2): an API key and the account's site.
+ */
+const datadogSchema = z.object({
+  enabled: channelEnabled,
+  apiKey: secret("A Datadog API key."),
+  site: setting("The account's site, e.g. datadoghq.eu; empty is datadoghq.com (US1)."),
+});
+
+/**
  * Mattermost through the API with a bot token (roadmap 3.9), so a post can be
  * edited in place.
  */
@@ -353,6 +373,8 @@ export const REQUIRED_CHANNEL_SETTINGS: Record<string, readonly string[]> = {
   zenduty: ["integrationKey"],
   "incident-io": ["alertSourceId", "token"],
   "grafana-oncall": ["webhookUrl"],
+  grafana: ["url", "token"],
+  datadog: ["apiKey"],
   mattermost: ["serverUrl", "token", "channelId"],
   rocketchat: ["serverUrl", "userId", "token", "roomId"],
   zulip: ["siteUrl", "botEmail", "apiKey", "stream"],
@@ -421,6 +443,8 @@ const notificationsObject = z
     zenduty: withMessageOptions(zendutySchema, "Zenduty Events API.").optional(),
     "incident-io": withMessageOptions(incidentIoSchema, "An incident.io HTTP alert source.").optional(),
     "grafana-oncall": withMessageOptions(grafanaOncallSchema, "Grafana OnCall formatted webhook.").optional(),
+    grafana: withMessageOptions(grafanaSchema, "Grafana annotations on a dashboard's graphs.").optional(),
+    datadog: withMessageOptions(datadogSchema, "Datadog events, overlaid on its graphs.").optional(),
     mattermost: withMessageOptions(mattermostSchema, "Mattermost, through a bot.").optional(),
     rocketchat: withMessageOptions(rocketchatSchema, "Rocket.Chat, through its REST API.").optional(),
     zulip: withMessageOptions(zulipSchema, "Zulip, through a bot.").optional(),

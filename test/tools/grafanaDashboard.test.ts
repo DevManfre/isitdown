@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createGrafanaNotifier } from "../../src/notifiers/grafana.notifier.ts";
+import { jsonResponse, stubFetch } from "../helpers/fetchStub.ts";
+import { opened } from "../notifiers/contract/fixtures.ts";
 import { createMetricsRegistry } from "../../src/core/metrics.ts";
 import type { ServiceDefinition } from "../../src/core/configSource.interface.ts";
 import type { StateStore } from "../../src/core/stateStore.interface.ts";
@@ -125,4 +128,22 @@ test("every panel query goes through the datasource variable", async () => {
       );
     }
   }
+});
+
+test("the dashboard overlays the annotations the grafana channel writes (roadmap 7.2)", async () => {
+  const raw = JSON.parse(await readFile(new URL("../../docs/grafana/isitdown.json", import.meta.url), "utf8")) as {
+    annotations: { list: { target?: { type?: string; tags?: string[] } }[] };
+  };
+  const stub = stubFetch(() => jsonResponse({ id: 1 }));
+  try {
+    await createGrafanaNotifier({ url: "https://grafana.example.com", token: "t" }).send(opened);
+  } finally {
+    stub.restore();
+  }
+  const written = (stub.requests[0]?.body as { tags: string[] }).tags;
+  const queries = raw.annotations.list.filter((entry) => entry.target?.type === "tags");
+  assert.ok(
+    queries.some((entry) => (entry.target?.tags ?? []).every((tag) => written.includes(tag))),
+    "no annotation query on the dashboard matches the tags the channel writes",
+  );
 });

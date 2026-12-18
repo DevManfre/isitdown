@@ -300,6 +300,20 @@ notifications:
 #     enabled: false
 #     # A Formatted Webhook integration's URL
 #     webhookUrl: "${GRAFANA_ONCALL_WEBHOOK_URL}"
+#   # Writing on graphs rather than to a person (roadmap 7.2): an outage shows
+#   # up above your own error-rate panel.
+#   grafana:
+#     enabled: false
+#     url: "${GRAFANA_URL}"
+#     # A service account token with the Annotations writer permission
+#     token: "${GRAFANA_TOKEN}"
+#     # Optional: pin to one dashboard; unset makes organization annotations
+#     dashboardUid: "${GRAFANA_DASHBOARD_UID}"
+#   datadog:
+#     enabled: false
+#     apiKey: "${DATADOG_API_KEY}"
+#     # Optional: datadoghq.eu, us3.datadoghq.com, …; unset is datadoghq.com
+#     site: "${DATADOG_SITE}"
 #   # Team chat through each server's API, so an incident's updates edit the
 #   # message they belong to instead of adding one each.
 #   mattermost:

@@ -291,10 +291,12 @@ test("seedDefaults registers every channel, disabled, referencing environment va
       "apprise",
       "bark",
       "bluesky",
+      "datadog",
       "discord",
       "email",
       "google-chat",
       "gotify",
+      "grafana",
       "grafana-oncall",
       "incident-io",
       "mastodon",
@@ -414,7 +416,7 @@ test("seedDefaults run twice does not duplicate anything", async () => {
   const [services] = db.prepare("SELECT COUNT(*) AS n FROM services").all() as { n: number }[];
   const [channels] = db.prepare("SELECT COUNT(*) AS n FROM channels").all() as { n: number }[];
   assert.equal(services?.n, 3);
-  assert.equal(channels?.n, 31);
+  assert.equal(channels?.n, 33);
   db.close();
 });
 

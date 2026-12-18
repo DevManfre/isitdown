@@ -26,7 +26,7 @@ sondandolo. Servono entrambe, e a molti conviene usarne uno per tipo.
 
 | | Canali di notifica | Storia | Pagina di stato pubblica |
 |---|---|---|---|
-| **IsItDown** | 31, da Telegram e ntfy a PagerDuty e MQTT | Letture grezze per `retentionDays` (120 di default), rollup giornalieri oltre | Sì, con privacy per provider ([3.18](configuration.it.md#318-la-pagina-di-stato-pubblica)) |
+| **IsItDown** | 33, da Telegram e ntfy a PagerDuty, MQTT e annotazioni Grafana | Letture grezze per `retentionDays` (120 di default), rollup giornalieri oltre | Sì, con privacy per provider ([3.18](configuration.it.md#318-la-pagina-di-stato-pubblica)) |
 | StatusGator | Slack, Teams, Discord, Google Chat, email, SMS, PagerDuty, Opsgenie, webhook… | Da 1 mese (gratis) a 24 mesi, secondo il piano | Sì, da 1 a 5 board secondo il piano |
 | IsDown | Oltre 20; PagerDuty, Opsgenie e webhook dal piano Premium | 6–24 mesi, secondo il piano | Sì, da 2 a illimitate secondo il piano |
 | Uptime Kuma | Oltre 90 | Non documentata | Sì, più d'una, ognuna sul suo dominio |

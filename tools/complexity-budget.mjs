@@ -41,7 +41,12 @@ export const BUDGET = {
   // MQTT discovery, ALE-130 (roadmap 7.6). A switch on the channel that already
   // holds the broker, rather than a second broker block; off by default, since
   // publishing under homeassistant/ is not something to do unasked.
-  configKeys: 260,
+  // 260 -> 271 (+11: notifications.grafana.{enabled,url,token,dashboardUid,
+  // locale,template}, notifications.datadog.{enabled,apiKey,site,locale,
+  // template}): notifiers that write on graphs, ALE-126 (roadmap 7.2). Each a
+  // channel like any other, through the shared Notifier interface and routing;
+  // no new concept, only the settings each service needs.
+  configKeys: 271,
   // +3 (HEARTBEAT_URL, _FAIL_URL, _METHOD), same issue: the UI edition has no
   // config.yml, so the environment is its only way in. The proxy variables of
   // ALE-141 (10.7) are read by Node itself and add nothing here.
@@ -80,7 +85,9 @@ export const BUDGET = {
   // file, no code; the base the .deb/.rpm, AUR and Nix packages would build on.
   targets: 14,
   adapters: 30,
-  channels: 31,
+  // 31 -> 33 (+2: grafana, datadog): annotations and events on the operator's
+  // own graphs, ALE-126 (roadmap 7.2).
+  channels: 33,
 };
 
 const LABELS = {

@@ -1,0 +1,47 @@
+name: IsItDown deploy annotation
+description: Mark a deploy on an IsItDown instance's charts, so "was it our release or theirs?" is a glance.
+author: DevManfre
+branding:
+  icon: flag
+  color: purple
+
+inputs:
+  url:
+    description: The IsItDown UI edition's base URL, e.g. https://isitdown.example.com.
+    required: true
+  token:
+    description: An API token with the annotations:write scope (Settings → API tokens). Pass it from a secret.
+    required: false
+    default: ""
+  text:
+    description: The marker's label, up to 120 characters. Default "<repo>@<short sha> by <actor>".
+    required: false
+    default: ""
+  providers:
+    description: Provider ids to mark, comma- or space-separated. Empty marks the whole fleet.
+    required: false
+    default: ""
+  colour:
+    description: accent, warn, danger or neutral.
+    required: false
+    default: accent
+
+runs:
+  using: composite
+  steps:
+    - name: Annotate the deploy
+      shell: sh
+      # Inputs reach the script through the environment only, never spliced
+      # into the command line: a commit message is text, not shell.
+      env:
+        ISITDOWN_URL: ${{ inputs.url }}
+        ISITDOWN_TOKEN: ${{ inputs.token }}
+        ISITDOWN_ANNOTATION_TEXT: ${{ inputs.text }}
+        ISITDOWN_ANNOTATION_PROVIDERS: ${{ inputs.providers }}
+        ISITDOWN_ANNOTATION_COLOUR: ${{ inputs.colour }}
+      run: |
+        if [ -z "$ISITDOWN_ANNOTATION_TEXT" ]; then
+          ISITDOWN_ANNOTATION_TEXT="$GITHUB_REPOSITORY@$(printf '%s' "$GITHUB_SHA" | cut -c1-7) by $GITHUB_ACTOR"
+          export ISITDOWN_ANNOTATION_TEXT
+        fi
+        sh "$GITHUB_ACTION_PATH/annotate.sh"
