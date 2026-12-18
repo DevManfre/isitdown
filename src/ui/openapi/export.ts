@@ -394,6 +394,16 @@ export const exportPaths: Json = {
       responses: { "200": media("text/calendar", "The calendar.") },
     },
   },
+  "/feeds/maintenances.ics": {
+    get: {
+      tags: ["Export"],
+      summary: "Declared maintenance windows as an iCalendar file — roadmap 7.3.",
+      description:
+        "One VEVENT per window, the providers' and the operator's own, upcoming and started in the last 30 days. The UID is stable across a moved window, SEQUENCE climbs on every change, and a window that is no longer declared before it starts stays as STATUS:CANCELLED.",
+      parameters: [query("provider", "Comma-separated provider ids, e.g. `github,cloudflare`; omit for every enabled one.")],
+      responses: { "200": media("text/calendar", "The calendar.") },
+    },
+  },
 };
 
 /** Shapes this module's operations answer with, referenced as `#/components/schemas/<name>`. */

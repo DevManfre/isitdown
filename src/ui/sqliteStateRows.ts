@@ -97,6 +97,8 @@ export const maintenanceRowSchema = z.object({
   component_ids: z.string(),
   first_seen_at: z.string(),
   last_seen_at: z.string(),
+  revision: z.number(),
+  cancelled_at: z.string().nullable(),
 });
 
 /** `SUM(...)` is NULL, not 0, when no row matches the WHERE clause. */
@@ -281,6 +283,8 @@ export const toMaintenanceRow = (row: MaintenanceDbRow): MaintenanceRow => ({
   componentIds: z.array(z.string()).parse(JSON.parse(row.component_ids)),
   firstSeenAt: row.first_seen_at,
   lastSeenAt: row.last_seen_at,
+  revision: row.revision,
+  cancelledAt: row.cancelled_at,
 });
 
 /** One `notifications` row as the dispatcher's own record. */

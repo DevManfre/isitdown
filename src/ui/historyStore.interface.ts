@@ -98,6 +98,10 @@ export type MaintenanceRow = MaintenanceWindow & {
   firstSeenAt: string;
   /** When we most recently saw this window. */
   lastSeenAt: string;
+  /** How many times the window changed since first seen — the calendar feed's SEQUENCE (roadmap 7.3). */
+  revision: number;
+  /** When a window that had not started yet stopped being declared; null while it stands. */
+  cancelledAt: string | null;
 };
 
 export interface NotificationFilter {

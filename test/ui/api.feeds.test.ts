@@ -168,3 +168,37 @@ test("the window a feed carries is the feed's own, not a caller's parameter", as
     await app.close();
   }
 });
+
+test("the maintenance calendar carries upcoming windows, filtered to the providers asked for", async () => {
+  const app = await api();
+  try {
+    const ids = app.runtime.listAllServices().map((service) => service.id);
+    assert.ok(ids.length >= 2, "the test needs two providers");
+    const soon = (hours: number): string => new Date(Date.now() + hours * 3600_000).toISOString();
+    for (const id of ids) {
+      await app.runtime.store.saveStatus({
+        provider: id,
+        overallStatus: "operational",
+        activeIncidents: [],
+        components: [{ id: "c1", name: "API Requests", status: "operational" }],
+        maintenances: [
+          { id: `${id}-m1`, name: "Upgrade", status: "scheduled", startsAt: soon(24), endsAt: soon(26), componentIds: ["c1"] },
+        ],
+        fetchedAt: new Date().toISOString(),
+      });
+    }
+
+    const all = await app.get("/feeds/maintenances.ics");
+    assert.equal(all.status, 200);
+    assert.match(all.headers.get("content-type") ?? "", /^text\/calendar/);
+    assert.equal(all.text.split("BEGIN:VEVENT").length - 1, ids.length);
+    assert.match(all.text, /Components: API Requests\./);
+
+    const [first] = ids;
+    const one = await app.get(`/feeds/maintenances.ics?provider=${first},not-a-provider`);
+    assert.equal(one.text.split("BEGIN:VEVENT").length - 1, 1);
+    assert.match(one.text, new RegExp(`UID:${first}-maintenance-${first}-m1@isitdown`));
+  } finally {
+    await app.close();
+  }
+});

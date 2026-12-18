@@ -747,6 +747,52 @@ test("first_seen_at is fixed at insert; last_seen_at moves on every later save",
   await store.close();
 });
 
+test("a window's revision climbs when it changes, never on an identical reading", async () => {
+  const { store } = await harness();
+  const revision = async (): Promise<number | undefined> =>
+    (await store.listMaintenances({ providerId: "github" }))[0]?.revision;
+
+  await store.saveStatus(snap({ maintenances: [mw()] }));
+  assert.equal(await revision(), 0);
+  await store.saveStatus({ ...snap({ maintenances: [mw()] }), fetchedAt: "2026-08-19T14:10:00.000Z" });
+  assert.equal(await revision(), 0, "the same window seen again is not an edit");
+  await store.saveStatus({
+    ...snap({ maintenances: [mw({ endsAt: "2026-08-20T06:00:00.000Z" })] }),
+    fetchedAt: "2026-08-19T14:15:00.000Z",
+  });
+  assert.equal(await revision(), 1, "a moved end is an edit");
+  await store.close();
+});
+
+test("a window that vanishes before it starts is cancelled; re-declaring it restores it", async () => {
+  const { store } = await harness();
+  await store.saveStatus(snap({ maintenances: [mw()] }));
+  await store.saveStatus({ ...snap({ maintenances: [] }), fetchedAt: "2026-08-19T15:00:00.000Z" });
+
+  const [cancelled] = await store.listMaintenances({ providerId: "github" });
+  assert.equal(cancelled?.cancelledAt, "2026-08-19T15:00:00.000Z");
+  assert.equal(cancelled?.revision, 1, "a calendar only takes the cancellation if SEQUENCE climbs");
+
+  await store.saveStatus({ ...snap({ maintenances: [] }), fetchedAt: "2026-08-19T15:05:00.000Z" });
+  assert.equal((await store.listMaintenances({ providerId: "github" }))[0]?.revision, 1, "cancelled once, not every poll");
+
+  await store.saveStatus({ ...snap({ maintenances: [mw()] }), fetchedAt: "2026-08-19T15:10:00.000Z" });
+  const [back] = await store.listMaintenances({ providerId: "github" });
+  assert.equal(back?.cancelledAt, null);
+  assert.equal(back?.revision, 2);
+  await store.close();
+});
+
+test("a window that vanishes after it started ended, it was not cancelled", async () => {
+  const { store } = await harness();
+  await store.saveStatus(snap({ maintenances: [mw()] }));
+  await store.saveStatus({ ...snap({ maintenances: [] }), fetchedAt: "2026-08-20T03:00:00.000Z" });
+  const [row] = await store.listMaintenances({ providerId: "github" });
+  assert.equal(row?.cancelledAt, null);
+  assert.equal(row?.revision, 0);
+  await store.close();
+});
+
 test("listMaintenances is newest first by starts_at and honours providerIds, days and includeUpcoming", async () => {
   const { store } = await harness(["cloudflare"]);
   await store.saveStatus(snap({ provider: "github", maintenances: [mw({ id: "past", startsAt: "2026-08-10T00:00:00.000Z", endsAt: "2026-08-10T01:00:00.000Z" })] }));
