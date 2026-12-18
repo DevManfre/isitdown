@@ -4,7 +4,33 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.67.0 — 2026-12-18
+
+### INTEGRATIONS
+
+- ✨ mark deploys on the charts from GitHub Actions and GitLab CI
+
+### DOCS
+
+- 📝 count the two new channels in the comparison table
+
+### COMPLEXITY
+
+- 🔧 raise the channel and config key ceilings for Grafana and Datadog
+
+### NOTIFIERS
+
+- ✨ write outages on graphs as Grafana annotations and Datadog events
+
 ## v2.66.0 — 2026-12-17
+
+### DOCS
+
+- 🌐 keep the NAME_FILE placeholders untranslated in the Italian systemd section
+
+### RELEASE
+
+- 🔖 bump the version to 2.66.0
 
 ### COMPLEXITY
 
