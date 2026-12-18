@@ -50,6 +50,11 @@ spec:
           {{- end }}
           {{- if or .Values.env .Values.secrets .Values.existingSecret .Values.secretFiles.secretName (include "isitdown.servesHttp" .) }}
           env:
+            {{- if and (eq .Values.edition "ui") .Values.seed }}
+            # Roadmap 10.16: read into an empty database once, then ignored.
+            - name: SEED_CONFIG
+              value: /app/config/seed.yml
+            {{- end }}
             {{- if and (eq .Values.edition "light") .Values.lightHttpPort }}
             # Roadmap 11.1: the Light edition's optional health and metrics
             # port, on the pod's own interface so the kubelet and a scraper
@@ -115,6 +120,11 @@ spec:
               mountPath: /app/config/config.yml
               subPath: config.yml
               readOnly: true
+            {{- else if .Values.seed }}
+            - name: config
+              mountPath: /app/config/seed.yml
+              subPath: config.yml
+              readOnly: true
             {{- end }}
             {{- if .Values.secretFiles.secretName }}
             - name: secret-files
@@ -133,7 +143,7 @@ spec:
           # from the dashboard goes with the pod.
           emptyDir: {}
           {{- end }}
-        {{- if eq .Values.edition "light" }}
+        {{- if or (eq .Values.edition "light") .Values.seed }}
         - name: config
           configMap:
             name: {{ include "isitdown.fullname" . }}-config

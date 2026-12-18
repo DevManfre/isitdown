@@ -90,6 +90,13 @@ services:
     #   API_TOKEN_FILE: /run/secrets/api_token
     # secrets: [api_token]
     # and, at the top level: secrets: { api_token: { file: ./api_token.txt } }
+    #
+    # Roadmap 10.16: start an empty database with providers and channels already
+    # in place, read on the first boot only (docs/configuration.md §3.2):
+    # environment:
+    #   SEED_CONFIG: /app/config/seed.yml        # a config.yml-schema file…
+    #   # SEED_PROVIDERS: github,cloudflare      # …or catalog ids, not both
+    # and under volumes: - ./seed.yml:/app/config/seed.yml:ro
     profiles: ["ui"]
 
   # A second point of view for probes (roadmap 1.7), meant for another

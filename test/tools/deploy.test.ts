@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse, parseAllDocuments } from "yaml";
 import { loadConfig } from "../../src/light/config/loadConfig.ts";
+import { buildUiRuntime } from "../../src/ui/runtime.ts";
+import { createLogger } from "../../src/core/logger.ts";
 
 /**
  * The Kubernetes manifests and the Helm chart — roadmap 6.5.
@@ -163,6 +165,25 @@ test("the chart's default config.yml is one the Light edition's own loader accep
   const config = await loadConfig(path, { TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "c" });
 
   assert.ok(config.services.length > 0);
+});
+
+test("the chart's default config.yml, mounted as the UI edition's seed, seeds an empty database", async () => {
+  const values = parse(await read("deploy/helm/isitdown/values.yaml")) as { config: string; seed: boolean };
+  assert.equal(values.seed, false, "seeding is opt-in");
+
+  const dir = await mkdtemp(join(tmpdir(), "isitdown-helm-seed-"));
+  const path = join(dir, "seed.yml");
+  await writeFile(path, values.config);
+  const runtime = await buildUiRuntime({
+    dbPath: join(dir, "isitdown.db"),
+    env: { SEED_CONFIG: path },
+    logger: createLogger("error", () => {}),
+  });
+  try {
+    assert.ok(runtime.listAllServices().length > 0);
+  } finally {
+    await runtime.close();
+  }
 });
 
 test("the chart never renders two of anything that writes the same volume", async () => {

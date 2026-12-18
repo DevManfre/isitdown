@@ -236,6 +236,24 @@ secretFiles:
     TELEGRAM_BOT_TOKEN: telegram-bot-token   # → TELEGRAM_BOT_TOKEN_FILE
 ```
 
+A UI edition with no one to click through the first-run wizard can start with
+its providers and channels in place (roadmap 10.16): `seed: true` mounts the
+chart's `config:` body at `/app/config/seed.yml` and sets `SEED_CONFIG`. It is
+read into an empty database on the first boot only; afterwards the dashboard is
+the source of truth ([configuration §3.2](configuration.md#seeding-a-fresh-database--seed_config-and-seed_providers)).
+
+```yaml
+edition: ui
+seed: true
+config: |
+  services:
+    - { id: github, name: GitHub, adapter: statuspage, baseUrl: https://www.githubstatus.com }
+  notifications:
+    telegram: { enabled: true, botToken: "${TELEGRAM_BOT_TOKEN}", chatId: "${TELEGRAM_CHAT_ID}" }
+```
+
+Catalog providers alone need no file: `env: { SEED_PROVIDERS: "github,cloudflare" }`.
+
 ### 4.5 Neither: the single-file Light edition
 
 > **Deprecated in 2.46, not published from 3.0** ([Deprecations](deprecations.md)):
