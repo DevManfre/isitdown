@@ -71,6 +71,8 @@ test("preferences default to following the system theme and English", async () =
       timeZone: "auto",
       // Roadmap 4.4: a fresh instance has never been looked at.
       lastSeenAt: null,
+      // Roadmap 10.15: nor updated from anything.
+      seenVersion: null,
     });
   } finally {
     await app.close();
@@ -89,6 +91,7 @@ test("a preference change round-trips and survives a restart", async () => {
       theme: "dark", accentColor: "", instanceName: "", logoUrl: "",
       uiLocale: "it", notificationLocale: "en", mapView: "off",
       density: "comfortable", fleetOrder: [], groupOrder: [], wizardDone: false, tourSeen: false, timeZone: "auto", lastSeenAt: null,
+      seenVersion: null,
     });
     await app.close();
 
@@ -110,6 +113,7 @@ test("a preference change round-trips and survives a restart", async () => {
         tourSeen: false,
         timeZone: "auto",
         lastSeenAt: null,
+        seenVersion: null,
       });
     } finally {
       await restarted.close();
@@ -274,6 +278,23 @@ test("an accent that is not a hex colour and a logo that is not an image address
     }
     const root = await app.request("PATCH", "/api/preferences", { logoUrl: "/branding/logo.png" });
     assert.equal(root.status, 200);
+  } finally {
+    await app.close();
+  }
+});
+
+test("the version whose news was read is kept for the instance, cleared with null, and refused when it is not a version", async () => {
+  const app = await api();
+  try {
+    const { status, body } = await app.request("PATCH", "/api/preferences", { seenVersion: "2.68.0" });
+    assert.equal(status, 200);
+    assert.equal((body as { seenVersion: string | null }).seenVersion, "2.68.0");
+
+    assert.equal((await app.request("PATCH", "/api/preferences", { seenVersion: "latest" })).status, 400);
+    assert.equal(((await app.request("GET", "/api/preferences")).body as { seenVersion: string }).seenVersion, "2.68.0");
+
+    const cleared = await app.request("PATCH", "/api/preferences", { seenVersion: null });
+    assert.equal((cleared.body as { seenVersion: string | null }).seenVersion, null);
   } finally {
     await app.close();
   }

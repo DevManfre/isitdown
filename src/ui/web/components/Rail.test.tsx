@@ -19,6 +19,17 @@ const status = {
 };
 const config = { polling: {}, services: [], channels: [{ id: "telegram", enabled: true, fields: [], locale: "", template: "" }] };
 
+const releaseNotes = {
+  currentVersion: "2.68.0",
+  releases: [
+    {
+      version: "2.68.0",
+      date: "2026-12-19",
+      sections: [{ surface: "UI", items: [{ emoji: "✨", text: "Seed providers on first boot" }] }],
+    },
+  ],
+};
+
 let dashboards: unknown[] = [
   { id: "default", name: "Overview", home: true, isDefault: true, updatedAt: "2026-08-21T00:00:00Z" },
 ];
@@ -50,7 +61,16 @@ function mount(path = "/") {
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
     ok: true, status: 200,
-    text: async () => JSON.stringify(url.includes("/config") ? config : url === "/dashboards" ? dashboards : status),
+    text: async () =>
+      JSON.stringify(
+        url.startsWith("/config/release-notes")
+          ? releaseNotes
+          : url.includes("/config")
+            ? config
+            : url === "/dashboards"
+              ? dashboards
+              : status,
+      ),
   })));
 });
 
@@ -85,7 +105,7 @@ describe("Rail", () => {
     };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
       ok: true, status: 200,
-      text: async () => JSON.stringify(url.includes("/config") ? config : url === "/dashboards" ? dashboards : disabled),
+      text: async () => JSON.stringify(url.startsWith("/config/release-notes") ? releaseNotes : url.includes("/config") ? config : url === "/dashboards" ? dashboards : disabled),
     })));
     mount();
 
@@ -225,5 +245,15 @@ describe("Rail", () => {
     } finally {
       dashboards = [summary("default", "Overview", true)];
     }
+  });
+
+  it("opens what's new in the running version from the foot of the rail (roadmap 10.15)", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole("button", { name: i18n.t("whats-new.rail") }));
+    const panel = await screen.findByRole("dialog", { name: i18n.t("whats-new.sheet-title") });
+    expect(within(panel).getByText(/You're running 2\.68\.0\./)).toBeInTheDocument();
+    expect(within(panel).getByText("Seed providers on first boot")).toBeInTheDocument();
+    expect(within(panel).getByText(i18n.t("whats-new.in-use"))).toBeInTheDocument();
   });
 });

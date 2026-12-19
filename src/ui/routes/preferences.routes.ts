@@ -86,6 +86,8 @@ export function preferencesRoutes(runtime: UiRuntimeCore): Router {
     // Roadmap 4.4. Null clears it, which brings the next visit back to "first
     // visit": nothing to recount, only a time to start from.
     lastSeenAt: z.string().datetime().nullable().optional(),
+    // Roadmap 10.15. Null clears it, so the card comes back as on a fresh install.
+    seenVersion: z.string().regex(/^\d+\.\d+\.\d+$/, "must be a version like 2.68.0").nullable().optional(),
   });
 
   const current = () => {
@@ -105,6 +107,7 @@ export function preferencesRoutes(runtime: UiRuntimeCore): Router {
       tourSeen: settings.tourSeen,
       timeZone: settings.timeZone,
       lastSeenAt: settings.lastSeenAt === "" ? null : settings.lastSeenAt,
+      seenVersion: settings.seenVersion === "" ? null : settings.seenVersion,
     };
   };
 
@@ -124,10 +127,11 @@ export function preferencesRoutes(runtime: UiRuntimeCore): Router {
       });
       return;
     }
-    const { lastSeenAt, ...rest } = parsed.data;
+    const { lastSeenAt, seenVersion, ...rest } = parsed.data;
     writeSettings(runtime.db, {
       ...rest,
       ...(lastSeenAt === undefined ? {} : { lastSeenAt: lastSeenAt ?? "" }),
+      ...(seenVersion === undefined ? {} : { seenVersion: seenVersion ?? "" }),
     });
     res.json(current());
   });

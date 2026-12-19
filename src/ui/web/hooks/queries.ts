@@ -995,6 +995,36 @@ export function useChannelMutations() {
   };
 }
 
+/**
+ * "What's new" (roadmap 10.15): the notes shipped with the running build.
+ * They change only with a new image, so read once per page load. Never
+ * throws: the Overview card and the rail link read it as chrome, and a server
+ * from before the feature must leave both simply absent.
+ */
+export const useReleaseNotes = () =>
+  useQuery({
+    queryKey: ["release-notes"],
+    queryFn: api.getReleaseNotes,
+    staleTime: Infinity,
+    throwOnError: false,
+    retry: false,
+  });
+
+/**
+ * The newer version's notes (roadmap 10.15), asked only once the operator
+ * opens the update badge — `enabled` is that disclosure being open. Never
+ * throws: the badge then offers the link alone.
+ */
+export const useUpdateNotes = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["update-notes"],
+    queryFn: api.getUpdateNotes,
+    enabled,
+    staleTime: Infinity,
+    throwOnError: false,
+    retry: false,
+  });
+
 export function usePreferencesMutation() {
   const client = useQueryClient();
   return useMutation({

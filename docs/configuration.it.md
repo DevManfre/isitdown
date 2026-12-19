@@ -730,6 +730,21 @@ nessun canale — l'impostazione si limita a mostrare "ultimo controllo non
 riuscito, si riprova domani", registrato a livello debug sul server e per il
 resto silenzioso.
 
+**Novità** (roadmap 10.15). Le note di rilascio della versione in uso e delle
+nove precedenti sono dentro l'immagine (`CHANGELOG.md`), quindi si leggono
+anche offline. Dopo un aggiornamento la Panoramica mostra, una volta sola, una
+card di una riga "Novità in `<versione>`" con tutte le versioni arrivate
+dall'ultima vista; **Ho visto** la chiude per l'istanza, non solo per il
+browser, e l'aggiornamento successivo la riporta. Una nuova installazione non
+ha card: non c'è niente da cui sia stata aggiornata. Sono elencate solo
+funzioni, correzioni e miglioramenti di velocità; il changelog completo è a un
+link di distanza. **Novità** in fondo alla barra laterale apre le stesse note
+in qualunque momento. Con il controllo aggiornamenti acceso e una versione più
+recente trovata, il badge apre sotto l'impostazione le note di quella
+versione: vengono lette dal suo rilascio su GitHub solo allora, con la stessa
+richiesta anonima dell'elenco dei tag, e se GitHub non risponde resta solo il
+link al rilascio.
+
 Le scritture hanno effetto al **ciclo di poll successivo**, senza restart, perché lo
 scheduler rilegge la configurazione a ogni passaggio. Un database nuovo parte
 senza provider: il wizard di primo avvio chiede quali seguire e manda una notifica di

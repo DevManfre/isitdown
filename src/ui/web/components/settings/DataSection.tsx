@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -7,6 +8,7 @@ import { Switch } from "@/components/ui/switch.tsx";
 import { ConfirmDialog } from "@/components/ConfirmDialog.tsx";
 import { SettingRow } from "@/components/SettingRow.tsx";
 import { SettingsSection } from "@/components/SettingsSection.tsx";
+import { UpdateNotes } from "@/components/settings/UpdateNotes.tsx";
 import { ChangesDialog } from "@/components/settings/ChangesDialog.tsx";
 import { HistoryDialog } from "@/components/settings/HistoryDialog.tsx";
 import { SnapshotsDialog } from "@/components/settings/SnapshotsDialog.tsx";
@@ -75,6 +77,9 @@ export function DataSection({
   // existed answers without it, which reads as off with nothing to show.
   const updateCheck = config.updateCheck;
   const updateCheckEnabled = updateCheck?.enabled ?? false;
+  const latestVersion =
+    updateCheckEnabled && updateCheck?.status === "available" ? updateCheck.latestVersion : null;
+  const [updateNotesOpen, setUpdateNotesOpen] = useState(false);
 
   /**
    * Reads the picked file and hands it to the server as it stands (roadmap
@@ -430,15 +435,22 @@ export function DataSection({
         label={
           <span className="inline-flex items-center gap-2">
             {t("field.update-check")}
-            {updateCheckEnabled &&
-              updateCheck?.status === "available" &&
-              updateCheck.latestVersion !== null && (
-                <Badge variant="muted">
-                  {t("settings.update-check.badge", {
-                    version: updateCheck.latestVersion,
-                  })}
-                </Badge>
-              )}
+            {latestVersion !== null && (
+              // Roadmap 10.15: the badge opens the new version's notes
+              // under the row — a disclosure, not a dialog.
+              <Badge variant="muted" asChild>
+                <button
+                  type="button"
+                  className="cursor-pointer gap-1 hover:text-foreground"
+                  aria-expanded={updateNotesOpen}
+                  aria-controls="update-notes"
+                  onClick={() => setUpdateNotesOpen(!updateNotesOpen)}
+                >
+                  {t("settings.update-check.badge", { version: latestVersion })}
+                  {updateNotesOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+                </button>
+              </Badge>
+            )}
           </span>
         }
         description={t("field.update-check.hint")}
@@ -469,6 +481,7 @@ export function DataSection({
           onCheckedChange={commitUpdateCheck}
         />
       </SettingRow>
+      {latestVersion !== null && updateNotesOpen && <UpdateNotes id="update-notes" version={latestVersion} />}
 
       <CatalogUpdatesRow status={config.catalogFeed} onToggle={commitCatalogFeed} />
       {/* Roadmap 6.11: the operator's own metric, drawn on Incidents → Timeline. */}
