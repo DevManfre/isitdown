@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.68.0 — 2026-12-19
+
+### UI
+
+- ✨ seed providers and channels into an empty database on first boot
+
+### FEEDS
+
+- ✨ publish declared maintenance windows as an iCalendar feed
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling for the first-boot seed
+
 ## v2.67.0 — 2026-12-18
+
+### RELEASE
+
+- 🔖 bump the version to 2.67.0
 
 ### INTEGRATIONS
 

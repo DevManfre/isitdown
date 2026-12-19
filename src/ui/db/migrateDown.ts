@@ -127,6 +127,7 @@ export const DOWN: Readonly<Record<number, Down>> = {
     const { discoveryEnv: _dropped, ...config } = JSON.parse(mqtt.config) as Record<string, string>;
     db.prepare("UPDATE channels SET config = ? WHERE id = 'mqtt'").run(JSON.stringify(config));
   },
+  49: dropColumns("maintenances", "revision", "cancelled_at"),
 };
 
 /** The file holding the database as it was before going down to `version`. */
