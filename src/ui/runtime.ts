@@ -58,6 +58,7 @@ import { createCatalogFeed, CATALOG_CHECK_INTERVAL_MS, type CatalogFeed } from "
 import { createSqlitePushSubscriptionStore, type SqlitePushSubscriptionStore } from "./sqlitePushSubscriptionStore.ts";
 import { loadSecretsFile, type SecretsFile } from "./secretsFile.ts";
 import { createSqliteStateStore } from "./sqliteStateStore.ts";
+import { seedFirstBoot, seedRequested } from "./firstBootSeed.ts";
 import { createUpdateChecker, CHECK_INTERVAL_MS as UPDATE_CHECK_INTERVAL_MS, type UpdateChecker } from "./updateCheck.ts";
 import { ensureVapidKeys } from "./vapidKeys.ts";
 import { useHeartbeatLedger, type HeartbeatLedger } from "./heartbeats.ts";
@@ -229,7 +230,9 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   // upgrade copies the file to `<data>/backups/pre-v<N>.db` before its first write.
   const preUpgrade = migrate(db, options.dbPath === ":memory:" ? {} : { backupDir: join(dirname(options.dbPath), "backups") });
   if (preUpgrade !== null) logger.info("the database was copied before its schema upgrade", { backup: preUpgrade });
-  seedDefaults(db, { providers: options.seedProviders ?? true });
+  // A seed the deploy asked for (roadmap 10.16) replaces the starter three.
+  seedDefaults(db, { providers: (options.seedProviders ?? true) && !seedRequested(options.env) });
+  seedFirstBoot(db, options.env, logger);
   // Before the first cycle, like the plugins: a heartbeat provider row has to
   // resolve to its adapter on the first read (roadmap 2.5).
   const heartbeats = useHeartbeatLedger(db);

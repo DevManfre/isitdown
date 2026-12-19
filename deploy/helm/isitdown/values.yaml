@@ -126,9 +126,18 @@ secretFiles:
   secretName: ""
   keys: {}
 
-# Light edition only: the contents of `config.yml`, rendered into a ConfigMap
-# and mounted read-only at /app/config/config.yml. `${VAR}` references resolve
-# against the environment above, exactly as they do in Docker.
+# UI edition only (roadmap 10.16): `true` mounts `config` below at
+# /app/config/seed.yml and sets SEED_CONFIG, so an empty database starts with
+# its providers and channels. Read on the first boot only — afterwards the
+# dashboard is the source of truth and an edit to `config` changes nothing.
+# For catalog providers alone, `env: { SEED_PROVIDERS: "github,cloudflare" }`
+# needs no file.
+seed: false
+
+# Light edition: the contents of `config.yml`, rendered into a ConfigMap and
+# mounted read-only at /app/config/config.yml. UI edition with `seed: true`: the
+# seed file. `${VAR}` references resolve against the environment above, exactly
+# as they do in Docker.
 config: |
   pollIntervalMinutes: 3
   services:

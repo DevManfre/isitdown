@@ -218,12 +218,28 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
     INSERT INTO maintenances (provider_id, maintenance_id, name, status, starts_at, ends_at, component_ids, first_seen_at, last_seen_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (provider_id, maintenance_id) DO UPDATE SET
+      -- Every right-hand side reads the row as it was, so this compares the
+      -- stored copy with the new one. Re-declaring a cancelled window counts too.
+      revision = revision + (
+        name IS NOT excluded.name OR status IS NOT excluded.status OR starts_at IS NOT excluded.starts_at
+        OR ends_at IS NOT excluded.ends_at OR component_ids IS NOT excluded.component_ids
+        OR cancelled_at IS NOT NULL
+      ),
+      cancelled_at = NULL,
       name = excluded.name,
       status = excluded.status,
       starts_at = excluded.starts_at,
       ends_at = excluded.ends_at,
       component_ids = excluded.component_ids,
       last_seen_at = excluded.last_seen_at
+  `);
+  // A window that has not started and is no longer declared was called off:
+  // providers drop a cancelled window rather than mark it. One that already
+  // started and vanished simply ended, so it is left alone.
+  const cancelMissingMaintenances = db.prepare(`
+    UPDATE maintenances SET cancelled_at = ?, revision = revision + 1
+    WHERE provider_id = ? AND cancelled_at IS NULL AND starts_at > ?
+      AND maintenance_id NOT IN (SELECT value FROM json_each(?))
   `);
 
   function readIncidents(json: string): Incident[] {
@@ -384,6 +400,12 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
             status.fetchedAt,
           );
         }
+        cancelMissingMaintenances.run(
+          status.fetchedAt,
+          status.provider,
+          status.fetchedAt,
+          JSON.stringify(status.maintenances.map((maintenance) => maintenance.id)),
+        );
       });
     },
 
@@ -805,7 +827,8 @@ export function createSqliteStateStore(db: DatabaseSync, deps: SqliteStateStoreD
 
       const rows = db
         .prepare(
-          `SELECT provider_id, maintenance_id, name, status, starts_at, ends_at, component_ids, first_seen_at, last_seen_at
+          `SELECT provider_id, maintenance_id, name, status, starts_at, ends_at, component_ids, first_seen_at, last_seen_at,
+                  revision, cancelled_at
            FROM maintenances ${where} ORDER BY starts_at DESC ${limit === undefined ? "" : "LIMIT ?"}`,
         )
         .all(...params)

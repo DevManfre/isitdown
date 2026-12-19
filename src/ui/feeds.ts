@@ -1,4 +1,4 @@
-import type { IncidentRow } from "./historyStore.interface.ts";
+import type { IncidentRow, MaintenanceRow } from "./historyStore.interface.ts";
 
 /**
  * The incident history as a feed — roadmap 4.9.
@@ -148,6 +148,71 @@ export function incidentsIcs(input: FeedInput): string {
       `DESCRIPTION:${ics(`Impact: ${row.impact}. Status: ${row.status}.`)}`,
       `URL:${ics(linkFor(input.origin, row))}`,
       `STATUS:${row.resolvedAt === null ? "TENTATIVE" : "CONFIRMED"}`,
+      "END:VEVENT",
+    );
+  }
+
+  lines.push("END:VCALENDAR");
+  return `${lines.map(fold).join("\r\n")}\r\n`;
+}
+
+export interface MaintenanceFeedInput {
+  /** Newest start first, as `listMaintenances` returns them. */
+  rows: MaintenanceRow[];
+  nameFor: (providerId: string) => string;
+  /** A component's display name; undefined when the reading never named it (not a selected component). */
+  componentNameFor: (providerId: string, componentId: string) => string | undefined;
+  origin: string;
+  generatedAt: Date;
+}
+
+const MAINTENANCE_TITLE = "IsItDown maintenances";
+
+/** Names where the reading has them; a provider's opaque component ids mean nothing on a calendar. */
+function componentsLine(input: MaintenanceFeedInput, row: MaintenanceRow): string {
+  if (row.componentIds.length === 0) return "Components: all.";
+  const names = row.componentIds.flatMap((id) => input.componentNameFor(row.providerId, id) ?? []);
+  const unnamed = row.componentIds.length - names.length;
+  if (names.length === 0) return `Components: ${unnamed} on the status page.`;
+  return `Components: ${names.join(", ")}${unnamed === 0 ? "" : ` and ${unnamed} more`}.`;
+}
+
+/**
+ * Declared maintenance windows as a calendar — roadmap 7.3.
+ *
+ * A subscribed calendar matches events on UID, so the UID is the window's own
+ * id and a window the provider moves is redrawn rather than duplicated. It only
+ * takes the new copy when SEQUENCE climbs, which is what `revision` counts. A
+ * window called off stays in the file as CANCELLED: dropping it would leave it
+ * on calendars that cache what they last saw.
+ */
+export function maintenancesIcs(input: MaintenanceFeedInput): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//IsItDown//maintenances//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${ics(MAINTENANCE_TITLE)}`,
+  ];
+
+  for (const row of input.rows) {
+    const provider = input.nameFor(row.providerId);
+    const description = [`Status: ${row.status}.`, componentsLine(input, row)].join("\n");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${ics(`${row.providerId}-maintenance-${row.id}@isitdown`)}`,
+      `SEQUENCE:${row.revision}`,
+      `DTSTAMP:${stamp(input.generatedAt.toISOString())}`,
+      `DTSTART:${stamp(row.startsAt)}`,
+      // No declared end: an event with no DTEND is one instant long (RFC 5545
+      // §3.6.1), which is the honest reading of "starts here, end unknown".
+      ...(row.endsAt === null ? [] : [`DTEND:${stamp(row.endsAt)}`]),
+      `SUMMARY:${ics(`${provider}: ${row.name === "" ? "Scheduled maintenance" : row.name}`)}`,
+      `DESCRIPTION:${ics(description)}`,
+      `URL:${ics(`${input.origin}/#/providers/${row.providerId}`)}`,
+      `STATUS:${row.cancelledAt === null ? "CONFIRMED" : "CANCELLED"}`,
+      "TRANSP:TRANSPARENT",
       "END:VEVENT",
     );
   }

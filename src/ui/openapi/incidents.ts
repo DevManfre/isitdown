@@ -280,7 +280,19 @@ export const incidentsPaths: Json = {
               type: "array",
               items: {
                 type: "object",
-                required: ["providerId", "id", "name", "status", "startsAt", "endsAt", "componentIds", "firstSeenAt", "lastSeenAt"],
+                required: [
+                  "providerId",
+                  "id",
+                  "name",
+                  "status",
+                  "startsAt",
+                  "endsAt",
+                  "componentIds",
+                  "firstSeenAt",
+                  "lastSeenAt",
+                  "revision",
+                  "cancelledAt",
+                ],
                 properties: {
                   providerId: { type: "string" },
                   id: { type: "string", description: "The provider's own window id." },
@@ -295,6 +307,12 @@ export const incidentsPaths: Json = {
                   },
                   firstSeenAt: { type: "string", format: "date-time" },
                   lastSeenAt: { type: "string", format: "date-time" },
+                  revision: { type: "integer", description: "How many times the window changed since first seen." },
+                  cancelledAt: {
+                    type: ["string", "null"],
+                    format: "date-time",
+                    description: "When a window that had not started stopped being declared; null while it stands.",
+                  },
                 },
               },
             },

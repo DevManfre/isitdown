@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { rollback } from "./open.ts";
 import { snapshotInto } from "./snapshot.ts";
 
-export const SCHEMA_VERSION = 48;
+export const SCHEMA_VERSION = 49;
 
 /**
  * The `settings` row naming the IsItDown version that last moved the schema —
@@ -1145,6 +1145,21 @@ function upgrade(db: DatabaseSync, from: number): void {
         );
       }
     }
+  }
+
+  if (from < 49) {
+    // The maintenance calendar feed (roadmap 7.3). A subscribed calendar keeps
+    // one event per UID and only takes a changed copy when its SEQUENCE climbs,
+    // so a window counts its own edits; and a future window the provider stops
+    // declaring is remembered as cancelled rather than left looking scheduled.
+    const columns = (db.prepare("PRAGMA table_info(maintenances)").all() as { name: string }[]).map(
+      (column) => column.name,
+    );
+    // No columns means no table to extend (a hand-pruned database): nothing to do.
+    if (columns.length > 0 && !columns.includes("revision")) {
+      db.exec("ALTER TABLE maintenances ADD COLUMN revision INTEGER NOT NULL DEFAULT 0");
+    }
+    if (columns.length > 0 && !columns.includes("cancelled_at")) db.exec("ALTER TABLE maintenances ADD COLUMN cancelled_at TEXT");
   }
 
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

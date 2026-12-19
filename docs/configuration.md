@@ -707,6 +707,29 @@ scheduler re-reads its configuration every pass. A fresh database starts with
 no providers: the first-run wizard asks which ones to watch and sends a real test
 notification (roadmap 4.5).
 
+#### Seeding a fresh database — `SEED_CONFIG` and `SEED_PROVIDERS`
+
+A deploy nobody clicks through — Kubernetes without a config volume, an
+automated install — can start with providers and channels already in place
+(roadmap 10.16). Set **one** of:
+
+- `SEED_CONFIG=/config/seed.yml` — a file in the Light edition's `config.yml`
+  schema ([3.1](#31-light-edition--configyml)). It goes through the same import
+  as Settings → Import: providers, channels, routing, recipients and settings.
+  Every credential must be a `${VARIABLE}` reference — the database keeps the
+  variable's *name*, the value stays in the environment (or its `_FILE`,
+  [3.4](#34-how-secrets-are-handled)); a literal secret refuses the file.
+- `SEED_PROVIDERS=github,cloudflare,anthropic` — provider ids from the catalog
+  (`GET /config/catalog`), no file to mount.
+
+It happens **once**, on the first boot of an empty database. From then on the
+database is the source of truth: the file is never read again, an edit to it
+changes nothing, and later boots only log that the variable was ignored. A
+database that already holds providers is never seeded. A seed that cannot be
+applied — a missing file, a schema error, a literal credential, an unknown
+catalog id, both variables set — stops the boot with the reason in the log, and
+writes nothing.
+
 ### 3.3 Environment variables
 
 | Variable | Editions | `_FILE` | Default | Purpose |
@@ -801,6 +824,8 @@ notification (roadmap 4.5).
 | `DATA_PATH` | Light | | `/app/data/state.json` | Where to keep the state file. The transitions log, `transitions.jsonl`, goes beside it. |
 | `LIGHT_HTTP_PORT` | Light | | — | Off when unset. A port for `/health`, `/ready`, `/metrics` and the status badge — see [*Health, metrics and a badge*](#health-metrics-and-a-badge--light_http_port). A value that is not a port number refuses the start. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
+| `SEED_CONFIG` | UI | | — | A `config.yml`-schema file seeded into an empty database on its first boot, then never read again ([3.2](#seeding-a-fresh-database--seed_config-and-seed_providers)). |
+| `SEED_PROVIDERS` | UI | | — | Catalog provider ids (`github,cloudflare`) seeded into an empty database on its first boot instead of a file. Not together with `SEED_CONFIG`. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | The key being rotated out. A file it opens is re-encrypted with `SECRETS_KEY` at startup; remove it after that start. |
 | `API_TOKEN` | UI | ✓ | — | A read-only bearer token ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — leaves every route open, which is right for an instance bound to `127.0.0.1`. Set it and a request carrying it may `GET` from any host; writes stay local-only. |

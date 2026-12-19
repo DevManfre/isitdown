@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { incidentsIcs, incidentsRss, type FeedInput } from "../feeds.ts";
+import { z } from "zod";
+import { incidentsIcs, incidentsRss, maintenancesIcs, type FeedInput } from "../feeds.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
 import { readIncidentQuery } from "./incidentQuery.ts";
 
@@ -22,6 +23,20 @@ import { readIncidentQuery } from "./incidentQuery.ts";
  * retention window would be a second, unpaged incident API.
  */
 const FEED_SIZE = 200;
+
+/**
+ * How far back a maintenance feed still carries a window by its start. Long
+ * enough that last week's window stays on the calendar it was planned in — a
+ * subscribed calendar deletes an event the feed stops carrying.
+ */
+const MAINTENANCE_DAYS = 30;
+
+/** `github,cloudflare` — absent or blank is every enabled provider. */
+const providerListSchema = z
+  .string()
+  .transform((value) => value.split(",").map((id) => id.trim()).filter((id) => id !== ""))
+  .optional()
+  .catch(undefined);
 
 export function feedsRoutes(runtime: UiRuntimeCore): Router {
   const router = Router();
@@ -58,6 +73,34 @@ export function feedsRoutes(runtime: UiRuntimeCore): Router {
 
   router.get("/feeds/incidents.xml", feed("xml"));
   router.get("/feeds/incidents.ics", feed("ics"));
+
+  // Roadmap 7.3: every declared window, the provider's and the operator's own
+  // (those are merged into the reading, so they are stored the same way).
+  router.get("/feeds/maintenances.ics", async (req, res) => {
+    const enabled = runtime.enabledProviderIds();
+    const wanted = providerListSchema.parse(req.query["provider"] ?? undefined);
+    const providerIds = wanted === undefined || wanted.length === 0 ? enabled : enabled.filter((id) => wanted.includes(id));
+    const rows = await runtime.store.listMaintenances({ providerIds, days: MAINTENANCE_DAYS, limit: FEED_SIZE });
+
+    // Component names live in the last reading; a window names ids only.
+    const componentNames = new Map<string, string>();
+    for (const providerId of new Set(rows.map((row) => row.providerId))) {
+      const { last } = await runtime.store.getState(providerId);
+      for (const component of last?.components ?? []) componentNames.set(`${providerId}/${component.id}`, component.name);
+    }
+    const names = new Map(runtime.listAllServices().map((service) => [service.id, service.name]));
+
+    res.setHeader("content-type", "text/calendar; charset=utf-8");
+    res.send(
+      maintenancesIcs({
+        rows,
+        nameFor: (providerId) => names.get(providerId) ?? providerId,
+        componentNameFor: (providerId, componentId) => componentNames.get(`${providerId}/${componentId}`),
+        origin: `${req.protocol}://${req.host}`,
+        generatedAt: new Date(),
+      }),
+    );
+  });
 
   return router;
 }

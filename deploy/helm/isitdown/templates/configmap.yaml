@@ -1,4 +1,4 @@
-{{- if eq .Values.edition "light" }}
+{{- if or (eq .Values.edition "light") .Values.seed }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -6,7 +6,8 @@ metadata:
   labels:
     {{- include "isitdown.labels" . | nindent 4 }}
 data:
-  # Mounted read-only at /app/config/config.yml. Credentials belong in the
+  # Mounted read-only at /app/config/config.yml (Light) or as the first-boot
+  # seed at /app/config/seed.yml (UI, `seed: true`). Credentials belong in the
   # Secret as `${VAR}` references, never as literals here: a ConfigMap is
   # readable by anything that can read the namespace.
   config.yml: |

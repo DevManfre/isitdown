@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { incidentsIcs, incidentsRss } from "../../src/ui/feeds.ts";
-import type { IncidentRow } from "../../src/ui/historyStore.interface.ts";
+import { incidentsIcs, incidentsRss, maintenancesIcs } from "../../src/ui/feeds.ts";
+import type { IncidentRow, MaintenanceRow } from "../../src/ui/historyStore.interface.ts";
 
 const row = (over: Partial<IncidentRow> = {}): IncidentRow => ({
   providerId: "github",
@@ -90,4 +90,72 @@ test("a property longer than 75 octets is folded onto continuation lines", () =>
   const ics = incidentsIcs({ ...feed, rows: [row({ name: "x".repeat(200) })] });
   for (const line of ics.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75, line);
   assert.match(ics, /\r\n /);
+});
+
+const window = (over: Partial<MaintenanceRow> = {}): MaintenanceRow => ({
+  providerId: "github",
+  id: "m1",
+  name: "Database upgrade",
+  status: "scheduled",
+  startsAt: "2026-09-10T02:00:00.000Z",
+  endsAt: "2026-09-10T04:00:00.000Z",
+  componentIds: ["c1"],
+  firstSeenAt: "2026-09-01T00:00:00.000Z",
+  lastSeenAt: "2026-09-01T00:00:00.000Z",
+  revision: 0,
+  cancelledAt: null,
+  ...over,
+});
+
+const calendar = (rows: MaintenanceRow[]): string =>
+  maintenancesIcs({
+    rows,
+    nameFor: (providerId) => (providerId === "github" ? "GitHub" : providerId),
+    componentNameFor: (_providerId, componentId) => (componentId === "c1" ? "API Requests" : undefined),
+    origin: "http://localhost:3000",
+    generatedAt: new Date("2026-09-02T00:00:00.000Z"),
+  });
+
+test("a maintenance event carries a stable UID, its window, provider, components and link", () => {
+  const ics = calendar([window()]);
+  assert.match(ics, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
+  assert.match(ics, /\r\nUID:github-maintenance-m1@isitdown\r\n/);
+  assert.match(ics, /\r\nSEQUENCE:0\r\n/);
+  assert.match(ics, /\r\nDTSTART:20260910T020000Z\r\nDTEND:20260910T040000Z\r\n/);
+  assert.match(ics, /\r\nSUMMARY:GitHub: Database upgrade\r\n/);
+  assert.match(ics, /\r\nDESCRIPTION:Status: scheduled\.\\nComponents: API Requests\.\r\n/);
+  assert.match(ics, /\r\nURL:http:\/\/localhost:3000\/#\/providers\/github\r\n/);
+  assert.match(ics, /\r\nSTATUS:CONFIRMED\r\n/);
+  assert.match(ics, /END:VCALENDAR\r\n$/);
+});
+
+test("a moved window keeps its UID and raises SEQUENCE; a cancelled one says so", () => {
+  const moved = calendar([window({ startsAt: "2026-09-11T02:00:00.000Z", revision: 2 })]);
+  assert.match(moved, /UID:github-maintenance-m1@isitdown/);
+  assert.match(moved, /SEQUENCE:2/);
+  const cancelled = calendar([window({ revision: 3, cancelledAt: "2026-09-05T00:00:00.000Z" })]);
+  assert.match(cancelled, /SEQUENCE:3\r\n/);
+  assert.match(cancelled, /STATUS:CANCELLED\r\n/);
+});
+
+test("a window with no declared end has no DTEND; an untitled page-wide one still reads", () => {
+  const ics = calendar([window({ endsAt: null, name: "", componentIds: [] })]);
+  assert.doesNotMatch(ics, /DTEND/);
+  assert.match(ics, /SUMMARY:GitHub: Scheduled maintenance/);
+  assert.match(ics, /Components: all\./);
+});
+
+test("a component the reading never named is counted, not shown as the provider's opaque id", () => {
+  assert.match(calendar([window({ componentIds: ["c1", "x9"] })]), /Components: API Requests and 1 more\./);
+  const ics = calendar([window({ componentIds: ["x9", "y8"] })]);
+  assert.match(ics, /Components: 2 on the status page\./);
+  assert.doesNotMatch(ics, /x9/);
+});
+
+test("an operator's window id and a long, multi-byte name stay valid iCalendar", () => {
+  const ics = calendar([
+    window({ id: "operator:2026-09-10T02:00:00.000Z/2026-09-10T04:00:00.000Z", name: "Manutenzione, è; lunga ".repeat(10) }),
+  ]);
+  for (const line of ics.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75, line);
+  assert.match(ics.replaceAll("\r\n ", ""), /SUMMARY:GitHub: Manutenzione\\, è\\; lunga/);
 });

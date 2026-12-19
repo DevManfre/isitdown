@@ -735,6 +735,30 @@ scheduler rilegge la configurazione a ogni passaggio. Un database nuovo parte
 senza provider: il wizard di primo avvio chiede quali seguire e manda una notifica di
 prova reale (roadmap 4.5).
 
+#### Pre-seminare un database nuovo — `SEED_CONFIG` e `SEED_PROVIDERS`
+
+Un deploy che nessuno configura a mano — Kubernetes senza volume di
+configurazione, un'installazione automatizzata — può partire con provider e canali
+già pronti (roadmap 10.16). Imposta **una** delle due:
+
+- `SEED_CONFIG=/config/seed.yml` — un file nello schema del `config.yml` della
+  Light ([3.1](#31-edizione-light--configyml)). Passa per lo stesso import di
+  Impostazioni → Importa: provider, canali, routing, destinatari e impostazioni.
+  Ogni credenziale dev'essere un riferimento `${VARIABILE}` — il database conserva
+  il *nome* della variabile, il valore resta nell'ambiente (o nel suo `_FILE`,
+  [3.4](#34-come-vengono-gestiti-i-segreti)); un segreto scritto in chiaro fa
+  rifiutare il file.
+- `SEED_PROVIDERS=github,cloudflare,anthropic` — id di provider del catalogo
+  (`GET /config/catalog`), nessun file da montare.
+
+Succede **una volta sola**, al primo avvio di un database vuoto. Da lì in poi
+comanda il database: il file non viene più letto, modificarlo non cambia niente, e
+gli avvii successivi scrivono solo nel log che la variabile è stata ignorata. Un
+database che contiene già provider non viene mai seminato. Un seed che non si può
+applicare — file mancante, errore di schema, credenziale in chiaro, id di catalogo
+sconosciuto, entrambe le variabili impostate — ferma l'avvio con il motivo nel
+log, e non scrive niente.
+
 ### 3.3 Variabili d'ambiente
 
 | Variabile | Edizioni | `_FILE` | Default | Scopo |
@@ -829,6 +853,8 @@ prova reale (roadmap 4.5).
 | `DATA_PATH` | Light | | `/app/data/state.json` | Dove tenere il file di stato. Il registro delle transizioni, `transitions.jsonl`, sta accanto a esso. |
 | `LIGHT_HTTP_PORT` | Light | | — | Spenta se non impostata. Una porta per `/health`, `/ready`, `/metrics` e il badge di stato — vedi [*Salute, metriche e un badge*](#salute-metriche-e-un-badge--light_http_port). Un valore che non è un numero di porta impedisce l'avvio. |
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
+| `SEED_CONFIG` | UI | | — | Un file nello schema del `config.yml` seminato in un database vuoto al primo avvio, poi mai più letto ([3.2](#pre-seminare-un-database-nuovo--seed_config-e-seed_providers)). |
+| `SEED_PROVIDERS` | UI | | — | Id di provider del catalogo (`github,cloudflare`) seminati in un database vuoto al primo avvio, al posto di un file. Non insieme a `SEED_CONFIG`. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
 | `API_TOKEN` | UI | ✓ | — | Un token bearer di sola lettura ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostato — il valore predefinito — lascia ogni rotta aperta, che è giusto per un'istanza legata a `127.0.0.1`. Impostandolo, una richiesta che lo porta può fare `GET` da qualunque host; le scritture restano solo locali. |
