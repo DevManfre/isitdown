@@ -1188,6 +1188,11 @@ export interface Preferences {
    * "never"; absent is a server that predates the summary, which then stays off.
    */
   lastSeenAt?: string | null;
+  /**
+   * The version whose "What's new" card was last closed — roadmap 10.15. Null
+   * is a fresh install; absent is a server that predates the card.
+   */
+  seenVersion?: string | null;
 }
 
 /**
@@ -1222,6 +1227,34 @@ export interface StorageReport {
 }
 
 /** `GET /config/usage-report` — roadmap 16.3. Counts and ids only. */
+/** Mirrors `ReleaseNotes` in `src/ui/releaseNotes.ts` — roadmap 10.15. */
+export interface ReleaseNoteSection {
+  /** The commit title the release groups by: `UI`, `FEEDS`, … */
+  surface: string;
+  items: { emoji: string; text: string }[];
+}
+
+export interface ReleaseNotes {
+  version: string;
+  /** YYYY-MM-DD. */
+  date: string | null;
+  sections: ReleaseNoteSection[];
+}
+
+/** `GET /config/release-notes`: the running version's notes and up to nine before it. */
+export interface BundledReleaseNotes {
+  currentVersion: string;
+  releases: ReleaseNotes[];
+}
+
+/** `GET /config/update-check/notes`: `sections` null when GitHub did not answer. */
+export interface UpdateNotes {
+  version: string;
+  url: string;
+  date: string | null;
+  sections: ReleaseNoteSection[] | null;
+}
+
 export interface UsageReport {
   edition: "light" | "ui";
   version: string;

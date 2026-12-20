@@ -32,6 +32,9 @@ COPY tools ./tools
 COPY src ./src
 # Builds every edition once, so this layer is shared by both runtime stages.
 RUN npm run build
+# After the build, so a release's changelog never busts its cache. The `dev`
+# stage (FROM builder) reads it from here; the ui stage copies its own below.
+COPY CHANGELOG.md ./
 
 # --- Runtime pieces, prepared where a shell exists -------------------------------
 # The runtime images below are distroless (roadmap 9.5): no shell, no package
@@ -152,6 +155,10 @@ ENV PORT=3000
 # loopback there would be unreachable; exposure is decided by the compose `ports` mapping.
 ENV BIND_HOST=0.0.0.0
 COPY --chown=1000:1000 --from=builder /app/dist/ui ./dist/ui
+# Roadmap 10.15: the dashboard's "What's new" reads the running version's
+# notes from it (src/ui/releaseNotes.ts) — two levels above dist/ui, as in the
+# source tree.
+COPY --chown=1000:1000 CHANGELOG.md ./
 # Empty unless built with WITH_CLAUDE_CODE=true (see the claude-code stage).
 COPY --from=claude-code /opt/claude-code /opt/claude-code
 ENV PATH="/opt/claude-code/bin:${PATH}"

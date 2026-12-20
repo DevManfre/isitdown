@@ -511,7 +511,7 @@ ogni ciclo:
 | Icone dei provider nella dashboard | Il browser non riesce a caricarle; ogni riquadro tiene l'etichetta di tre lettere. |
 | Font della dashboard (Google Fonts) | Il browser ripiega sul font di sistema. |
 | Catalogo remoto dei provider | Si usa il catalogo incluso nell'immagine. Gli errori vanno solo nel log `debug`. |
-| Controllo aggiornamenti | Nessun avviso di nuova versione. Gli errori vanno solo nel log `debug`. |
+| Controllo aggiornamenti | Nessun avviso di nuova versione, e le note della versione più recente nel badge mostrano solo il link. Gli errori vanno solo nel log `debug`. Le "Novità" della versione in uso sono nell'immagine e funzionano comunque. |
 | Web push | Serve il servizio push del produttore del browser, quindi l'invio fallisce e compare nel registro delle consegne, come per ogni canale che non riesce a inviare. |
 | Riassunti degli incidenti con l'IA | Serve l'API del fornitore del modello; i riassunti non vengono scritti. |
 

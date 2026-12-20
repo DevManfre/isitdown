@@ -49,7 +49,9 @@ export type FixtureKey =
   | "timeline"
   | "heartbeats"
   | "apiTokens"
-  | "trust";
+  | "trust"
+  | "releaseNotes"
+  | "updateNotes";
 
 export interface Fixtures {
   status?: unknown;
@@ -113,6 +115,8 @@ export interface Fixtures {
   apiTokens?: unknown;
   /** `/trust` — how each status page tracked its probe (roadmap 8.1). */
   trust?: unknown;
+  releaseNotes?: unknown;
+  updateNotes?: unknown;
   /** `/config/ai`, matched before `/config` — Settings → AI implementation (roadmap 6.10). */
   ai?: unknown;
   /** `/config/series`, matched before `/config` — the operator's metrics (roadmap 6.11). */
@@ -200,6 +204,10 @@ export function fixtureKeyFor(path: string): FixtureKey {
                               ? "trust"
                             : path.startsWith("/config/health")
                               ? "installHealth"
+                            : path.startsWith("/config/release-notes")
+                              ? "releaseNotes"
+                            : path.startsWith("/config/update-check/notes")
+                              ? "updateNotes"
                             : path.startsWith("/config")
                               ? "config"
                               : path.startsWith("/debug/adapters") && path.endsWith("/explain")
@@ -283,6 +291,11 @@ export async function fakeResponse(
       damping: { confirmSamples: 1, count: 0, held: false },
     },
     trust: { days: 90, windows: [30, 90, 365], cards: [] },
+    // A build that carries no changelog: the rail still offers the panel,
+    // and the Overview has no news to show.
+    releaseNotes: { currentVersion: "2.68.0", releases: [] },
+    // GitHub not answering: the badge offers the link alone.
+    updateNotes: { version: "2.69.0", url: "https://github.com/DevManfre/isitdown/releases/tag/v2.69.0", date: null, sections: null },
     // No drill ever run: no banner, and Settings offers to start one.
     fireDrill: { drill: null, reached: [] },
     aiModels: { models: [] },

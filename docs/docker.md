@@ -496,7 +496,7 @@ Internet degrades quietly — no error in the log every cycle:
 | Provider icons in the dashboard | The browser cannot load them; each tile keeps its three-letter label. |
 | Dashboard fonts (Google Fonts) | The browser falls back to the system font. |
 | Remote provider catalog | The catalog built into the image is used. Failures go to the `debug` log only. |
-| Update check | No "new version" notice. Failures go to the `debug` log only. |
+| Update check | No "new version" notice, and the badge's notes of the newer version show only the link. Failures go to the `debug` log only. The running version's "What's new" ships in the image and still works. |
 | Web push | Needs the browser vendor's push service, so delivery fails and shows in the delivery log, like any channel that cannot send. |
 | AI incident summaries | Need the model provider's API; summaries are not written. |
 

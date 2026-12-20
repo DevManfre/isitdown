@@ -127,6 +127,49 @@ describe("DataSection update check and catalog feed", () => {
     expect(screen.getByText(i18n.t("settings.update-check.badge", { version: "2.1.0" }))).toBeTruthy();
   });
 
+  it("opens the newer version's notes under the badge, asking GitHub only then (roadmap 10.15)", async () => {
+    const user = userEvent.setup();
+    const calls = mount(
+      config({ updateCheck: { enabled: true, status: "available", currentVersion: "2.0.0", latestVersion: "2.1.0", checkedAt: null } }),
+      {
+        "GET /config/update-check/notes": {
+          body: {
+            version: "2.1.0",
+            url: "https://github.com/DevManfre/isitdown/releases/tag/v2.1.0",
+            date: "2026-12-20",
+            sections: [{ surface: "FEEDS", items: [{ emoji: "✨", text: "Publish maintenance windows" }] }],
+          },
+        },
+      },
+    );
+    const badge = screen.getByRole("button", { name: i18n.t("settings.update-check.badge", { version: "2.1.0" }) });
+    expect(badge).toHaveAttribute("aria-expanded", "false");
+    expect(calls.some((c) => c.path === "/config/update-check/notes")).toBe(false);
+
+    await user.click(badge);
+    expect(badge).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText("Publish maintenance windows")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: i18n.t("whats-new.open-release") })).toHaveAttribute(
+      "href",
+      "https://github.com/DevManfre/isitdown/releases/tag/v2.1.0",
+    );
+  });
+
+  it("offers the link alone when GitHub cannot be read", async () => {
+    const user = userEvent.setup();
+    mount(
+      config({ updateCheck: { enabled: true, status: "available", currentVersion: "2.0.0", latestVersion: "2.1.0", checkedAt: null } }),
+      {
+        "GET /config/update-check/notes": {
+          body: { version: "2.1.0", url: "https://github.com/DevManfre/isitdown/releases/tag/v2.1.0", date: null, sections: null },
+        },
+      },
+    );
+    await user.click(screen.getByRole("button", { name: i18n.t("settings.update-check.badge", { version: "2.1.0" }) }));
+    expect(await screen.findByText(i18n.t("whats-new.update-unavailable"))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: i18n.t("whats-new.open-release") })).toBeInTheDocument();
+  });
+
   it("says the install is up to date, or that the last check failed", () => {
     mount(config({ updateCheck: { enabled: true, status: "current", currentVersion: "2.0.0", latestVersion: null, checkedAt: null } }));
     expect(screen.getByText(/Up to date \(2\.0\.0\)/)).toBeTruthy();

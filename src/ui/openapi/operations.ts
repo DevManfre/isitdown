@@ -97,6 +97,11 @@ export const operationsPaths: Json = {
             },
             timeZone: { type: "string", maxLength: 64, description: "`auto` or an IANA time zone name." },
             lastSeenAt: { type: ["string", "null"], format: "date-time", description: "Null clears it." },
+            seenVersion: {
+              type: ["string", "null"],
+              pattern: "^\\d+\\.\\d+\\.\\d+$",
+              description: "The version whose \"What's new\" card was last closed. Null clears it.",
+            },
           },
         }),
       },
@@ -840,7 +845,7 @@ export const operationsSchemas: Json = {
     type: "object",
     required: [
       "theme", "accentColor", "instanceName", "logoUrl", "uiLocale", "notificationLocale", "mapView", "density",
-      "fleetOrder", "groupOrder", "wizardDone", "tourSeen", "timeZone", "lastSeenAt",
+      "fleetOrder", "groupOrder", "wizardDone", "tourSeen", "timeZone", "lastSeenAt", "seenVersion",
     ],
     properties: {
       theme: { type: "string" },
@@ -857,6 +862,7 @@ export const operationsSchemas: Json = {
       tourSeen: { type: "boolean" },
       timeZone: { type: "string", description: "`auto` or an IANA zone." },
       lastSeenAt: { type: ["string", "null"], format: "date-time" },
+      seenVersion: { type: ["string", "null"], description: "Null on a fresh install." },
     },
   },
   OperationsReadingBrief: {
