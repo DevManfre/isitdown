@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, matchPath, NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Activity, Boxes, History, House, Lock, Plus, Send, Server, Settings, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Activity, Boxes, History, House, Lock, Plus, Send, Server, Settings, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import { NAV_ROUTES, ROUTE_PATHS, type NavRouteName, type RouteName } from "../../routePaths.ts";
 import { InstanceMark } from "@/components/InstanceMark.tsx";
 import { useInstanceIdentity } from "@/hooks/useInstanceIdentity.ts";
@@ -19,7 +20,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar.tsx";
-import { useDashboards, useStatusChrome } from "@/hooks/queries.ts";
+import { useDashboards, useReleaseNotes, useStatusChrome } from "@/hooks/queries.ts";
+import { WhatsNewSheet } from "@/components/WhatsNewSheet.tsx";
 import { useCurrentDashboardId } from "@/components/dashboards/DashboardMenu.tsx";
 import { dashboardCommand, dashboardPath, MAX_DASHBOARDS } from "@/components/dashboards/DashboardActions.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -64,6 +66,9 @@ export function Rail() {
   const currentDashboard = useCurrentDashboardId();
   const onOverview = matchPath({ path: ROUTE_PATHS.overview, end: false }, pathname) !== null;
   const passphraseOn = usePassphraseOn();
+  // Roadmap 10.15: the running version, and what it brought, one click away.
+  const { data: releaseNotes } = useReleaseNotes();
+  const [newsOpen, setNewsOpen] = useState(false);
 
   const badgeFor = (name: RouteName): number | undefined => {
     if (status === undefined) return undefined;
@@ -172,18 +177,34 @@ export function Rail() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      {/* Roadmap 9.2: only when there is a passphrase to lock behind. */}
-      {passphraseOn && (
+      {(releaseNotes !== undefined || passphraseOn) && (
         <SidebarFooter>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton className="text-muted-foreground" onClick={() => void lockDashboard()}>
-                <Lock aria-hidden="true" />
-                <span>{t("passphrase.lock")}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {releaseNotes !== undefined && (
+              <SidebarMenuItem>
+                {/* No version number in the label: it would change every
+                    frame of the visual baselines with every release. The
+                    panel's first line says it. */}
+                <SidebarMenuButton className="text-muted-foreground" onClick={() => setNewsOpen(true)}>
+                  <Sparkles aria-hidden="true" />
+                  <span>{t("whats-new.rail")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+            {/* Roadmap 9.2: only when there is a passphrase to lock behind. */}
+            {passphraseOn && (
+              <SidebarMenuItem>
+                <SidebarMenuButton className="text-muted-foreground" onClick={() => void lockDashboard()}>
+                  <Lock aria-hidden="true" />
+                  <span>{t("passphrase.lock")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarFooter>
+      )}
+      {releaseNotes !== undefined && (
+        <WhatsNewSheet notes={releaseNotes} open={newsOpen} onOpenChange={setNewsOpen} />
       )}
     </Sidebar>
   );

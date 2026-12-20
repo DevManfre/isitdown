@@ -65,6 +65,8 @@ import type {
   StatusResponse,
   StorageReport,
   UsageReport,
+  BundledReleaseNotes,
+  UpdateNotes,
   InstallHealth,
 } from "./types.ts";
 import type { PushSubscriptionBody } from "./push.ts";
@@ -525,6 +527,14 @@ export const getStorage = () =>
 /** The opt-in "what I use" report — roadmap 16.3. Read only when the operator asks. */
 export const getUsageReport = () =>
   request<UsageReport>("GET", "/config/usage-report");
+
+/** Roadmap 10.15: "What's new", from the changelog shipped with the build. */
+export const getReleaseNotes = () =>
+  request<BundledReleaseNotes>("GET", "/config/release-notes");
+
+/** Roadmap 10.15: the newer version's notes, from its GitHub release. */
+export const getUpdateNotes = () =>
+  request<UpdateNotes>("GET", "/config/update-check/notes");
 /** Forgotten providers and the housekeeping checklist — roadmap 5.15, 5.16. */
 export const getInstallHealth = () =>
   request<InstallHealth>("GET", "/config/health");

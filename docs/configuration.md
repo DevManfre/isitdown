@@ -702,6 +702,19 @@ dashboard and never sends a notification through any channel — the setting
 just falls back to "last check didn't go through, retrying tomorrow", logged
 at debug level on the server and otherwise silent.
 
+**What's new** (roadmap 10.15). The release notes of the running version and
+the nine before it ship inside the image (`CHANGELOG.md`), so they are there
+offline. After an update, the Overview shows a one-line "What's new in
+`<version>`" card, once, with every version since the last one seen; **Seen**
+closes it for the instance, not just the browser, and the next update brings
+it back. A fresh install gets no card — there is nothing it was updated from.
+Only features, fixes and speed-ups are listed; the full changelog is one link
+away. **What's new** at the foot of the rail opens the same notes any time.
+With the update check on and a newer version found, the badge opens that
+version's notes under the setting: they are read from its GitHub release only
+then, with the same anonymous request as the tag list, and if GitHub does not
+answer only the link to the release is shown.
+
 Writes take effect on the **next poll cycle**, with no restart, because the
 scheduler re-reads its configuration every pass. A fresh database starts with
 no providers: the first-run wizard asks which ones to watch and sends a real test

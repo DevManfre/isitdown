@@ -9,6 +9,7 @@ import { NumberTicker } from "@/components/ui/number-ticker.tsx";
 import { DashboardGrid, filterLabel, REORDER_SPRING, type GridEditing } from "@/components/DashboardGrid.tsx";
 import { EmptyFleet } from "@/components/EmptyFleet.tsx";
 import { AwaySummary } from "@/components/AwaySummary.tsx";
+import { WhatsNewCard } from "@/components/WhatsNewCard.tsx";
 import { FleetOrderDialog } from "@/components/FleetOrderDialog.tsx";
 import { IncidentBand, incidentProviders } from "@/components/IncidentBand.tsx";
 import { MobileProblems } from "@/components/MobileProblems.tsx";
@@ -444,8 +445,10 @@ export function Overview() {
         edit={gridEdit}
         header={
           <>
-            {/* Roadmap 4.4. Not while customising: the recap is news, and edit
-                mode is about the grid under it. */}
+            {/* Roadmap 4.4 and 10.15. Not while customising: both are news,
+                and edit mode is about the grid under them. What's new comes
+                first — it is about this instance, the recap about the fleet. */}
+            {!editing && !dashboardMissing && <WhatsNewCard />}
             {!editing && !dashboardMissing && <AwaySummary />}
           </>
         }

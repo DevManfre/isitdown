@@ -10,3 +10,5 @@ docs
 design
 *.db
 *.md
+# Roadmap 10.15: the dashboard's "What's new" reads it at runtime.
+!CHANGELOG.md

@@ -187,6 +187,14 @@ const settingsSchema = z.object({
   lastSeenAt: z.union([z.string().datetime(), z.literal("")]).catch(""),
 
   /**
+   * The version whose "What's new" card the operator last closed — roadmap
+   * 10.15. An instance preference for the same reason as `lastSeenAt`. Empty
+   * is a fresh install, which gets no card: there is nothing it was updated
+   * from.
+   */
+  seenVersion: z.union([z.string().regex(/^\d+\.\d+\.\d+$/), z.literal("")]).catch(""),
+
+  /**
    * Quiet hours (roadmap 3.11). Stored as five flat rows like every other
    * setting rather than as one JSON blob, so a value that cannot be read falls
    * back on its own instead of taking the other four with it.

@@ -4,7 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.69.0 — 2026-12-20
+
+### INTEGRATIONS
+
+- ✨ prepare the IsItDown widget for Glance community-widgets
+
+### VISUAL
+
+- ✅ agree the frames with the What's new entry in the rail
+
+### UI
+
+- ✨ show what's new in the running version after an update
+
+### BUNDLE
+
+- 🔨 raise the JS budgets for the What's new card and panel
+
 ## v2.68.0 — 2026-12-19
+
+### RELEASE
+
+- 🔖 bump the version to 2.68.0
 
 ### UI
 

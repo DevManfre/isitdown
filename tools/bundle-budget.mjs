@@ -256,8 +256,18 @@ const ASSETS = "dist/ui/public/assets";
  * changed and no dependency was added. The features since the split had
  * already eaten the ceiling down to 0.2 kB of headroom, so any bump would have
  * tripped it; first load moved 524.4 -> 525.5 kB and stays under its own.
+ *
+ * It moved 885,000 -> 890,000 (864.3 -> 869.1 kB) for roadmap 10.15's
+ * "What's new" (ALE-143): the Overview card, the rail's panel, the update
+ * badge's notes and their strings in six catalogs. Measured on the same tree:
+ * 860.5 kB gzipped before, 864.5 kB after — 4.0 kB. First load moved
+ * 525.5 -> 527.4 kB, 0.1 kB over its own ceiling, which moved 540,000 ->
+ * 542,000 (527.3 -> 529.3 kB) with it: the card and the rail's entry are on
+ * the Overview, so their code is first load by design. Splitting the card and the panel into their own chunks was tried and
+ * made both numbers worse (869.3 and 529.6 kB): the shared pieces they pull
+ * in — sheet, chevrons, the notes list — became extra chunks of their own.
  */
-export const BUDGET = { js: 885_000, jsFirstLoad: 540_000, css: 23_500 };
+export const BUDGET = { js: 890_000, jsFirstLoad: 542_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];

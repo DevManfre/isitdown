@@ -300,6 +300,49 @@ export const settingsPaths: Json = {
       },
     },
   },
+  "/config/release-notes": {
+    get: {
+      tags: ["Configuration"],
+      summary: "What's new (roadmap 10.15): the running version's release notes and up to nine before it, from the CHANGELOG.md shipped with the build.",
+      responses: {
+        "200": ok({
+          type: "object",
+          required: ["currentVersion", "releases"],
+          properties: {
+            currentVersion: { type: "string" },
+            releases: {
+              type: "array",
+              description: "Newest first; only features, fixes and speed-ups. Empty when the build carries no changelog.",
+              items: ref("ReleaseNotes"),
+            },
+          },
+        }),
+      },
+    },
+  },
+  "/config/update-check/notes": {
+    get: {
+      tags: ["Configuration"],
+      summary: "The newer version's release notes from GitHub (roadmap 10.15). Asked only with the update check on and a newer version found.",
+      responses: {
+        "200": ok({
+          type: "object",
+          required: ["version", "url", "date", "sections"],
+          properties: {
+            version: { type: "string" },
+            url: { type: "string", description: "The release's page on GitHub." },
+            date: { type: ["string", "null"], description: "YYYY-MM-DD; null when GitHub did not answer." },
+            sections: {
+              type: ["array", "null"],
+              description: "Null when GitHub did not answer: the link is all there is.",
+              items: ref("ReleaseNoteSection"),
+            },
+          },
+        }),
+        "404": notFound,
+      },
+    },
+  },
   "/config/usage-report": {
     get: {
       tags: ["Configuration"],
@@ -715,6 +758,30 @@ export const settingsPaths: Json = {
 
 /** Shapes this module's operations answer with, referenced as `#/components/schemas/<name>`. */
 export const settingsSchemas: Json = {
+  ReleaseNotes: {
+    type: "object",
+    required: ["version", "date", "sections"],
+    properties: {
+      version: { type: "string" },
+      date: { type: ["string", "null"], description: "YYYY-MM-DD." },
+      sections: { type: "array", items: ref("ReleaseNoteSection") },
+    },
+  },
+  ReleaseNoteSection: {
+    type: "object",
+    required: ["surface", "items"],
+    properties: {
+      surface: { type: "string", description: "The commit title the release groups by, e.g. `UI`." },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["emoji", "text"],
+          properties: { emoji: { type: "string" }, text: { type: "string" } },
+        },
+      },
+    },
+  },
   SettingsAi: {
     type: "object",
     required: ["provider", "model", "baseUrl", "defaults", "key", "cliToken", "claudeCli"],
