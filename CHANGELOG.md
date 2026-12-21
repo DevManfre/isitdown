@@ -4,7 +4,22 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.69.1 — 2026-12-21
+
+### CLAUDE
+
+- 🔧 drop the graphify search and read guard hooks
+
+### DEPS
+
+- ⬆️ bump dashboard stack (#89)
+- ⬆️ bump devDependencies (non-major) (#90)
+
 ## v2.69.0 — 2026-12-20
+
+### RELEASE
+
+- 🔖 bump the version to 2.69.0
 
 ### INTEGRATIONS
 
