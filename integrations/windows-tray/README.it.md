@@ -39,10 +39,12 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\percorso\is
 
 ## Screenshot
 
-<!-- TODO: catturali su Windows: l'icona nella tray con il suo tooltip, e il menu contestuale con un provider giù. -->
+Il menu, aperto su un'istanza avviata con `DEMO_SEED=true`, con Windows PowerShell 5.1:
 
-_Screenshot in arrivo._
+![Il menu di IsItDown nella tray: un'intestazione con lo stato peggiore, l'unico provider in difficoltà, Open dashboard ed Exit](../../docs/img/integrations/windows-tray-menu.png)
+
+L'intestazione è lo stesso riepilogo che mostra il tooltip dell'icona.
 
 ## Cosa è stato verificato
 
-Su Windows 11 tramite WSL2, con un server HTTP di prova che risponde con un corpo `/status`: lo script si analizza senza errori sotto Windows PowerShell 5.1, parte nascosto, resta vivo e interroga alla scadenza del timer, inviando il bearer token. Non verificato: PowerShell 7 (lì non è installato; lo script evita `??`, ternari e ogni altra sintassi solo-7), e l'icona, il tooltip, il menu e il fumetto resi a schermo, che nessuno ha ancora guardato.
+Su Windows 11 tramite WSL2, con un server HTTP di prova che risponde con un corpo `/status`: lo script si analizza senza errori sotto Windows PowerShell 5.1, parte nascosto, resta vivo e interroga alla scadenza del timer, inviando il bearer token. Non verificato: PowerShell 7 (lì non è installato; lo script evita `??`, ternari e ogni altra sintassi solo-7). Il menu qui sopra è stato disegnato da questo script contro un'istanza demo e guardato; l'icona nell'area di notifica, il suo tooltip e il fumetto no.

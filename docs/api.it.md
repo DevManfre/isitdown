@@ -535,6 +535,8 @@ Tre client di sola lettura, in [`integrations/`](../integrations/), ciascuno con
 - **[Alfred](../integrations/alfred/README.it.md)** (macOS): un workflow per Alfred 5, parola chiave `isd`, pronto da importare come [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` lo ricostruisce).
 - **[Windows tray](../integrations/windows-tray/README.it.md)**: un solo script PowerShell, un punto nell'area di notifica del colore dello stato peggiore.
 
+  ![Il menu di IsItDown nella tray di Windows](img/integrations/windows-tray-menu.png)
+
 ### 6.7 La pagina di stato pubblica
 
 Due rotte, spente se `PUBLIC_PAGE` non è `true`, che rispondono `404` quando non

@@ -39,10 +39,12 @@ powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\path\to\isi
 
 ## Screenshots
 
-<!-- TODO: capture on Windows: the tray icon with its tooltip, and the context menu with a provider down. -->
+The menu, opened against an instance started with `DEMO_SEED=true`, on Windows PowerShell 5.1:
 
-_Screenshot pending._
+![The IsItDown tray menu: a heading with the worst status, the one provider in trouble, Open dashboard and Exit](../../docs/img/integrations/windows-tray-menu.png)
+
+Its heading is the same summary the icon's tooltip shows.
 
 ## What was verified
 
-On Windows 11 through WSL2, with a stand-in HTTP server answering a `/status` body: the script parses under Windows PowerShell 5.1 with no errors, starts hidden, stays alive and polls on its timer, sending the bearer token. Not verified: PowerShell 7 (not installed there; the script avoids `??`, ternaries and other 7-only syntax), and the rendered icon, tooltip, menu and balloon, which no one has looked at yet.
+On Windows 11 through WSL2, with a stand-in HTTP server answering a `/status` body: the script parses under Windows PowerShell 5.1 with no errors, starts hidden, stays alive and polls on its timer, sending the bearer token. Not verified: PowerShell 7 (not installed there; the script avoids `??`, ternaries and other 7-only syntax). The menu above was rendered by this script against a demo instance and looked at; the icon in the notification area, its tooltip and the balloon have not been.

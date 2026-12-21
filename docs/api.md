@@ -520,6 +520,8 @@ Three read-only clients, in [`integrations/`](../integrations/), each with its o
 - **[Alfred](../integrations/alfred/README.md)** (macOS): an Alfred 5 workflow, keyword `isd`, ready to import as [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` rebuilds it).
 - **[Windows tray](../integrations/windows-tray/README.md)**: one PowerShell script, a notification-area dot in the worst status colour.
 
+  ![The IsItDown tray menu on Windows](img/integrations/windows-tray-menu.png)
+
 ### 6.7 The public status page
 
 Two routes, off unless `PUBLIC_PAGE` is `true`, both answering `404` when it is
