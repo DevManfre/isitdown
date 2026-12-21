@@ -527,6 +527,14 @@ sulla tailnet.
   tocco sul widget può aprire l'URL della dashboard. Colora per stato con
   `$if(wg("…", json, ".status") = major_outage, #f87171, #34d399)$`.
 
+#### Launcher e system tray
+
+Tre client di sola lettura, in [`integrations/`](../integrations/), ciascuno con il proprio README. Leggono `/status` con un eventuale `Authorization: Bearer <token>` (basta un token `read`), non condividono codice con il server e aprono un provider su `#/providers/<id>`.
+
+- **[Raycast](../integrations/raycast/README.it.md)** (macOS): una lista di provider con icone di stato e filtro, più un comando nella barra dei menu con lo stato peggiore.
+- **[Alfred](../integrations/alfred/README.it.md)** (macOS): un workflow per Alfred 5, parola chiave `isd`, pronto da importare come [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` lo ricostruisce).
+- **[Windows tray](../integrations/windows-tray/README.it.md)**: un solo script PowerShell, un punto nell'area di notifica del colore dello stato peggiore.
+
 ### 6.7 La pagina di stato pubblica
 
 Due rotte, spente se `PUBLIC_PAGE` non è `true`, che rispondono `404` quando non

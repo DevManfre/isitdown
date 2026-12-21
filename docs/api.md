@@ -512,6 +512,14 @@ reach the instance — the same Wi-Fi, a VPN, or a tailnet name.
   Set the layer's update interval to five minutes; a tap action on the widget can
   open the dashboard URL. Colour by status with `$if(wg("…", json, ".status") = major_outage, #f87171, #34d399)$`.
 
+#### Launchers and the system tray
+
+Three read-only clients, in [`integrations/`](../integrations/), each with its own README. They read `/status` with an optional `Authorization: Bearer <token>` (a `read` token is enough), share no code with the server, and open a provider at `#/providers/<id>`.
+
+- **[Raycast](../integrations/raycast/README.md)** (macOS): a provider list with status icons and filtering, plus a menu bar command for the worst status.
+- **[Alfred](../integrations/alfred/README.md)** (macOS): an Alfred 5 workflow, keyword `isd`, ready to import as [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` rebuilds it).
+- **[Windows tray](../integrations/windows-tray/README.md)**: one PowerShell script, a notification-area dot in the worst status colour.
+
 ### 6.7 The public status page
 
 Two routes, off unless `PUBLIC_PAGE` is `true`, both answering `404` when it is
