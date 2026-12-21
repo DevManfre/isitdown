@@ -774,6 +774,37 @@ applicare — file mancante, errore di schema, credenziale in chiaro, id di cata
 sconosciuto, entrambe le variabili impostate — ferma l'avvio con il motivo nel
 log, e non scrive niente.
 
+
+#### Una demo con un passato — `DEMO_SEED`
+
+`DEMO_SEED=true` riempie un database **vuoto** con novanta giorni di storia
+inventata ma realistica (roadmap 10.13): una dozzina di provider del catalogo, un
+campione ogni tre minuti, incidenti che passano da investigating a resolved con i
+loro aggiornamenti, componenti coinvolti, finestre di manutenzione, annotazioni
+sui grafici e un registro degli invii — così ogni vista ha qualcosa da mostrare
+senza aspettare tre mesi. Per la demo pubblica, gli screenshot della
+documentazione, o per dare un'occhiata.
+
+- `DEMO_SEED_VALUE=42` — il seme del generatore (42 se non impostato). Lo stesso
+  seme scrive la stessa storia, quindi uno screenshot fatto su di essa resta
+  uguale.
+- `DEMO_SEED_LIVE=true` — da lì in poi i provider seminati leggono le loro vere
+  pagine di stato. Senza, leggono una sorgente finta, l'adapter `demo`, che
+  porta avanti la stessa cronologia inventata oltre il seed: l'incidente aperto
+  all'avvio si risolve quando previsto, la manutenzione annunciata comincia. Anche
+  gli aggiornamenti di un incidente demo vengono da quella cronologia, quindi con
+  la lettura reale attiva non si trovano sulla pagina vera.
+
+La storia finisce nell'istante del primo avvio e viene scritta una volta sola; un
+riavvio la rilegge invece di seminare di nuovo. Un database che contiene già un
+provider o un campione viene rifiutato con il motivo nel log — punta `DB_PATH` a
+un file nuovo — e lo stesso vale per `DEMO_SEED` insieme a `SEED_CONFIG` o
+`SEED_PROVIDERS`.
+
+```bash
+docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-latest
+```
+
 ### 3.3 Variabili d'ambiente
 
 | Variabile | Edizioni | `_FILE` | Default | Scopo |
@@ -870,6 +901,9 @@ log, e non scrive niente.
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
 | `SEED_CONFIG` | UI | | — | Un file nello schema del `config.yml` seminato in un database vuoto al primo avvio, poi mai più letto ([3.2](#pre-seminare-un-database-nuovo--seed_config-e-seed_providers)). |
 | `SEED_PROVIDERS` | UI | | — | Id di provider del catalogo (`github,cloudflare`) seminati in un database vuoto al primo avvio, al posto di un file. Non insieme a `SEED_CONFIG`. |
+| `DEMO_SEED` | UI | | — | `true` riempie un database vuoto con novanta giorni di storia demo al primo avvio ([3.2](#una-demo-con-un-passato--demo_seed)). Rifiuta un database con dati. |
+| `DEMO_SEED_VALUE` | UI | | `42` | Il seme del generatore della demo: lo stesso valore scrive la stessa storia. |
+| `DEMO_SEED_LIVE` | UI | | — | `true` fa leggere ai provider della demo le loro vere pagine di stato invece della cronologia inventata. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
 | `API_TOKEN` | UI | ✓ | — | Un token bearer di sola lettura ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostato — il valore predefinito — lascia ogni rotta aperta, che è giusto per un'istanza legata a `127.0.0.1`. Impostandolo, una richiesta che lo porta può fare `GET` da qualunque host; le scritture restano solo locali. |
