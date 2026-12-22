@@ -266,8 +266,15 @@ const ASSETS = "dist/ui/public/assets";
  * the Overview, so their code is first load by design. Splitting the card and the panel into their own chunks was tried and
  * made both numbers worse (869.3 and 529.6 kB): the shared pieces they pull
  * in — sheet, chevrons, the notes list — became extra chunks of their own.
+ *
+ * It moved 890,000 -> 900,000 (869.1 -> 878.9 kB) for layouts and routing
+ * rules shared as JSON (roadmap 14.11, ALE-183) and settings managed by a
+ * config file (roadmap 7.14, ALE-133): the paste dialogs, the read-only marks
+ * and their strings in six catalogs. Measured: 862.9 kB gzipped before, 871.7
+ * kB after — 8.8 kB, no dependency added. First load moved 527.1 -> 529.3 kB,
+ * right at its ceiling, which moved 542,000 -> 544,000 (529.3 -> 531.3 kB).
  */
-export const BUDGET = { js: 890_000, jsFirstLoad: 542_000, css: 23_500 };
+export const BUDGET = { js: 900_000, jsFirstLoad: 544_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];
