@@ -1,0 +1,72 @@
+{
+  "format": "isitdown.dashboard",
+  "version": 1,
+  "name": "On-call",
+  "layout": {
+    "version": 1,
+    "widgets": [
+      {
+        "id": "call",
+        "type": "who-to-call",
+        "width": "full",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "incidents",
+        "type": "open-incidents",
+        "width": "two-thirds",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "alerts",
+        "type": "recent-alerts",
+        "width": "third",
+        "props": {}
+      },
+      {
+        "id": "muted",
+        "type": "muted",
+        "width": "third",
+        "props": {}
+      },
+      {
+        "id": "delivery",
+        "type": "delivery",
+        "width": "two-thirds",
+        "props": {}
+      },
+      {
+        "id": "budget",
+        "type": "error-budget",
+        "width": "half",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "repair",
+        "type": "reliability",
+        "width": "half",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      }
+    ]
+  }
+}

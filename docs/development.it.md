@@ -145,7 +145,7 @@ isitdown/
 │   └── sign-catalog.mjs               firma catalog/catalog.json con $CATALOG_SIGNING_KEY (2.2)
 ├── schema/webhook-event.v1.json       lo schema JSON pubblicato del webhook generico, confrontato con quello generato (7.11)
 ├── schema/config.schema.json          lo schema JSON pubblicato del config.yml della Light, confrontato con quello generato (11.5)
-├── examples/                          un workflow n8n e un flow Node-RED che ricevono l'evento del webhook
+├── examples/                          dashboard e regole di instradamento condivise; un workflow n8n e un flow Node-RED che ricevono l'evento del webhook
 ├── integrations/github-action/        l'Action dei marker di deploy e l'annotate.sh che condivide con la ricetta GitLab (7.5)
 ├── catalog/                           il catalogo pubblicato e firmato, e il report dell'ultima generazione
 ├── test/

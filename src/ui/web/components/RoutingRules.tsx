@@ -368,6 +368,13 @@ export function RoutingRules({
 }) {
   const { t } = useTranslation();
   const rules = routing.rules;
+  /** Every target the provider select offers. */
+  const knownTargets = new Set([
+    "*",
+    ...groupsOf(services).map((group) => `${GROUP_PREFIX}${group}`),
+    ...tagsOf(services).map((tag) => `${TAG_PREFIX}${tag}`),
+    ...services.flatMap(({ id, components = [] }) => [id, ...components.map((c) => `${id}${COMPONENT_SEPARATOR}${c.id}`)]),
+  ]);
 
   /** Every edit, add, delete and reorder saves the whole ordered list: per-row position writes can interleave. */
   const save = (next: RoutingRule[]) => void onSave?.(next);
@@ -458,6 +465,17 @@ export function RoutingRules({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="*">{t("routing.provider.any")}</SelectItem>
+                      {/* A target nothing here matches, as pasted rules often
+                          carry: listed, or the control would read as empty. */}
+                      {!knownTargets.has(rule.provider) && (
+                        <SelectItem value={rule.provider}>
+                          {rule.provider.startsWith(TAG_PREFIX)
+                            ? t("routing.provider.tag", { tag: rule.provider.slice(TAG_PREFIX.length) })
+                            : rule.provider.startsWith(GROUP_PREFIX)
+                              ? t("routing.provider.group", { group: rule.provider.slice(GROUP_PREFIX.length) })
+                              : rule.provider}
+                        </SelectItem>
+                      )}
                       {/* Groups above the providers (roadmap 2.6): a rule
                           that had to name four ids to cover one stack went
                           stale the moment the stack gained a fifth. */}

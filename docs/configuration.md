@@ -3344,6 +3344,22 @@ regardless of case, and there can be up to twenty.
 another. An imported name already in use is numbered, and a provider the file
 names that does not exist here is shown as removed, as above.
 
+**Copy layout as JSON** puts that same file on the clipboard, and **Paste
+layout** reads one back into the dashboard you are on: it *replaces* its widgets,
+where an import makes a new dashboard. The dialog shows the widgets that would
+arrive before anything changes, says what is wrong when the text is not a
+layout, and the notice afterwards offers **Undo**.
+
+Routing rules travel the same way, from **Settings → Notifications → Edit
+rules**: **Copy as JSON** gives
+`{ format: "isitdown.routing", version: 1, name, rules }`, and **Paste rules**
+replaces the whole list, because the order counts. The preview names the
+channels that are off here and the targets no provider matches; a rule naming a
+channel that does not exist is refused. **Undo** stays until the next edit.
+
+`examples/dashboards/` and `examples/routing/` hold three setups to start from:
+a NOC wallboard, a minimal homelab and an on-call team.
+
 ### 3.25 Runbooks — what to do when it is down
 
 A provider can carry a runbook: a few lines of Markdown saying what to do when

@@ -1,0 +1,49 @@
+{
+  "format": "isitdown.dashboard",
+  "version": 1,
+  "name": "Homelab",
+  "layout": {
+    "version": 1,
+    "widgets": [
+      {
+        "id": "fleet",
+        "type": "fleet-list",
+        "width": "full",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "heartbeats",
+        "type": "heartbeats",
+        "width": "half",
+        "props": {}
+      },
+      {
+        "id": "incidents",
+        "type": "open-incidents",
+        "width": "half",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "trend",
+        "type": "sparklines",
+        "width": "full",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      }
+    ]
+  }
+}

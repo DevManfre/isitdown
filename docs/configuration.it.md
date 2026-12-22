@@ -3483,6 +3483,23 @@ di questa installazione o di un'altra. Un nome importato già in uso viene
 numerato, e un provider citato dal file che qui non esiste viene mostrato come
 rimosso, come sopra.
 
+**Copia layout come JSON** mette lo stesso file negli appunti, e **Incolla
+layout** ne legge uno nella dashboard aperta: ne *sostituisce* i widget, mentre
+l'importazione crea una nuova dashboard. La finestra mostra i widget in arrivo
+prima di cambiare qualcosa, dice che cosa non va quando il testo non è un layout,
+e l'avviso successivo offre **Annulla**.
+
+Le regole di instradamento viaggiano allo stesso modo, da **Impostazioni →
+Notifiche → Modifica regole**: **Copia come JSON** produce
+`{ format: "isitdown.routing", version: 1, name, rules }`, e **Incolla regole**
+sostituisce l'intero elenco, perché l'ordine conta. L'anteprima nomina i canali
+che qui sono disattivati e i destinatari a cui nessun provider corrisponde; una
+regola che cita un canale inesistente viene rifiutata. **Annulla** resta fino
+alla modifica successiva.
+
+`examples/dashboards/` ed `examples/routing/` contengono tre configurazioni da
+cui partire: un wallboard da NOC, un homelab minimo e un team di reperibilità.
+
 ### 3.25 Runbook — cosa fare se è giù
 
 Un provider può avere un runbook: qualche riga di Markdown che dice cosa fare

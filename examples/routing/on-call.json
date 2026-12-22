@@ -1,0 +1,53 @@
+{
+  "format": "isitdown.routing",
+  "version": 1,
+  "name": "On-call",
+  "rules": [
+    {
+      "provider": "tag:critical",
+      "classes": [
+        "status",
+        "incident"
+      ],
+      "minSeverity": "major_outage",
+      "channels": [
+        "pagerduty",
+        "slack"
+      ]
+    },
+    {
+      "provider": "*",
+      "classes": [
+        "maintenance"
+      ],
+      "minSeverity": "any",
+      "channels": [
+        "slack"
+      ]
+    },
+    {
+      "provider": "*",
+      "classes": [
+        "status",
+        "incident",
+        "maintenance",
+        "monitoring"
+      ],
+      "minSeverity": "degraded",
+      "channels": [
+        "slack"
+      ]
+    },
+    {
+      "provider": "*",
+      "classes": [
+        "status",
+        "incident",
+        "maintenance",
+        "monitoring"
+      ],
+      "minSeverity": "any",
+      "channels": []
+    }
+  ]
+}

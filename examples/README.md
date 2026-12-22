@@ -32,3 +32,21 @@ schema.
 | `recipes/small-team.yml` | [A small team on Slack and PagerDuty](../docs/recipes/small-team.md) |
 | `recipes/agency.yml` | [An agency watching its clients' vendors](../docs/recipes/agency.md) |
 | `recipes/ai-developer.yml` | [Building on AI APIs](../docs/recipes/ai-developer.md) |
+
+## Dashboards and routing rules
+
+Shared by the community, ready to import (roadmap 14.11). `test/ui/examples.test.ts`
+imports each one through the dashboard's own API, so none can drift from it.
+
+| Setup | Layout | Routing rules |
+|---|---|---|
+| NOC wallboard | `dashboards/noc-wallboard.json` | `routing/noc-wallboard.json`: everything to Slack, outages by email too |
+| Minimal homelab | `dashboards/homelab.json` | `routing/homelab.json`: what is tagged `critical` and major outages to Telegram, silence for the rest |
+| On-call team | `dashboards/on-call.json` | `routing/on-call.json`: a major outage of something tagged `critical` pages, the rest from degraded up goes to Slack |
+
+A layout comes in from **New dashboard → Import from file**, or from **Paste
+layout** in a dashboard's ⋯ menu to replace the one it has; rules from **Settings
+→ Notifications → Edit rules → Paste rules**. To share one of
+yours, export it and open a pull request; leave out filters on your own
+providers and groups, and in rules use only `*` and `tag:` targets, since other
+ids mean nothing in someone else's installation.

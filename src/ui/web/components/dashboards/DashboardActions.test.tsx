@@ -377,3 +377,70 @@ describe("DashboardActions — the other paths", () => {
     }
   });
 });
+
+describe("sharing a layout by the clipboard — roadmap 14.11", () => {
+  const shared = { format: "isitdown.dashboard", version: 1, name: "On-call", layout: { version: 1, widgets: [{ id: "a", type: "open-incidents", width: "full", props: {} }] } };
+  // An own property over the prototype's getter, taken off again after each test.
+  const withClipboard = (value: unknown) => Object.defineProperty(navigator, "clipboard", { value, configurable: true });
+  afterEach(() => void Reflect.deleteProperty(navigator, "clipboard"));
+  const paste = async (text: string) => {
+    const dialog = await screen.findByRole("dialog", { name: t("dashboards.paste.title") });
+    fireEvent.change(screen.getByLabelText(t("paste.label")), { target: { value: text } });
+    return dialog;
+  };
+
+  it("copies the export file's content", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    withClipboard({ writeText });
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "copy-layout", id: "default" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(t("dashboards.done.copied")));
+    expect(JSON.parse(writeText.mock.calls[0]![0])).toMatchObject({ name: "Overview", layout: DEFAULT_LAYOUT });
+  });
+
+  it("says so when the browser will not copy", async () => {
+    withClipboard(undefined);
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "copy-layout", id: "default" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(t("paste.no-clipboard")));
+  });
+
+  it("previews, replaces the layout, and Undo returns a built-in one to built-in", async () => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "paste-layout", id: "default" }));
+    await paste(JSON.stringify(shared));
+    expect(screen.getByText(t("dashboards.paste.preview", { name: "On-call", count: 1, target: "Overview" }))).toBeInTheDocument();
+    expect(screen.getByText(t("dashboard.widget.open-incidents.title"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t("dashboards.paste.confirm") }));
+    fireEvent.click(await screen.findByRole("button", { name: t("dashboards.undo") }));
+    await waitFor(() => expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["PUT /dashboards/default", "DELETE /dashboards/default/layout"]));
+    expect((calls[0]!.body as { layout: unknown }).layout).toEqual(shared.layout);
+  });
+
+  it.each([
+    ["{ nope", "paste.unreadable"],
+    ['{"format":"isitdown.routing","rules":[]}', "dashboards.paste.not-export"],
+  ])("refuses %s and changes nothing", async (text, key) => {
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "paste-layout", id: "default" }));
+    await paste(text);
+    expect(screen.getByRole("alert")).toHaveTextContent(t(key));
+    expect(screen.getByRole("button", { name: t("dashboards.paste.confirm") })).toBeDisabled();
+    expect(calls).toEqual([]);
+  });
+
+  it("shows why the server refused it, with the text still there", async () => {
+    refuse = "widgets.0.width: geo-map cannot be third";
+    mount();
+    await ready();
+    act(() => dashboardCommand({ kind: "paste-layout", id: "default" }));
+    await paste(JSON.stringify(shared));
+    fireEvent.click(screen.getByRole("button", { name: t("dashboards.paste.confirm") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("geo-map cannot be third");
+    expect(screen.getByLabelText(t("paste.label"))).toHaveValue(JSON.stringify(shared));
+  });
+});
