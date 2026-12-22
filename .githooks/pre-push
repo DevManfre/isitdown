@@ -7,6 +7,15 @@
 # Template: installed into .git/hooks/ by scripts/setup-hooks.sh.
 [ -n "$SKIP_VISUAL" ] && exit 0
 
+# What the comparison depends on, as one hash — empty unless the checkout is
+# exactly the commit pushed, because the check renders the files on disk.
+fingerprint() {
+  [ "$1" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain)" ] || return 0
+  git ls-tree "$1" src tools test/visual test/fixtures package.json package-lock.json vite.config.ts tsconfig.json |
+    git hash-object --stdin
+}
+verified=$(git rev-parse --git-dir)/visual-verified
+
 zero=0000000000000000000000000000000000000000
 touched=0
 
@@ -26,10 +35,18 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
 
   if git diff --name-only "$base" "$local_sha" -- src/ui tools/visual test/visual | grep -q .; then
     touched=1
+    pushed=$local_sha
   fi
 done
 
 [ "$touched" = 1 ] || exit 0
+
+# Already compared and matching: a push the network dropped costs nothing twice.
+print=$(fingerprint "$pushed")
+if [ -n "$print" ] && [ "$print" = "$(cat "$verified" 2>/dev/null)" ]; then
+  echo "pre-push: these views already matched their baselines — not comparing again"
+  exit 0
+fi
 
 # A node_modules that is not exactly package-lock.json renders with other
 # library versions than CI's `npm ci`, and the comparison below then fails on
@@ -40,12 +57,15 @@ if ! node scripts/check-node-modules.mjs; then
   exit 1
 fi
 
-echo "pre-push: the dashboard changed — rebuilding and comparing every view"
+echo "pre-push: the dashboard changed — rebuilding and comparing every view (a few minutes)"
+npm run build:catalog >/dev/null &
+catalog=$!
 if ! npm run build:ui >/dev/null; then
+  wait "$catalog"
   echo "pre-push: the build failed, so there is nothing to compare" >&2
   exit 1
 fi
-if ! npm run build:catalog >/dev/null; then
+if ! wait "$catalog"; then
   echo "pre-push: the component catalog failed to build" >&2
   exit 1
 fi
@@ -68,3 +88,7 @@ pre-push: the rendered views no longer match their baselines.
 EOF
   exit 1
 fi
+
+# Only if nothing moved under the check while it ran.
+if [ -n "$print" ] && [ "$print" = "$(fingerprint "$pushed")" ]; then echo "$print" >"$verified"; fi
+exit 0

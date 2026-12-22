@@ -678,6 +678,13 @@ Suite notevoli:
   muovono solo quando si muove quel componente. `--only=` accetta un componente
   (`--only=provider-tile`) o l'id di una storia.
 
+  I frame sono disegnati pochi alla volta (metà dei core, tra due e quattro;
+  `--jobs=1` li disegna uno dopo l'altro), ogni pagina nel proprio contesto del
+  browser così tema e lingua non passano dall'una all'altra. Una pagina che dopo
+  20 secondi non si è assestata viene catturata com'è; dopo otto di queste, o se
+  il browser muore, l'esecuzione si ferma con un errore. L'hook `pre-push` salta
+  il confronto quando lo stesso identico albero l'ha già superato in questo clone.
+
   Quel rumore dell'1,5% lungo i bordi del testo presuppone che la macchina su
   cui gira Chromium abbia i font di sistema che la build di Chromium di
   Playwright si aspetta — la CI li ha perché installa il browser con `npx

@@ -651,6 +651,13 @@ Notable suites:
   pixels across, moving only when that component does. `--only=` takes a
   component (`--only=provider-tile`) or one story id.
 
+  Frames are drawn a few at a time (half the cores, between two and four;
+  `--jobs=1` draws them in turn), each page in its own browser context so theme
+  and locale never leak between them. A page that has not settled after 20
+  seconds is captured as it is; after eight of those, or if the browser dies,
+  the run stops with an error. The `pre-push` hook skips the comparison when the
+  exact tree being pushed already passed it on this clone.
+
   That 1.5%-of-edge-pixels noise assumes the machine running Chromium has the
   system fonts Playwright's own Chromium build expects — CI gets them because
   it installs the browser with `npx playwright@1.64.1 install --with-deps`
