@@ -123,6 +123,10 @@ export async function withBrowser(options, body) {
       // The page must not be throttled or animated into a different image.
       "--disable-background-timer-throttling",
       "--force-prefers-reduced-motion",
+      // Entry fades run on the main thread, not the compositor: on a busy
+      // machine the compositor could miss the last step of a finished fade and
+      // leave that element unpainted for good, over a complete DOM.
+      "--disable-threaded-animation",
       "--force-device-scale-factor=1",
       "--font-render-hinting=none",
       // Only our own server and the font CDN may answer. The provider tiles ask
