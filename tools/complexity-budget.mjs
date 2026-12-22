@@ -82,7 +82,12 @@ export const BUDGET = {
   // seed, ALE-144 (roadmap 10.16) — read once into an empty database, then
   // ignored. Two rather than one because a deploy that only wants a few catalog
   // providers should not have to mount a file; setting both is refused.
-  envVars: 66,
+  // 66 -> 69 (+3: DEMO_SEED, DEMO_SEED_VALUE, DEMO_SEED_LIVE): the demo seed,
+  // ALE-142 (roadmap 10.13) — ninety days of seeded history for the public
+  // demo and the documentation's screenshots. The seed value is what makes the
+  // screenshots stable; the live switch is the one way to keep a demo's past
+  // and still read the real pages.
+  envVars: 69,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One

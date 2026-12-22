@@ -4,7 +4,32 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.70.0 — 2026-12-22
+
+### INTEGRATIONS
+
+- 📝 add a screenshot of the Windows tray menu
+- ✨ add a Windows system tray icon for the fleet status
+- ✨ add an Alfred workflow for the fleet status
+- ✨ add a Raycast extension for the fleet status
+
+### API
+
+- 📝 document the launcher and system tray integrations
+
+### UI
+
+- ✨ seed an empty database with 90 days of demo history
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling for the demo seed
+
 ## v2.69.1 — 2026-12-21
+
+### RELEASE
+
+- 🔖 bump the version to 2.69.1
 
 ### CLAUDE
 

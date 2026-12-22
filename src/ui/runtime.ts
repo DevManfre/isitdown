@@ -59,6 +59,7 @@ import { createSqlitePushSubscriptionStore, type SqlitePushSubscriptionStore } f
 import { loadSecretsFile, type SecretsFile } from "./secretsFile.ts";
 import { createSqliteStateStore } from "./sqliteStateStore.ts";
 import { seedFirstBoot, seedRequested } from "./firstBootSeed.ts";
+import { demoRequested, useDemoSeed } from "./demoSeed.ts";
 import { createUpdateChecker, CHECK_INTERVAL_MS as UPDATE_CHECK_INTERVAL_MS, type UpdateChecker } from "./updateCheck.ts";
 import { ensureVapidKeys } from "./vapidKeys.ts";
 import { useHeartbeatLedger, type HeartbeatLedger } from "./heartbeats.ts";
@@ -231,7 +232,12 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const preUpgrade = migrate(db, options.dbPath === ":memory:" ? {} : { backupDir: join(dirname(options.dbPath), "backups") });
   if (preUpgrade !== null) logger.info("the database was copied before its schema upgrade", { backup: preUpgrade });
   // A seed the deploy asked for (roadmap 10.16) replaces the starter three.
-  seedDefaults(db, { providers: (options.seedProviders ?? true) && !seedRequested(options.env) });
+  seedDefaults(db, {
+    providers: (options.seedProviders ?? true) && !seedRequested(options.env) && !demoRequested(options.env),
+  });
+  // Roadmap 10.13: before the file/catalog seed, which a demo refuses to share
+  // a database with — and on every boot of a demo database, for its adapter.
+  useDemoSeed(db, options.env, logger);
   seedFirstBoot(db, options.env, logger);
   // Before the first cycle, like the plugins: a heartbeat provider row has to
   // resolve to its adapter on the first read (roadmap 2.5).
