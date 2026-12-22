@@ -1,0 +1,71 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "isitdown",
+  "title": "IsItDown",
+  "description": "See at a glance which third-party status pages your IsItDown instance reports as down, and jump to the dashboard.",
+  "icon": "extension-icon.png",
+  "author": "devmanfre",
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Developer Tools",
+    "System"
+  ],
+  "commands": [
+    {
+      "name": "status",
+      "title": "IsItDown Status",
+      "subtitle": "IsItDown",
+      "description": "List every provider your IsItDown instance watches, with its current status.",
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "IsItDown Menu Bar",
+      "subtitle": "IsItDown",
+      "description": "Show the worst status across all providers in the menu bar.",
+      "mode": "menu-bar",
+      "interval": "5m"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "url",
+      "type": "textfield",
+      "required": true,
+      "title": "Instance URL",
+      "description": "The base address of your IsItDown UI edition, without a trailing slash.",
+      "default": "http://localhost:3000",
+      "placeholder": "http://localhost:3000"
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "required": false,
+      "title": "API Token",
+      "description": "Only needed when the instance sets API_TOKEN. Sent as a bearer token; read-only.",
+      "placeholder": "Optional"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.100.0",
+    "@raycast/utils": "^2.3.3",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint"
+  }
+}

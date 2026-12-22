@@ -743,6 +743,34 @@ applied — a missing file, a schema error, a literal credential, an unknown
 catalog id, both variables set — stops the boot with the reason in the log, and
 writes nothing.
 
+
+#### A demo with a past — `DEMO_SEED`
+
+`DEMO_SEED=true` fills an **empty** database with ninety days of made-up but
+realistic history (roadmap 10.13): a dozen catalog providers, a sample every
+three minutes, incidents that go from investigating to resolved with their
+updates, affected components, maintenance windows, chart annotations and a
+delivery log — so every view has something to show without waiting three
+months. For the public demo, the documentation's screenshots, or a look around.
+
+- `DEMO_SEED_VALUE=42` — the generator's seed (42 unless set). The same seed
+  writes the same history, so a screenshot taken of it stays the same.
+- `DEMO_SEED_LIVE=true` — the seeded providers read their real status pages
+  from then on. Without it they read a stand-in source, the `demo` adapter, which
+  carries the same made-up timeline on past the seed: the incident open at boot
+  resolves on schedule, the announced maintenance starts. A demo incident's
+  updates come from that timeline too, so with the live switch on they are not
+  found on the real page.
+
+The history ends at the moment of the first boot and is written once; a restart
+reads it again rather than seeding twice. A database that already holds a
+provider or a sample is refused with the reason in the log — point `DB_PATH` at
+a new file — as is `DEMO_SEED` together with `SEED_CONFIG` or `SEED_PROVIDERS`.
+
+```bash
+docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-latest
+```
+
 ### 3.3 Environment variables
 
 | Variable | Editions | `_FILE` | Default | Purpose |
@@ -839,6 +867,9 @@ writes nothing.
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
 | `SEED_CONFIG` | UI | | — | A `config.yml`-schema file seeded into an empty database on its first boot, then never read again ([3.2](#seeding-a-fresh-database--seed_config-and-seed_providers)). |
 | `SEED_PROVIDERS` | UI | | — | Catalog provider ids (`github,cloudflare`) seeded into an empty database on its first boot instead of a file. Not together with `SEED_CONFIG`. |
+| `DEMO_SEED` | UI | | — | `true` fills an empty database with ninety days of demo history on its first boot ([3.2](#a-demo-with-a-past--demo_seed)). Refuses a database with data. |
+| `DEMO_SEED_VALUE` | UI | | `42` | The demo generator's seed: the same value writes the same history. |
+| `DEMO_SEED_LIVE` | UI | | — | `true` makes the demo's providers read their real status pages instead of the made-up timeline. |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | The key being rotated out. A file it opens is re-encrypted with `SECRETS_KEY` at startup; remove it after that start. |
 | `API_TOKEN` | UI | ✓ | — | A read-only bearer token ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — leaves every route open, which is right for an instance bound to `127.0.0.1`. Set it and a request carrying it may `GET` from any host; writes stay local-only. |
