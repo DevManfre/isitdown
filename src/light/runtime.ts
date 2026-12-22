@@ -12,6 +12,7 @@ import { createLogger, parseLogLevel, type Logger } from "../core/logger.ts";
 import { createDispatcher } from "../core/notificationDispatcher.ts";
 import { readOutposts } from "../core/outpost.ts";
 import { createPoller } from "../core/poller.ts";
+import { createKumaPush, readKumaPush } from "../core/kumaPush.ts";
 import { readHeartbeatTarget } from "../core/outboundHeartbeat.ts";
 import { createScheduler, type Scheduler } from "../core/scheduler.ts";
 import { initTracing, tracer } from "../core/tracing.ts";
@@ -118,6 +119,8 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
 
   const poller = createPoller({ getAdapter, store, logger, outposts: readOutposts(options.env) });
   const mqttDiscovery = createMqttDiscovery(logger);
+  const kumaPush = createKumaPush(logger);
+  const kumaTargets = readKumaPush(options.env);
   // The state file keeps the message ids too, so an incident's updates can edit
   // the message its opening sent (roadmap 3.19).
   const dispatcher = createDispatcher({ logger, messageRefs: store, onSent: (record) => metrics.recordSent(record) });
@@ -139,6 +142,8 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
         failed: result.results.filter((entry) => !entry.ok).length,
       };
       await store.flush();
+      // Roadmap 7.13: started, not awaited. config.yml's map wins over KUMA_PUSH.
+      kumaPush.sync(current.kumaPush ?? kumaTargets, current, store, result);
       // Roadmap 7.6: Home Assistant's entities follow the fleet, when the mqtt
       // channel asks for it. After the state is on disk, so a broker that is
       // slow to answer never delays that write.
@@ -199,6 +204,7 @@ export async function buildLightRuntime(options: LightRuntimeOptions): Promise<L
       if (server !== undefined) await new Promise((resolve) => server?.close(resolve));
       scheduler.stop();
       await scheduler.settled();
+      await kumaPush.settled();
       // The last cycle's spans are the interesting ones when a container is
       // being stopped, so they are sent rather than dropped on the way out.
       await tracer().flush();

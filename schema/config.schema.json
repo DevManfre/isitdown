@@ -2014,6 +2014,17 @@
         }
       },
       "additionalProperties": false
+    },
+    "kumaPush": {
+      "description": "Uptime Kuma push monitors told up or down after every cycle, as target: push URL. A target is a provider id, group:<name>, tag:<name> or \"*\". Reference each URL as ${VAR}.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      }
     }
   },
   "required": [

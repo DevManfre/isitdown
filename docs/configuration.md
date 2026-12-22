@@ -899,6 +899,7 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `HEARTBEAT_URL` | both | ✓ | — | Pinged after every poll cycle that completed — IsItDown's own dead-man's switch ([3.39](#339-pinging-out--isitdowns-own-dead-mans-switch)). A Healthchecks.io or Uptime Kuma push URL. In the Light edition, `heartbeat.url` in `config.yml` wins. |
 | `HEARTBEAT_FAIL_URL` | both | ✓ | — | Pinged after a cycle that failed (unreadable config, locked database) — Healthchecks.io's `/fail` URL. |
 | `HEARTBEAT_METHOD` | both | | `GET` | `GET` or `POST`. `POST` sends a one-line text body: the cycle's summary, or why it failed. |
+| `KUMA_PUSH` | both | ✓ | — | Mirrors the fleet into Uptime Kuma push monitors after every cycle ([3.41](#341-mirroring-the-fleet-into-uptime-kuma)): `target=push URL` pairs, comma- or space-separated. In the Light edition, `kumaPush` in `config.yml` wins. |
 | `BACKUP_CRON` | UI | | — (off) | Scheduled backups: a five-field cron expression, read in the instance's time zone ([4.11](docker.md#411-scheduled-backups)). Wins over Settings → Data and locks the field there. |
 | `BACKUP_KEEP` | UI | | `7` | How many scheduled backups to keep, 1–365. Wins over the dashboard. |
 | `BACKUP_DIR` | UI | | `<data>/backups` | Where scheduled backups go. Mount it from another disk. |
@@ -3902,3 +3903,52 @@ upgraded). A row you remove stays removed. It is left out of a `config.yml`
 export ([3.2](#32-ui-edition--runtime-settings)), because the Light
 edition has no such provider, and an import never removes it. Its component
 names follow the notification language set when it was added.
+
+### 3.41 Mirroring the fleet into Uptime Kuma
+
+If the screen you watch is already Uptime Kuma, IsItDown can fill it (roadmap
+7.13): after every poll cycle it calls the push URL of one Kuma monitor per
+target, saying up or down. It is the opposite of reading a Kuma page
+as a provider, and it does not replace a notification
+channel: it repeats where things stand every cycle, changed or not, so routing
+rules, quiet hours and muting do not apply.
+
+1. In Uptime Kuma, add a monitor of type *Push* for each target. Set its
+   heartbeat interval longer than your poll interval: 300 seconds for the
+   default 3 minutes.
+2. Copy its push URL. The `?status=…` part may stay; it is replaced.
+3. Pair each target with its URL, in either edition's environment:
+
+```bash
+KUMA_PUSH=github=http://kuma.lan:3001/api/push/<token>,tag:critical=http://kuma.lan:3001/api/push/<token>
+```
+
+In the Light edition, the same in `config.yml`, which wins over the variable:
+
+```yaml
+kumaPush:
+  github: ${KUMA_GITHUB}
+  tag:critical: ${KUMA_CRITICAL}
+```
+
+A target is what a routing rule can name, except a single component: a provider
+id, `group:<name>`, `tag:<name>`, or `*` for the whole fleet. One monitor for
+"something critical is down" is therefore a tag on the providers that matter and
+`tag:critical` here.
+
+| IsItDown reads | Kuma is told |
+|---|---|
+| Operational | up |
+| Degraded | up, with the message saying so: the provider still works |
+| Partial or major outage | down, with the status and the open incident |
+| Unknown, or not read yet | nothing. If it lasts, Kuma's own alarm for a missing beat goes off |
+
+A tag, group or `*` monitor is down when any provider in it is, and its message
+names which. A provider's monitor also gets its page's answer time as the ping.
+
+Like the ping in [3.39](#339-pinging-out--isitdowns-own-dead-mans-switch), a beat
+never slows or breaks the cycle: it is not awaited and gives up after 5 seconds.
+A Kuma that does not answer is one warning per target, then quiet until it does.
+The log names the target and the host, never the URL, whose token is a
+credential. The egress policy does not apply, so a Kuma on the LAN needs no
+`EGRESS_ALLOW`.

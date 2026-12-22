@@ -14,6 +14,7 @@ import { createDispatcher } from "../core/notificationDispatcher.ts";
 import type { Notifier } from "../core/notifier.interface.ts";
 import { readOutposts } from "../core/outpost.ts";
 import { createPoller, type CycleResult } from "../core/poller.ts";
+import { createKumaPush, readKumaPush } from "../core/kumaPush.ts";
 import { readHeartbeatTarget } from "../core/outboundHeartbeat.ts";
 import { createScheduler, dispatchContextOf, type Scheduler } from "../core/scheduler.ts";
 import { initTracing, tracer } from "../core/tracing.ts";
@@ -276,6 +277,8 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const trust = createTrustService(db);
   const configSource = createDbConfigSource(db, options.env, logger);
   const mqttDiscovery = createMqttDiscovery(logger);
+  const kumaPush = createKumaPush(logger);
+  const kumaTargets = readKumaPush(options.env);
 
   const pushSubscriptions = createSqlitePushSubscriptionStore(db);
   /**
@@ -450,6 +453,8 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       // channel asks for it. After the dashboard's own event, since a broker
       // that is slow to answer must not hold the tabs back.
       const mirrored = await configSource.load();
+      // Roadmap 7.13: started, not awaited, and environment only here.
+      kumaPush.sync(kumaTargets, mirrored, store, result);
       await mqttDiscovery.sync(mirrored.channels, mirrored.services, store);
 
       await reportSlaBurn();
@@ -766,6 +771,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       drills.stop();
       scheduler.stop();
       await scheduler.settled();
+      await kumaPush.settled();
       // The last cycle's spans are the interesting ones when a container is
       // being stopped, so they are sent rather than dropped on the way out.
       await tracer().flush();

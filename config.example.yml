@@ -569,3 +569,12 @@ notifications:
 #   failUrl: ${HC_URL}/fail
 #   method: GET        # or POST, which sends a one-line summary
 
+# The fleet mirrored into Uptime Kuma: each target's push monitor is told up or
+# down after every poll cycle. A target is a provider id, group:<name>,
+# tag:<name>, or "*" for everything. Each URL carries a token, so keep it in the
+# environment. KUMA_PUSH does the same when this block is absent.
+#
+# kumaPush:
+#   github: ${KUMA_GITHUB}
+#   tag:critical: ${KUMA_CRITICAL}
+

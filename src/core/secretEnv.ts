@@ -74,6 +74,7 @@ export const SECRET_ENV_VARS = [
   // Outbound services
   "HEARTBEAT_URL",
   "HEARTBEAT_FAIL_URL",
+  "KUMA_PUSH",
   "BACKUP_S3_URL",
   "BACKUP_WEBDAV_URL",
   "OTEL_EXPORTER_OTLP_HEADERS",
