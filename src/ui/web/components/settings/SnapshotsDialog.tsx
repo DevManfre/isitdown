@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { ChangesDialog } from "@/components/settings/ChangesDialog.tsx";
 import { useSnapshotMutations, useSnapshots } from "@/hooks/queries.ts";
 import { formatRelative } from "@/lib/format.ts";
@@ -29,6 +30,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
  */
 export function SnapshotsDialog() {
   const { t, i18n } = useTranslation();
+  const managed = useManaged() !== null;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [notice, setNotice] = useState<Notice | undefined>(undefined);
@@ -120,7 +122,7 @@ export function SnapshotsDialog() {
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button type="button" variant="secondary" size="sm" onClick={() => review(snapshot)}>
+                    <Button type="button" variant="secondary" size="sm" disabled={managed} onClick={() => review(snapshot)}>
                       {t("action.restore")}
                     </Button>
                     <Button

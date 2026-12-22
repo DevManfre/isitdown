@@ -6,6 +6,7 @@ import { SettingsSection } from "@/components/SettingsSection.tsx";
 import { NumberSetting } from "@/components/settings/NumberSetting.tsx";
 import { Reveal } from "@/components/settings/Reveal.tsx";
 import { SECTION_CASCADE } from "@/components/settings/sectionCascade.ts";
+import { useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { useSettingsToastReport } from "@/components/settings/SettingsToasts.tsx";
 import { useSettingsMutation } from "@/hooks/queries.ts";
 import { useFieldProps } from "@/hooks/useBusy.tsx";
@@ -43,6 +44,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
   const { t } = useTranslation();
   const settingsMutation = useSettingsMutation();
   const fieldProps = useFieldProps();
+  const managed = useManaged();
   const [interval_, setInterval_] = useState<number | undefined>(undefined);
   const [timeout_, setTimeout_] = useState<number | undefined>(undefined);
   const [retries, setRetries] = useState<number | undefined>(undefined);
@@ -103,7 +105,11 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
     }
 
     toast("engine", undefined);
-    settingsMutation.mutate(next, {
+    // The three are saved together; one the followed file holds is left out, or
+    // the server would refuse the other two with it (roadmap 7.14).
+    const stored = { intervalMinutes: "pollIntervalMinutes", requestTimeoutSeconds: "requestTimeoutSeconds", maxRetries: "maxRetries" };
+    const free = Object.entries(next).filter(([key]) => managed?.settings.includes(stored[key as keyof typeof stored]) !== true);
+    settingsMutation.mutate(Object.fromEntries(free), {
       onSuccess: () =>
         toast("engine", { text: t("settings.saved"), tone: "ok" }),
       onError: (error) =>
@@ -198,6 +204,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
     >
       <SettingRow
         label={t("field.interval")}
+        setting="pollIntervalMinutes"
         description={t("field.interval.hint")}
         align="top"
       >
@@ -229,6 +236,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       </SettingRow>
       <SettingRow
         label={t("field.timeout")}
+        setting="requestTimeoutSeconds"
         description={t("field.timeout.hint")}
         align="top"
       >
@@ -260,6 +268,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       </SettingRow>
       <SettingRow
         label={t("field.adaptive")}
+        setting="adaptivePolling"
         description={t("field.adaptive.hint")}
         align="top"
       >
@@ -279,6 +288,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       <Reveal open={adaptivePolling}>
         <SettingRow
           label={t("field.adaptive-interval")}
+          setting="adaptiveIntervalMinutes"
           description={t("field.adaptive-interval.hint")}
           align="top"
         >
@@ -300,6 +310,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       </Reveal>
       <SettingRow
         label={t("field.calm-ceiling")}
+        setting="calmCeilingMinutes"
         description={t("field.calm-ceiling.hint")}
         align="top"
       >
@@ -320,6 +331,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       </SettingRow>
       <SettingRow
         label={t("field.confirm-samples")}
+        setting="confirmSamples"
         description={t("field.confirm-samples.hint")}
         align="top"
       >
@@ -340,6 +352,7 @@ export function EngineSection({ config }: { config: RuntimeConfigResponse }) {
       </SettingRow>
       <SettingRow
         label={t("field.retries")}
+        setting="maxRetries"
         description={t("field.retries.hint")}
         align="top"
       >

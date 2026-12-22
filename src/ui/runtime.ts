@@ -60,6 +60,7 @@ import { createSqlitePushSubscriptionStore, type SqlitePushSubscriptionStore } f
 import { loadSecretsFile, type SecretsFile } from "./secretsFile.ts";
 import { createSqliteStateStore } from "./sqliteStateStore.ts";
 import { seedFirstBoot, seedRequested } from "./firstBootSeed.ts";
+import { configSourceRequested, createManagedConfig, type ManagedConfig } from "./managedConfig.ts";
 import { demoRequested, useDemoSeed } from "./demoSeed.ts";
 import { createUpdateChecker, CHECK_INTERVAL_MS as UPDATE_CHECK_INTERVAL_MS, type UpdateChecker } from "./updateCheck.ts";
 import { ensureVapidKeys } from "./vapidKeys.ts";
@@ -144,6 +145,8 @@ export interface UiRuntimeCore {
    */
   revisions: RevisionService;
   configSource: ConfigSource;
+  /** The `config.yml` this installation follows, if any — roadmap 7.14. */
+  managed: ManagedConfig;
   scheduler: Scheduler;
   /** Fire drills — roadmap 15.10. */
   drills: FireDrills;
@@ -234,11 +237,26 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   if (preUpgrade !== null) logger.info("the database was copied before its schema upgrade", { backup: preUpgrade });
   // A seed the deploy asked for (roadmap 10.16) replaces the starter three.
   seedDefaults(db, {
-    providers: (options.seedProviders ?? true) && !seedRequested(options.env) && !demoRequested(options.env),
+    providers: (options.seedProviders ?? true) && !seedRequested(options.env) && !demoRequested(options.env) && !configSourceRequested(options.env),
   });
   // Roadmap 10.13: before the file/catalog seed, which a demo refuses to share
   // a database with — and on every boot of a demo database, for its adapter.
   useDemoSeed(db, options.env, logger);
+  // Roadmap 7.14. Created before the seed, whose variables it refuses to share
+  // a deploy with. Its callback runs only once the runtime below is up.
+  const managed = createManagedConfig({
+    db,
+    env: options.env,
+    logger,
+    onApplied: (report, trigger) => {
+      for (const id of report.added) void backfill.backfillOne(id);
+      if (trigger !== "request") {
+        void scheduler.triggerNow().catch((error: unknown) => {
+          logger.error("the cycle after a configuration change failed", { error: error instanceof Error ? error.message : String(error) });
+        });
+      }
+    },
+  });
   seedFirstBoot(db, options.env, logger);
   // Before the first cycle, like the plugins: a heartbeat provider row has to
   // resolve to its adapter on the first read (roadmap 2.5).
@@ -253,6 +271,8 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   // be had the container supplied it.
   const secretsPath = join(dirname(options.dbPath), "secrets.env");
   const secrets = await loadSecretsFile(secretsPath, options.env, logger);
+
+  if (managed.following) await managed.reconcile("boot");
 
   const store = createSqliteStateStore(db);
   /**
@@ -729,6 +749,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
     trustPairs,
     revisions,
     configSource,
+    managed,
     scheduler,
     drills,
     backfill,
@@ -766,6 +787,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       clearInterval(pruneTimer);
       clearInterval(updateCheckTimer);
       clearInterval(catalogFeedTimer);
+      managed.stop();
       backups.stop();
       mapLane.stop();
       drills.stop();

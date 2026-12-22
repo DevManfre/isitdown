@@ -34,7 +34,7 @@ import { configReleaseNotesRoutes } from "./config.releaseNotes.routes.ts";
 import { configChannelRoutes } from "./config.channels.routes.ts";
 import { configServiceRoutes } from "./config.services.routes.ts";
 import { configBackupRoutes } from "./config.backup.routes.ts";
-import { issues } from "./config.shared.ts";
+import { issues, refused } from "./config.shared.ts";
 
 /**
  * The delivery policy, patchable a field at a time. Partial at every level
@@ -201,6 +201,8 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
       // route of its own: the undo has to be visible on a page an operator
       // reloads tomorrow, not only in the seconds a toast lives for.
       removed: listRemovedServices(db),
+      // Roadmap 7.14: what the followed file owns, null when none is followed.
+      managed: runtime.managed.describe(),
     });
   });
 
@@ -225,7 +227,7 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
         return;
       }
     }
-    writeSettings(db, {
+    const writes = {
       ...(parsed.data.intervalMinutes === undefined
         ? {}
         : { pollIntervalMinutes: parsed.data.intervalMinutes }),
@@ -266,7 +268,9 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
         ? {}
         : { catalogFeedEnabled: parsed.data.catalogFeedEnabled }),
       ...deliveryPatch(parsed.data.delivery),
-    });
+    };
+    if (refused(res, runtime.managed.refusesSettings(Object.keys(writes)))) return;
+    writeSettings(db, writes);
     // Turning catalog updates on asks straight away rather than at the next
     // daily tick: the operator who flips it wants to see it work. Not awaited —
     // the save answers now, the check lands in the background.

@@ -744,6 +744,65 @@ catalog id, both variables set — stops the boot with the reason in the log, an
 writes nothing.
 
 
+#### Following a config.yml — `CONFIG_SOURCE`
+
+A seed is read once. To keep the configuration in Git and the dashboard in step
+with it (roadmap 7.14), name the file instead:
+
+- `CONFIG_SOURCE=/app/config/config.yml` — a mounted file in the Light edition's
+  schema ([3.1](#31-light-edition--configyml)), `include:` fragments too.
+- `CONFIG_SOURCE=https://raw.githubusercontent.com/<owner>/<repo>/<ref>/config.yml`
+  — the raw address of one file on a Git host; the address says which branch or
+  tag. `CONFIG_SOURCE_TOKEN` is sent as a Bearer token for a private repository.
+  `include:` is refused here: the file has to be one document.
+
+The file is applied at boot, as soon as a mounted file is saved, every five
+minutes (a remote file is only ever noticed this way), and on
+`POST /config/reconcile`. Each time, the database is brought to what the file
+says, all or nothing.
+
+**What the file states is read-only in the dashboard**, where it is marked
+**From the file**; everything it does not mention stays editable there. Settings
+opens with the file being followed, when it was last applied, and **Read
+again**. A write to something it manages is refused with `409` and the file's
+name.
+
+| In the file | Managed | When it leaves the file |
+|---|---|---|
+| A provider in `services` | the whole provider, except its mute and its star | removed as the dashboard removes: history kept, restorable for the grace period |
+| A channel in `notifications` | whether it is on, its variables, language and template | switched off, and editable again |
+| `routing`, `recipients` | the whole list | left as it is, and editable again |
+| A setting, or a block of `delivery` | that setting, or every field of that block | left as it is, and editable again |
+
+A provider you added in the dashboard is never touched, unless the file names
+the same id: then the file takes it over, history included. While a file is
+followed, importing a file and restoring a snapshot are refused, because the
+next reconcile would undo them. Every change the file makes is in the
+configuration history, under `config file`.
+
+A file that cannot be read or is not valid changes nothing: the last version
+that applied stays in force, the reason is in the log and in `GET /config` under
+`managed.error`. Only a first boot has nothing to fall back on, and stops with
+the reason.
+
+Credentials are `${VARIABLE}` references, as in an import; in a provider's own
+fields a reference is not expanded. `egress`, `heartbeat`, `kumaPush` and
+`history` are ignored: this edition reads the first three from its environment
+([3.3](#33-environment-variables)). Unset `CONFIG_SOURCE` and everything becomes
+editable again, as it stands.
+
+```yaml
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-latest
+    environment:
+      CONFIG_SOURCE: /app/config/config.yml
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - ./config:/app/config:ro    # the folder, so an editor's save is seen
+      - isitdown-data:/app/data
+```
+
 #### A demo with a past — `DEMO_SEED`
 
 `DEMO_SEED=true` fills an **empty** database with ninety days of made-up but
@@ -867,6 +926,8 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
 | `SEED_CONFIG` | UI | | — | A `config.yml`-schema file seeded into an empty database on its first boot, then never read again ([3.2](#seeding-a-fresh-database--seed_config-and-seed_providers)). |
 | `SEED_PROVIDERS` | UI | | — | Catalog provider ids (`github,cloudflare`) seeded into an empty database on its first boot instead of a file. Not together with `SEED_CONFIG`. |
+| `CONFIG_SOURCE` | UI | | — | A `config.yml` the dashboard follows from then on: a path, or the https address of the raw file on a Git host ([3.2](#following-a-configyml--config_source)). Not together with `SEED_*` or `DEMO_SEED`. |
+| `CONFIG_SOURCE_TOKEN` | UI | ✓ | — | Sent as `Authorization: Bearer` when `CONFIG_SOURCE` is an address, for a private repository. |
 | `DEMO_SEED` | UI | | — | `true` fills an empty database with ninety days of demo history on its first boot ([3.2](#a-demo-with-a-past--demo_seed)). Refuses a database with data. |
 | `DEMO_SEED_VALUE` | UI | | `42` | The demo generator's seed: the same value writes the same history. |
 | `DEMO_SEED_LIVE` | UI | | — | `true` makes the demo's providers read their real status pages instead of the made-up timeline. |

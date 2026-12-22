@@ -775,6 +775,65 @@ sconosciuto, entrambe le variabili impostate — ferma l'avvio con il motivo nel
 log, e non scrive niente.
 
 
+#### Seguire un config.yml — `CONFIG_SOURCE`
+
+Un seed si legge una volta sola. Per tenere la configurazione in Git e la
+dashboard allineata (roadmap 7.14), indica invece il file:
+
+- `CONFIG_SOURCE=/app/config/config.yml` — un file montato, nello schema della
+  Light ([3.1](#31-edizione-light--configyml)), compresi i frammenti di `include:`.
+- `CONFIG_SOURCE=https://raw.githubusercontent.com/<owner>/<repo>/<ref>/config.yml`
+  — l'indirizzo raw di un solo file su un host Git; il branch o il tag sta
+  nell'indirizzo. `CONFIG_SOURCE_TOKEN` viene inviato come token Bearer per un
+  repository privato. Qui `include:` viene rifiutato: il file dev'essere un
+  documento unico.
+
+Il file viene applicato all'avvio, appena un file montato viene salvato, ogni
+cinque minuti (un file remoto si nota solo così) e con `POST /config/reconcile`.
+Ogni volta il database viene portato a ciò che dice il file, tutto o niente.
+
+**Ciò che il file dichiara è in sola lettura nella dashboard**, dove è segnato
+con **Dal file**; tutto ciò che non nomina resta modificabile lì. Le
+Impostazioni si aprono con il file seguito, quando è stato applicato e **Rileggi
+ora**. Una scrittura su qualcosa che gestisce viene rifiutata con `409` e il
+nome del file.
+
+| Nel file | Gestito | Quando esce dal file |
+|---|---|---|
+| Un provider in `services` | tutto il provider, tranne il silenziamento e la stella | rimosso come fa la dashboard: storico conservato, ripristinabile per il periodo di grazia |
+| Un canale in `notifications` | se è attivo, le sue variabili, lingua e template | spento, e di nuovo modificabile |
+| `routing`, `recipients` | la lista intera | resta com'è, e torna modificabile |
+| Un'impostazione, o un blocco di `delivery` | quell'impostazione, o ogni campo di quel blocco | resta com'è, e torna modificabile |
+
+Un provider aggiunto dalla dashboard non viene mai toccato, a meno che il file
+nomini lo stesso id: allora passa al file, storico compreso. Mentre un file è
+seguito, importare un file e ripristinare uno snapshot vengono rifiutati, perché
+la riconciliazione successiva li annullerebbe. Ogni modifica fatta dal file è
+nella cronologia della configurazione, sotto `config file`.
+
+Un file che non si può leggere o non è valido non cambia niente: resta in vigore
+l'ultima versione applicata, e il motivo è nel log e in `GET /config` sotto
+`managed.error`. Solo il primo avvio non ha niente su cui ripiegare, e si ferma
+con il motivo.
+
+Le credenziali sono riferimenti `${VARIABILE}`, come in un import; nei campi di un
+provider un riferimento non viene espanso. `egress`, `heartbeat`, `kumaPush` e
+`history` vengono ignorati: questa edizione legge i primi tre dal suo ambiente
+([3.3](#33-variabili-dambiente)). Togli `CONFIG_SOURCE` e tutto torna
+modificabile, così com'è.
+
+```yaml
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-latest
+    environment:
+      CONFIG_SOURCE: /app/config/config.yml
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - ./config:/app/config:ro    # la cartella, così il salvataggio di un editor si vede
+      - isitdown-data:/app/data
+```
+
 #### Una demo con un passato — `DEMO_SEED`
 
 `DEMO_SEED=true` riempie un database **vuoto** con novanta giorni di storia
@@ -901,6 +960,8 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | Database SQLite. |
 | `SEED_CONFIG` | UI | | — | Un file nello schema del `config.yml` seminato in un database vuoto al primo avvio, poi mai più letto ([3.2](#pre-seminare-un-database-nuovo--seed_config-e-seed_providers)). |
 | `SEED_PROVIDERS` | UI | | — | Id di provider del catalogo (`github,cloudflare`) seminati in un database vuoto al primo avvio, al posto di un file. Non insieme a `SEED_CONFIG`. |
+| `CONFIG_SOURCE` | UI | | — | Un `config.yml` che la dashboard segue da lì in poi: un percorso, oppure l'indirizzo https del file raw su un host Git ([3.2](#seguire-un-configyml--config_source)). Non insieme a `SEED_*` o `DEMO_SEED`. |
+| `CONFIG_SOURCE_TOKEN` | UI | ✓ | — | Inviato come `Authorization: Bearer` quando `CONFIG_SOURCE` è un indirizzo, per un repository privato. |
 | `DEMO_SEED` | UI | | — | `true` riempie un database vuoto con novanta giorni di storia demo al primo avvio ([3.2](#una-demo-con-un-passato--demo_seed)). Rifiuta un database con dati. |
 | `DEMO_SEED_VALUE` | UI | | `42` | Il seme del generatore della demo: lo stesso valore scrive la stessa storia. |
 | `DEMO_SEED_LIVE` | UI | | — | `true` fa leggere ai provider della demo le loro vere pagine di stato invece della cronologia inventata. |

@@ -14,7 +14,7 @@ import {
   snapshotNameSchema,
   SnapshotNameTaken,
 } from "../configSnapshots.ts";
-import { issues } from "./config.shared.ts";
+import { issues, refused } from "./config.shared.ts";
 
 const discoverRequestSchema = z.object({
   files: z
@@ -151,12 +151,32 @@ export function configImportExportRoutes(runtime: UiRuntimeCore, router: Router)
     }
   });
 
+  /**
+   * Reads `CONFIG_SOURCE` again now — roadmap 7.14. 409 when no file is
+   * followed, 422 with the reason when it could not be applied: the
+   * configuration already in force is untouched.
+   */
+  router.post("/config/reconcile", async (_req, res) => {
+    if (runtime.managed.describe() === null) {
+      res.status(409).json({ error: { message: "CONFIG_SOURCE is not set: there is no file to read" } });
+      return;
+    }
+    try {
+      const { changes } = await runtime.managed.reconcile("request");
+      res.json({ changes, managed: runtime.managed.describe() });
+    } catch (error) {
+      res.status(422).json({ error: { message: error instanceof Error ? error.message : String(error) } });
+    }
+  });
+
   router.post("/config/import", (req, res) => {
     const source = yamlOf(req.body);
     if (source === null) {
       res.status(400).json({ error: { message: NO_YAML } });
       return;
     }
+
+    if (refused(res, runtime.managed.refuses("everything"))) return;
 
     let report;
     try {
@@ -222,6 +242,7 @@ export function configImportExportRoutes(runtime: UiRuntimeCore, router: Router)
    * replaces is saved first as a snapshot of its own, so this is undoable.
    */
   router.post("/config/snapshots/:id/restore", (req, res) => {
+    if (refused(res, runtime.managed.refuses("everything"))) return;
     const id = snapshotId(req.params["id"]);
     let restored;
     try {

@@ -160,5 +160,8 @@ export function configBackupRoutes(runtime: UiRuntimeCore, router: Router): void
       samples: report.tables["status_samples"] ?? 0,
     });
     res.json(report);
+    // The backup brought its own idea of what the file manages (roadmap 7.14);
+    // the file is still the one to say. A failure is logged by the reconcile.
+    if (runtime.managed.following) void runtime.managed.reconcile("request").catch(() => undefined);
   });
 }

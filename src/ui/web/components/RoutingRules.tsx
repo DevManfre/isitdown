@@ -348,6 +348,7 @@ export function RoutingRules({
   quietHours,
   onSave,
   saving = false,
+  readOnly = false,
 }: {
   routing: RoutingResponse;
   channels: DescribedChannel[];
@@ -365,6 +366,8 @@ export function RoutingRules({
    * real fix and a follow-up.
    */
   saving?: boolean;
+  /** The followed `config.yml` holds the rules: shown and tried, not edited (roadmap 7.14). */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const rules = routing.rules;
@@ -427,6 +430,7 @@ export function RoutingRules({
         // column of the panel, invisible until you thought to scroll sideways.
         // Stacked cards wrap instead of scrolling, and the fields read top to
         // bottom in the order the evaluator reads them.
+        <fieldset disabled={readOnly} className="contents">
         <ul data-testid="routing-rules" className="flex flex-col gap-3">
           {rules.map((rule, index) => {
             const shadow = shadowedBy(rules, index);
@@ -629,9 +633,10 @@ export function RoutingRules({
             );
           })}
         </ul>
+        </fieldset>
       )}
 
-      <div>
+      {!readOnly && <div>
         <Button
           ref={addRef}
           type="button"
@@ -644,7 +649,7 @@ export function RoutingRules({
         >
           {t("routing.add")}
         </Button>
-      </div>
+      </div>}
 
       {rules.length > 0 && (
         <DryRun rules={rules} channels={channels} services={services} quietHours={quietHours} />

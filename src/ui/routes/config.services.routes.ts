@@ -16,7 +16,7 @@ import {
   updateService,
 } from "../dbServices.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
-import { issues } from "./config.shared.ts";
+import { issues, refused } from "./config.shared.ts";
 import { rollback } from "../db/open.ts";
 
 const previewComponentsSchema = serviceDefinitionSchema.pick({
@@ -276,6 +276,7 @@ export function configServiceRoutes(runtime: UiRuntimeCore, router: Router): voi
       res.status(400).json({ error: { message: issues(parsed.error) } });
       return;
     }
+    if (refused(res, runtime.managed.refusesService(req.params.id, Object.keys(parsed.data)))) return;
     const existing = listServices(db).find(
       (service) => service.id === req.params.id,
     );
@@ -347,6 +348,9 @@ export function configServiceRoutes(runtime: UiRuntimeCore, router: Router): voi
       res.status(404).json({ error: { message: `unknown service: ${unknown.join(", ")}` } });
       return;
     }
+    const fields = [...Object.keys(patch), ...(addTags.length + removeTags.length > 0 ? ["tags"] : [])];
+    const managed = ids.map((id) => runtime.managed.refusesService(id, fields)).filter((reason) => reason !== null);
+    if (refused(res, managed.length === 0 ? null : managed.join("; "))) return;
     const problems: string[] = [];
     const writes = ids.map((id) => {
       const existing = byId.get(id)!;
@@ -403,6 +407,7 @@ export function configServiceRoutes(runtime: UiRuntimeCore, router: Router): voi
    * dashboard's undo affordance is only honest if it knows.
    */
   router.delete("/config/services/:id", (req, res) => {
+    if (refused(res, runtime.managed.refusesService(req.params.id))) return;
     const removedAt = new Date().toISOString();
     if (!softDeleteService(db, req.params.id, new Date(removedAt))) {
       res
@@ -438,6 +443,7 @@ export function configServiceRoutes(runtime: UiRuntimeCore, router: Router): voi
    * `GET /config/services/:id/impact` named.
    */
   router.delete("/config/services/:id/permanently", (req, res) => {
+    if (refused(res, runtime.managed.refusesService(req.params.id))) return;
     if (!purgeService(db, req.params.id)) {
       res
         .status(404)

@@ -424,6 +424,8 @@ export const importConfig = (yaml: string) =>
 /** What importing the file would change, without importing it (roadmap 5.9). */
 export const previewConfigImport = (yaml: string) =>
   request<ConfigDiff>("POST", "/config/import/preview", yaml, "text/yaml");
+/** Reads the followed `config.yml` again now (roadmap 7.14). */
+export const reconcileConfig = () => request<{ changes: number }>("POST", "/config/reconcile");
 /** Named configuration snapshots (roadmap 5.8). */
 export const getSnapshots = () =>
   request<{ snapshots: ConfigSnapshot[] }>("GET", "/config/snapshots");

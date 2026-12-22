@@ -767,6 +767,19 @@ export interface Recipient {
   channels: string[];
 }
 
+/** Mirrors `ManagedDescription` in `src/ui/managedConfig.ts` — roadmap 7.14. */
+export interface ManagedConfig {
+  source: string;
+  services: string[];
+  channels: string[];
+  settings: string[];
+  routing: boolean;
+  recipients: boolean;
+  appliedAt: string;
+  checkedAt: string;
+  error: string | null;
+}
+
 export interface RuntimeConfigResponse {
   polling: {
     intervalMinutes: number;
@@ -807,6 +820,8 @@ export interface RuntimeConfigResponse {
   catalogFeed?: CatalogFeedStatus;
   /** Roadmap 9.12: whether `PUBLIC_PAGE` is on. Optional for an older server. */
   publicPage?: { enabled: boolean };
+  /** The file this configuration follows, null without one. Optional for an older server. */
+  managed?: ManagedConfig | null;
 }
 
 /** Mirrors `CatalogFeedState` in `src/ui/catalogFeed.ts`, plus whether the option is on. */

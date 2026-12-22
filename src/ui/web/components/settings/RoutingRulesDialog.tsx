@@ -38,12 +38,15 @@ export function RoutingRulesDialog({
   channels,
   services,
   quietHours,
+  readOnly = false,
 }: {
   routing: RoutingResponse;
   channels: DescribedChannel[];
   services: { id: string; name: string; group?: string | null; tags?: string[] | null; components?: { id: string; name: string }[] }[];
   /** The window the dry run evaluates with — see `DryRun` in RoutingRules. */
   quietHours?: QuietHoursPolicy | undefined;
+  /** The followed `config.yml` holds the rules (roadmap 7.14). */
+  readOnly?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { setDialogOpen } = useBusyControls();
@@ -143,7 +146,7 @@ export function RoutingRulesDialog({
     >
       <DialogTrigger asChild>
         <Button type="button" variant="secondary" size="sm">
-          {t("action.edit-rules")}
+          {t(readOnly ? "action.view" : "action.edit-rules")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-[min(48rem,calc(100vw-2rem))]">
@@ -169,6 +172,7 @@ export function RoutingRulesDialog({
               return save.mutateAsync(rules);
             }}
             saving={save.isPending}
+            readOnly={readOnly}
           />
         </DialogBody>
         {/* Every edit saves itself, so there is nothing to confirm — the
@@ -179,9 +183,11 @@ export function RoutingRulesDialog({
             <Button type="button" variant="outline" size="sm" disabled={routing.rules.length === 0} onClick={() => void copy()}>
               {t("routing.copy")}
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setPasting(true)}>
-              {t("routing.paste")}
-            </Button>
+            {!readOnly && (
+              <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setPasting(true)}>
+                {t("routing.paste")}
+              </Button>
+            )}
             <span role="status" className={cn("text-sm", notice?.failed === true ? "text-destructive" : "text-muted-foreground")}>
               {notice?.text}
             </span>

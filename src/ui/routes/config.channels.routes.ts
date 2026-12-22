@@ -20,7 +20,7 @@ import {
 import { TEMPLATE_MAX_LENGTH } from "../../notifiers/template.ts";
 import { noteInstallEvent } from "../installHealth.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
-import { issues } from "./config.shared.ts";
+import { issues, refused } from "./config.shared.ts";
 
 const channelPatchSchema = z.object({
   enabled: z.boolean().optional(),
@@ -65,6 +65,7 @@ export function configChannelRoutes(runtime: UiRuntimeCore, router: Router): voi
         .json({ error: { message: `unknown channel: ${req.params.id}` } });
       return;
     }
+    if (refused(res, runtime.managed.refusesChannel(req.params.id))) return;
     try {
       updateChannel(db, req.params.id, parsed.data);
     } catch (error) {
@@ -275,6 +276,8 @@ export function configChannelRoutes(runtime: UiRuntimeCore, router: Router): voi
       return;
     }
 
+    if (refused(res, runtime.managed.refuses("routing"))) return;
+
     const known = new Set(listChannels(db).map((channel) => channel.id));
     for (const [index, rule] of parsed.data.rules.entries()) {
       for (const channel of rule.channels) {
@@ -314,6 +317,7 @@ export function configChannelRoutes(runtime: UiRuntimeCore, router: Router): voi
       res.status(400).json({ error: { message: issues(parsed.error) } });
       return;
     }
+    if (refused(res, runtime.managed.refuses("recipients"))) return;
     try {
       replaceRecipients(db, parsed.data.recipients);
     } catch (error) {

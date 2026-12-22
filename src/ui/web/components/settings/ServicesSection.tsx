@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { ServiceDialog } from "@/components/ServiceDialog.tsx";
 import { SettingsSection } from "@/components/SettingsSection.tsx";
 import { SECTION_CASCADE } from "@/components/settings/sectionCascade.ts";
+import { useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { ServiceRow } from "@/components/settings/ServiceRow.tsx";
 import { BulkEditDialog } from "@/components/settings/BulkEditDialog.tsx";
 import { isMuted } from "@/lib/mute.ts";
@@ -44,6 +45,7 @@ export function ServicesSection({
   removedCount: number;
 }) {
   const { t } = useTranslation();
+  const managed = useManaged();
   // One provider's actions open at a time, same rule as the channel rows: every
   // row expanded is the layout this replaced.
   const [openService, setOpenService] = useState<string | undefined>(undefined);
@@ -152,7 +154,7 @@ export function ServicesSection({
                 size="sm"
                 variant="ghost"
                 className="h-7 px-3 text-xs"
-                onClick={() => setSelected(shownServices.map((service) => service.id))}
+                onClick={() => setSelected(shownServices.map((service) => service.id).filter((id) => managed?.services.includes(id) !== true))}
               >
                 {t("bulk.select-shown")}
               </Button>

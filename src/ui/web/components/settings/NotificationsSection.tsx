@@ -9,6 +9,7 @@ import {
   channelRank,
 } from "@/components/settings/ChannelRow.tsx";
 import { FireDrillRow } from "@/components/settings/FireDrillRow.tsx";
+import { useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { MessagePreviewDialog } from "@/components/settings/MessagePreviewDialog.tsx";
 import { RecipientsDialog } from "@/components/settings/RecipientsDialog.tsx";
 import { RoutingRulesDialog } from "@/components/settings/RoutingRulesDialog.tsx";
@@ -56,6 +57,7 @@ export function NotificationsSection({
 }) {
   const { t } = useTranslation();
   const { query } = useSettingsChrome();
+  const managed = useManaged();
   const [openChannel, setOpenChannel] = useState<string | undefined>(undefined);
   // Ten channels, seven of them typically never configured. The list leads with
   // what can actually send and keeps the rest behind one row.
@@ -136,6 +138,7 @@ export function NotificationsSection({
       <SettingRow
         label={t("settings.routing")}
         description={t("settings.routing.hint")}
+        fromFile={managed?.routing === true}
         meta={t("settings.routing.count", {
           count: config.routing.rules.length,
         })}
@@ -146,6 +149,7 @@ export function NotificationsSection({
           channels={config.channels}
           services={config.services}
           quietHours={quietHours}
+          readOnly={managed?.routing === true}
         />
       </SettingRow>
 
@@ -154,10 +158,11 @@ export function NotificationsSection({
       <SettingRow
         label={t("settings.recipients")}
         description={t("settings.recipients.hint")}
+        fromFile={managed?.recipients === true}
         meta={t("settings.recipients.count", { count: (config.recipients ?? []).length })}
         align="top"
       >
-        <RecipientsDialog recipients={config.recipients ?? []} channels={config.channels} />
+        <RecipientsDialog recipients={config.recipients ?? []} channels={config.channels} readOnly={managed?.recipients === true} />
       </SettingRow>
 
       {/* Roadmap 15.10, last: the rules above say what should happen when
