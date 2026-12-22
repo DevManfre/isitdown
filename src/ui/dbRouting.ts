@@ -14,7 +14,7 @@ import {
 import type { Recipient } from "../core/configSource.interface.ts";
 import type { Logger } from "../core/logger.ts";
 import type { RoutingRule } from "../core/routing.ts";
-import { rollback } from "./db/open.ts";
+import { savepoint } from "./db/open.ts";
 import { listChannels } from "./dbChannels.ts";
 
 const routingRowSchema = z.object({
@@ -101,8 +101,8 @@ export function replaceRoutingRules(
   // previous rules in place, not an empty table.
   const validated = routingRulesSchema.parse(rules);
 
-  db.exec("BEGIN");
-  try {
+  // A savepoint, not a BEGIN: a seed or a reconcile writes a whole file as one.
+  savepoint(db, "replace_routing", () => {
     db.exec("DELETE FROM routing_rules");
     const insert = db.prepare(
       "INSERT INTO routing_rules (position, provider, classes, min_severity, channels) VALUES (?, ?, ?, ?, ?)",
@@ -116,11 +116,7 @@ export function replaceRoutingRules(
         JSON.stringify(rule.channels),
       );
     });
-    db.exec("COMMIT");
-  } catch (error) {
-    rollback(db);
-    throw error;
-  }
+  });
 }
 
 const recipientRowSchema = z.object({ id: z.string(), name: z.string(), channels: z.string() });
@@ -167,18 +163,13 @@ export function replaceRecipients(db: DatabaseSync, recipients: Recipient[]): vo
     }
   }
 
-  db.exec("BEGIN");
-  try {
+  savepoint(db, "replace_recipients", () => {
     db.exec("DELETE FROM recipients");
     const insert = db.prepare("INSERT INTO recipients (id, position, name, channels) VALUES (?, ?, ?, ?)");
     validated.forEach((recipient, index) => {
       insert.run(recipient.id, index, recipient.name, JSON.stringify(recipient.channels));
     });
-    db.exec("COMMIT");
-  } catch (error) {
-    rollback(db);
-    throw error;
-  }
+  });
 }
 
 /** The API shape, mirroring `describeChannels`. */
