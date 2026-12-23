@@ -23,7 +23,7 @@
 # output is plain JavaScript, identical on every architecture, so an arm64
 # release compiles natively and copies the result across instead of running
 # npm ci, tsc and Vite under QEMU — which was most of the release's wall clock.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -43,7 +43,7 @@ COPY CHANGELOG.md ./
 #
 # Production dependencies. All pure JavaScript (the SQLite is node:sqlite), so
 # they are built once on the build machine and copied into any architecture.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS prod-deps
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
@@ -53,7 +53,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 # of /out lands them where the loader looks. The file capability is not copied
 # (COPY drops xattrs), so ping uses an unprivileged ICMP socket — which a
 # container allows by default, and which needs no capability at all.
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS tools
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS tools
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping \
@@ -68,7 +68,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping \
 # it runs on a base with no node_modules and no shell. Sign-in is the
 # operator's: a token from `claude setup-token`, saved in Settings → AI
 # implementation. Without the flag this stage leaves an empty directory.
-FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS claude-code
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS claude-code
 ARG WITH_CLAUDE_CODE=false
 # Unpinned on purpose: an opt-in local build that follows the current CLI, never
 # part of the published image, so hadolint's version-pin rule does not apply.
@@ -76,7 +76,7 @@ ARG WITH_CLAUDE_CODE=false
 RUN mkdir -p /opt/claude-code && if [ "$WITH_CLAUDE_CODE" = "true" ]; then npm install -g --prefix /opt/claude-code @anthropic-ai/claude-code && npm cache clean --force; fi
 
 # The state directories, owned by 1000 so a fresh named volume inherits that.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS dirs
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS dirs
 RUN mkdir -p /out/app/config /out/app/data && chown -R 1000:1000 /out/app
 
 # --- Light edition -------------------------------------------------------------
