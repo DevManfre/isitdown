@@ -198,6 +198,10 @@ test("the maintenance calendar carries upcoming windows, filtered to the provide
     const one = await app.get(`/feeds/maintenances.ics?provider=${first},not-a-provider`);
     assert.equal(one.text.split("BEGIN:VEVENT").length - 1, 1);
     assert.match(one.text, new RegExp(`UID:${first}-maintenance-${first}-m1@isitdown`));
+
+    const repeated = await app.get(`/feeds/maintenances.ics?provider=${first}&provider=not-a-provider`);
+    assert.equal(repeated.status, 200);
+    assert.equal(repeated.text.split("BEGIN:VEVENT").length - 1, ids.length, "a repeated parameter narrows nothing");
   } finally {
     await app.close();
   }

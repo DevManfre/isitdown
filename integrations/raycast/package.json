@@ -50,7 +50,7 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.100.0",
+    "@raycast/api": "^2.18.1",
     "@raycast/utils": "^2.3.3",
     "zod": "^4.0.0"
   },

@@ -407,7 +407,7 @@
       "id": "gitpod",
       "name": "Gitpod",
       "adapter": "statuspage",
-      "baseUrl": "https://www.gitpodstatus.com"
+      "baseUrl": "https://onastatus.com"
     },
     {
       "id": "grafana-cloud",
