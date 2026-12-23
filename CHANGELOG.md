@@ -4,7 +4,46 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.71.0 — 2026-12-23
+
+### VISUAL
+
+- ⚡️ draw frames in parallel and never wait forever
+- 🐛 run entry fades on the main thread while capturing
+
+### BUNDLE
+
+- 🔨 raise the JS budgets for shared layouts and file-managed settings
+
+### TESTS
+
+- 🐛 stop reading arrow types as copy typed into JSX
+
+### COMPLEXITY
+
+- 🔧 raise the config key and env var ceilings
+
+### CONFIG
+
+- ✨ follow a config.yml from a file or a Git host
+
+### DASHBOARDS
+
+- ✨ share layouts and routing rules by copy and paste
+
+### KUMA
+
+- ✨ mirror the fleet into Uptime Kuma push monitors
+
+### SEED
+
+- 🐛 let a seeded config carry routing rules and recipients
+
 ## v2.70.0 — 2026-12-22
+
+### RELEASE
+
+- 🔖 bump the version to 2.70.0
 
 ### INTEGRATIONS
 
