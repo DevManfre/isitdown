@@ -168,10 +168,11 @@ export interface AppChatopsSettings {
  * Slack and Discord chatops, each on when its token is set.
  *
  * No `*_CHATOPS` switch, unlike Telegram: there the bot token already exists
- * for alerts, so commands need a second yes. `SLACK_APP_TOKEN` and
- * `DISCORD_BOT_TOKEN` exist for nothing but commands — setting one *is* the
- * yes. The channel list has no default for the same reason: both channels
- * alert through a webhook, which names no channel the process could trust.
+ * for alerts, so commands need a second yes. `SLACK_APP_TOKEN` exists for
+ * nothing but commands, and `DISCORD_BOT_TOKEN` for commands and the channel
+ * topic (roadmap 7.12), which names its own channel. The channel list has no
+ * default for the same reason: both channels alert through a webhook, which
+ * names no channel the process could trust.
  */
 export function readAppChatopsSettings(env: NodeJS.ProcessEnv): {
   slack: AppChatopsSettings | null;
@@ -269,7 +270,10 @@ export async function createChatops(runtime: UiRuntimeCore): Promise<Chatops | n
   }
   if (apps.discord !== null) {
     if (apps.discord.allowedChannelIds.length === 0) {
-      runtime.logger.warn("DISCORD_BOT_TOKEN is set but DISCORD_COMMAND_CHANNEL_IDS names no channel, so nothing is listening");
+      // A token set for the topic alone (roadmap 7.12) is not a mistake.
+      if ((runtime.env["DISCORD_TOPIC_CHANNEL_ID"] ?? "").trim() === "") {
+        runtime.logger.warn("DISCORD_BOT_TOKEN is set but DISCORD_COMMAND_CHANNEL_IDS names no channel, so nothing is listening");
+      }
     } else {
       const locale = localeOf("discord");
       bots.push(
