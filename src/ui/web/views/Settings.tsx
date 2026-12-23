@@ -22,6 +22,7 @@ import {
   SettingsToolbar,
   useSettingsChrome,
 } from "@/components/settings/SettingsChrome.tsx";
+import { ManagedBanner, ManagedProvider } from "@/components/settings/ManagedByFile.tsx";
 import { SettingsNav } from "@/components/settings/SettingsNav.tsx";
 import {
   SettingsToastsProvider,
@@ -72,6 +73,7 @@ function SettingsView() {
     // Not centred as a pair: the rail belongs against the view's own left
     // edge, under the page title, rather than floating in the gutter between
     // the sidebar and a centred column.
+    <ManagedProvider value={config.managed ?? null}>
     <div className="flex w-full gap-10">
       {open !== undefined && (
         <SettingsNav categories={categories} active={open} />
@@ -106,6 +108,8 @@ function SettingsView() {
             </div>
           )}
         </div>
+
+        <ManagedBanner />
 
         {open === undefined && query.trim() === "" && <InstallHealth />}
 
@@ -163,6 +167,7 @@ function SettingsView() {
           )}
       </div>
     </div>
+    </ManagedProvider>
   );
 }
 

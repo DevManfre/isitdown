@@ -12,16 +12,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
+import { PasteJsonDialog, type Parsed } from "@/components/PasteJsonDialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useDashboardAdmin, useDashboards, useStatusChrome } from "@/hooks/queries.ts";
 import { useBusyControls } from "@/hooks/useBusy.tsx";
 import * as api from "@/lib/api.ts";
+import { copyText } from "@/lib/clipboard.ts";
 import { formatList } from "@/lib/format.ts";
-import type { DashboardSummary, RemovedDashboard } from "@/lib/types.ts";
+import type { DashboardResponse, DashboardSummary, RemovedDashboard } from "@/lib/types.ts";
 import type { DashboardLayout } from "../../../dashboardLayout.ts";
 import { ROUTE_PATHS } from "../../../routePaths.ts";
+import { WIDGETS } from "@/widgets/registry.tsx";
 
 /** Mirrors the server's ceilings (dashboardStore.ts); the server still enforces both. */
 export const MAX_DASHBOARDS = 20;
@@ -42,7 +45,9 @@ export type DashboardCommand =
   | { kind: "rename"; id: string }
   | { kind: "delete"; id: string }
   | { kind: "duplicate"; id: string }
-  | { kind: "home"; id: string };
+  | { kind: "home"; id: string }
+  | { kind: "copy-layout"; id: string }
+  | { kind: "paste-layout"; id: string };
 
 export function dashboardCommand(command: DashboardCommand): void {
   window.dispatchEvent(new CustomEvent<DashboardCommand>(COMMAND_EVENT, { detail: command }));
@@ -66,12 +71,17 @@ const EMPTY_LAYOUT: DashboardLayout = { version: 1, widgets: [] };
 
 interface Notice {
   text: string;
-  undo?: RemovedDashboard;
+  undo?: () => void;
+  failed?: boolean;
 }
 
 /** A picked file, read and checked enough to preview; the server checks it in full. */
+interface ExportBody {
+  name: string;
+  layout: DashboardLayout;
+}
 type ImportFile =
-  | { ok: true; fileName: string; body: { name: string; layout: DashboardLayout } }
+  | { ok: true; fileName: string; body: ExportBody }
   | { ok: false; fileName: string; reason: "unreadable" | "not-export" };
 
 function readExport(fileName: string, text: string): ImportFile {
@@ -91,7 +101,7 @@ function readExport(fileName: string, text: string): ImportFile {
   ) {
     return { ok: false, fileName, reason: "not-export" };
   }
-  return { ok: true, fileName, body: parsed as { name: string; layout: DashboardLayout } };
+  return { ok: true, fileName, body: parsed as ExportBody };
 }
 
 /** Provider ids a layout names, in widget order, once each. */
@@ -134,7 +144,7 @@ export function DashboardActions() {
     setDialog(null);
     setDialogOpen(false);
   };
-  const done = (text: string, undo?: RemovedDashboard): void => setNotice(undo === undefined ? { text } : { text, undo });
+  const done = (text: string, undo?: () => void): void => setNotice(undo === undefined ? { text } : { text, undo });
 
   /** The layout to copy: whatever that dashboard draws, read through its own cache. */
   const layoutOf = (id: string): Promise<DashboardLayout> =>
@@ -155,6 +165,16 @@ export function DashboardActions() {
             void navigate(dashboardPath(created.id));
           })
           .catch((cause: unknown) => done(t("dashboards.failed", { error: failed(cause) })));
+        return;
+      }
+      if (command.kind === "copy-layout") {
+        void api
+          .getDashboardExport(command.id)
+          .then((file) => copyText(JSON.stringify(file, null, 2)))
+          .then((copied) =>
+            setNotice(copied ? { text: t("dashboards.done.copied") } : { text: t("paste.no-clipboard"), failed: true }),
+          )
+          .catch((cause: unknown) => setNotice({ text: t("dashboards.failed", { error: failed(cause) }), failed: true }));
         return;
       }
       if (command.kind === "home") {
@@ -225,7 +245,7 @@ export function DashboardActions() {
     admin.remove.mutate(id, {
       onSuccess: (removed) => {
         close();
-        done(t("dashboards.done.deleted", { name: removed.name }), removed);
+        done(t("dashboards.done.deleted", { name: removed.name }), () => undo(removed));
         // Off the page that no longer exists, onto home — wherever it moved to.
         void navigate(ROUTE_PATHS.overview);
       },
@@ -254,6 +274,60 @@ export function DashboardActions() {
       },
       onError: (cause) => done(t("dashboards.failed", { error: failed(cause) })),
     });
+  };
+
+  /** What the pasted file says, in the words the file picker uses. */
+  const parseLayout = (text: string): Parsed<ExportBody> => {
+    const read = readExport("", text);
+    if (read.ok) return { ok: true, value: read.body };
+    return { ok: false, error: t(read.reason === "unreadable" ? "paste.unreadable" : "dashboards.paste.not-export") };
+  };
+  const applyLayout = async (id: string, layout: DashboardLayout): Promise<void> => {
+    // Read fresh: what is replaced is what Undo has to put back.
+    const before = await api.getDashboard(id);
+    const written = await api.putDashboard(id, layout, before.updatedAt);
+    if (written.kind === "conflict") throw new Error(t("dashboards.paste.conflict"));
+    refreshLayout(written.dashboard);
+    close();
+    done(t("dashboards.done.pasted", { name: before.name }), () => void restoreLayout(before, written.dashboard.updatedAt));
+    void navigate(dashboardPath(id));
+  };
+  const restoreLayout = async (before: DashboardResponse, updatedAt: string): Promise<void> => {
+    setNotice(null);
+    try {
+      // The built-in layout is the absence of a saved one, so it is reset, not written.
+      const back: api.DashboardSave = before.isDefault
+        ? { kind: "saved", dashboard: await api.resetDashboard(before.id) }
+        : await api.putDashboard(before.id, before.layout, updatedAt);
+      if (back.kind === "conflict") throw new Error(t("dashboards.paste.conflict"));
+      refreshLayout(back.dashboard);
+      done(t("dashboards.done.layout-restored", { name: before.name }));
+    } catch (cause) {
+      setNotice({ text: t("dashboards.failed", { error: failed(cause) }), failed: true });
+    }
+  };
+  const refreshLayout = (dashboard: DashboardResponse): void => {
+    client.setQueryData(["dashboard", dashboard.id], dashboard);
+    void client.invalidateQueries({ queryKey: ["dashboards"] });
+  };
+  const layoutPreview = (body: ExportBody) => {
+    const gone = providersNamed(body.layout).filter((id) => !known.has(id));
+    return (
+      <div className="flex flex-col gap-1 rounded-md border border-border px-3.5 py-3 text-sm">
+        <span>{t("dashboards.paste.preview", { name: body.name, count: body.layout.widgets.length, target: target?.name ?? "" })}</span>
+        <span className="text-xs text-muted-foreground">
+          {formatList(
+            i18n.language,
+            body.layout.widgets.map(({ type }) => (Object.hasOwn(WIDGETS, type) ? t(WIDGETS[type].titleKey) : type)),
+          )}
+        </span>
+        {gone.length > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {t("dashboards.import.missing", { count: gone.length, providers: formatList(i18n.language, gone) })}
+          </span>
+        )}
+      </div>
+    );
   };
 
   const target = dialog !== null && "id" in dialog ? byId(dialog.id) : undefined;
@@ -291,7 +365,7 @@ export function DashboardActions() {
 
   return (
     <>
-      <Dialog open={dialog !== null} onOpenChange={(next) => !next && close()}>
+      <Dialog open={dialog !== null && dialog.kind !== "paste-layout"} onOpenChange={(next) => !next && close()}>
         <DialogContent>
           {dialog?.kind === "create" && (
             <form
@@ -473,13 +547,26 @@ export function DashboardActions() {
         </DialogContent>
       </Dialog>
 
+      {dialog?.kind === "paste-layout" && target !== undefined && (
+        <PasteJsonDialog
+          title={t("dashboards.paste.title")}
+          description={t("dashboards.paste.hint")}
+          label={t("paste.label")}
+          confirmLabel={t("dashboards.paste.confirm")}
+          parse={parseLayout}
+          preview={layoutPreview}
+          onApply={({ layout }) => applyLayout(target.id, layout)}
+          onClose={close}
+        />
+      )}
+
       <div
         role="status"
         className="pointer-events-none fixed right-4 bottom-20 z-50 flex justify-end md:right-8 md:bottom-8"
       >
         {notice !== null && (
           <div className="anim-fade pointer-events-auto flex items-center gap-3 rounded-xl border border-border bg-popover px-4 py-3 text-sm shadow-lg">
-            <Check aria-hidden="true" className="size-4 text-[var(--status-operational)]" />
+            {notice.failed !== true && <Check aria-hidden="true" className="size-4 text-[var(--status-operational)]" />}
             <span>{notice.text}</span>
             {notice.undo !== undefined && (
               <Button
@@ -488,7 +575,7 @@ export function DashboardActions() {
                 size="sm"
                 className="text-primary"
                 disabled={admin.restore.isPending}
-                onClick={() => undo(notice.undo as RemovedDashboard)}
+                onClick={notice.undo}
               >
                 {t("dashboards.undo")}
               </Button>

@@ -149,6 +149,14 @@ export function DashboardMenu() {
               {t("dashboards.action.export")}
             </a>
           </DropdownMenuItem>
+          {/* Roadmap 14.11: the same file by way of the clipboard. Pasting
+              replaces this dashboard's layout, where importing makes a new one. */}
+          <DropdownMenuItem onSelect={() => dashboardCommand({ kind: "copy-layout", id: current.id })}>
+            {t("dashboards.action.copy-layout")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => dashboardCommand({ kind: "paste-layout", id: current.id })}>
+            {t("dashboards.action.paste-layout")}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"

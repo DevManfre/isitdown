@@ -350,6 +350,11 @@ export function updateService(
   return result.changes > 0;
 }
 
+/** The two fields a patch can set but not unset, for a file that no longer states them. */
+export function clearServiceField(db: DatabaseSync, id: string, field: "options" | "authority"): void {
+  db.prepare(`UPDATE services SET ${field} = NULL WHERE id = ?`).run(id);
+}
+
 export interface ServiceImpact {
   samples: number;
   componentSamples: number;

@@ -16,6 +16,7 @@ import { BackupScheduleRow } from "@/components/settings/BackupScheduleRow.tsx";
 import { CatalogUpdatesRow } from "@/components/settings/CatalogUpdatesRow.tsx";
 import { OperatorSeriesRows } from "@/components/settings/OperatorSeriesRows.tsx";
 import { UsageReportRow } from "@/components/settings/UsageReportRow.tsx";
+import { useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { NumberSetting } from "@/components/settings/NumberSetting.tsx";
 import { SECTION_CASCADE } from "@/components/settings/sectionCascade.ts";
 import { useSettingsToastReport } from "@/components/settings/SettingsToasts.tsx";
@@ -47,6 +48,7 @@ export function DataSection({
   storage: StorageReport | undefined;
 }) {
   const { t, i18n } = useTranslation();
+  const managed = useManaged() !== null;
   const settingsMutation = useSettingsMutation();
   const storageMaintenance = useStorageMaintenance();
   const restoreBackup = useRestoreBackup();
@@ -319,6 +321,7 @@ export function DataSection({
       <SettingRow
         label={t("settings.backup.label")}
         description={t("settings.backup.hint")}
+        status={managed ? <span className="text-muted-foreground">{t("managed.import-off")}</span> : undefined}
         align="top"
       >
         <Button asChild variant="outline" size="sm">
@@ -339,6 +342,7 @@ export function DataSection({
           type="file"
           accept=".yml,.yaml,text/yaml"
           aria-label={t("settings.backup.import")}
+          disabled={managed}
           className="h-8 w-56 cursor-pointer py-1 text-xs"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -371,6 +375,7 @@ export function DataSection({
       <SettingRow
         label={t("config.snapshots.label")}
         description={t("config.snapshots.hint")}
+        status={managed ? <span className="text-muted-foreground">{t("managed.restore-off")}</span> : undefined}
         align="top"
       >
         <SnapshotsDialog />

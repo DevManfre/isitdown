@@ -858,6 +858,12 @@ export function useConfigImport() {
   return useMutation({ mutationFn: api.importConfig, onSuccess: invalidate });
 }
 
+export function useReconcileConfig() {
+  const invalidate = useInvalidateAll();
+  // On a refusal too: the reason it failed is part of what `GET /config` says.
+  return useMutation({ mutationFn: api.reconcileConfig, onSettled: invalidate });
+}
+
 /** The diff an import file would make — a mutation: two clicks, two reads. */
 export function useConfigImportPreview() {
   return useMutation({ mutationFn: api.previewConfigImport });

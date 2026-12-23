@@ -1,4 +1,4 @@
-import { query, path, json, ref, ok, notFound, badRequest, media } from "./shared.ts";
+import { query, path, json, ref, ok, notFound, badRequest, media, managedByFile } from "./shared.ts";
 import type { Json } from "./shared.ts";
 import { THEME_MODES } from "../themeModes.ts";
 import { availableLocales as notificationLocales } from "../../core/i18n/index.ts";
@@ -105,7 +105,7 @@ export const operationsPaths: Json = {
           },
         }),
       },
-      responses: { "200": ok(ref("OperationsPreferences")), "400": badRequest },
+      responses: { "409": managedByFile, "200": ok(ref("OperationsPreferences")), "400": badRequest },
     },
   },
   "/debug/adapters": {

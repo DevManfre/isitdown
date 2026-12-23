@@ -69,7 +69,8 @@ test("no english copy is typed straight into JSX", async () => {
     // One, not two: the two-word minimum was the second reason dialog.tsx's
     // "Close" went unseen for the whole port — a single-word button label is
     // the most common literal there is, and every one of them is copy.
-    for (const match of source.matchAll(/>\s*([A-Z][a-z]+(?: [a-z]+)*)\s*</g)) {
+    // Not after `=`: an arrow type, `=> Promise<void>`, closes no tag.
+    for (const match of source.matchAll(/(?<!=)>\s*([A-Z][a-z]+(?: [a-z]+)*)\s*</g)) {
       const text = (match[1] as string).trim();
       if (!ALLOWED.has(text)) offenders.push(`${file}: "${text}"`);
     }

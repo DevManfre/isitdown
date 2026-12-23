@@ -60,6 +60,8 @@ export function NumberSetting({
         "flex h-9 items-stretch overflow-hidden rounded-md border border-input bg-transparent",
         "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
         disabled && "opacity-50",
+        // Off by way of the row it sits in: a setting the followed file holds.
+        "[fieldset:disabled_&]:opacity-50",
       )}
     >
       <button

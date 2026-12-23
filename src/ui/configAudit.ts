@@ -129,7 +129,7 @@ export function diffAuditDocuments(beforeDoc: unknown, afterDoc: unknown): Audit
 }
 
 /** Settings a revert can write back as they are: scalars. `delivery` is derived from several keys. */
-const SETTING_ALIASES: Record<string, string> = { locale: "uiLocale" };
+export const SETTING_ALIASES: Record<string, string> = { locale: "uiLocale" };
 
 function revertibleChange(change: AuditChange): boolean {
   switch (change.kind) {
@@ -272,8 +272,8 @@ export function actorOf(res: Response): string {
 const SECRETS_ROUTE = /^\/config\/channels\/([^/]+)\/secrets(?:\/([^/]+))?$/;
 /** API tokens — roadmap 9.11: a credential, recorded as created or revoked, never with its value. */
 const TOKENS_ROUTE = /^\/config\/tokens(?:\/(\d+))?$/;
-/** Writes that replace the whole database or only read: the diff would be noise. */
-const UNAUDITED = /^\/config\/(restore|backup|storage|push|snapshots(?:\/\d+)?$|catalog)/;
+/** Writes that replace the whole database or only read: the diff would be noise. A reconcile records its own. */
+const UNAUDITED = /^\/config\/(reconcile|restore|backup|storage|push|snapshots(?:\/\d+)?$|catalog)/;
 
 export interface AuditOptions {
   db: DatabaseSync;

@@ -5,6 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Switch } from "@/components/ui/switch.tsx";
 import { ServiceDialog } from "@/components/ServiceDialog.tsx";
 import { AdapterDebugDialog } from "@/components/settings/AdapterDebugDialog.tsx";
+import { FromFile, useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { MuteMenu } from "@/components/settings/MuteMenu.tsx";
 import { RemoveServiceDialog } from "@/components/settings/RemoveServiceDialog.tsx";
 import { ScheduleDialog } from "@/components/settings/ScheduleDialog.tsx";
@@ -54,6 +55,8 @@ export function ServiceRow({
   const toast = useSettingsToastReport();
   const host = hostOf(service.baseUrl);
   const muted = isMuted(service.mutedUntil);
+  // Roadmap 7.14: muting, the diagnosis and a copy stay; the rest is in the file.
+  const managed = useManaged()?.services.includes(service.id) === true;
   const visible = useSettingVisible(
     `${service.name} ${service.adapter} ${host} ${service.group ?? ""} ${(service.tags ?? []).join(" ")}`,
   );
@@ -80,6 +83,7 @@ export function ServiceRow({
             className="size-4 shrink-0 accent-primary"
             aria-label={t("bulk.select", { name: service.name })}
             checked={selected ?? false}
+            disabled={managed}
             onChange={(event) => onSelectedChange(event.target.checked)}
           />
         )}
@@ -107,6 +111,7 @@ export function ServiceRow({
             </span>
           </span>
         </CollapsibleTrigger>
+        {managed && <FromFile />}
         <span className="shrink-0 font-mono text-xs" style={{ color: state.color }}>
           {state.text}
         </span>
@@ -116,6 +121,7 @@ export function ServiceRow({
         <Switch
           aria-label={`${service.name} — ${t(service.enabled ? "service.enabled" : "service.disabled")}`}
           checked={service.enabled}
+          disabled={managed}
           onCheckedChange={(next) =>
             patch.mutate(
               { id: service.id, patch: { enabled: next } },
@@ -142,7 +148,7 @@ export function ServiceRow({
           {/* Beside Edit rather than in the Providers table: an operator
               looking at why a page will not parse is already in this row. */}
           <AdapterDebugDialog service={service} />
-          <ServiceDialog
+          {!managed && <ServiceDialog
             mode="edit"
             service={service}
             trigger={
@@ -150,7 +156,7 @@ export function ServiceRow({
                 {t("action.edit")}
               </Button>
             }
-          />
+          />}
           {/* Roadmap 5.6: the same form, filled in, under a new name. */}
           <ServiceDialog
             mode="clone"
@@ -162,7 +168,7 @@ export function ServiceRow({
             }
           />
           {/* Roadmap 5.2/5.3: when this provider should be quiet, planned. */}
-          <ScheduleDialog
+          {!managed && <ScheduleDialog
             service={service}
             trigger={
               <Button type="button" variant="secondary" size="sm">
@@ -173,15 +179,16 @@ export function ServiceRow({
                   : t("action.schedule")}
               </Button>
             }
-          />
-          <RemoveServiceDialog
+          />}
+          {!managed && <RemoveServiceDialog
             service={service}
             trigger={
               <Button type="button" variant="destructive" size="sm">
                 {t("action.remove")}
               </Button>
             }
-          />
+          />}
+          {managed && <span className="text-xs text-muted-foreground">{t("managed.service")}</span>}
         </div>
       </CollapsibleContent>
     </Collapsible>

@@ -145,7 +145,7 @@ isitdown/
 │   └── sign-catalog.mjs               firma catalog/catalog.json con $CATALOG_SIGNING_KEY (2.2)
 ├── schema/webhook-event.v1.json       lo schema JSON pubblicato del webhook generico, confrontato con quello generato (7.11)
 ├── schema/config.schema.json          lo schema JSON pubblicato del config.yml della Light, confrontato con quello generato (11.5)
-├── examples/                          un workflow n8n e un flow Node-RED che ricevono l'evento del webhook
+├── examples/                          dashboard e regole di instradamento condivise; un workflow n8n e un flow Node-RED che ricevono l'evento del webhook
 ├── integrations/github-action/        l'Action dei marker di deploy e l'annotate.sh che condivide con la ricetta GitLab (7.5)
 ├── catalog/                           il catalogo pubblicato e firmato, e il report dell'ultima generazione
 ├── test/
@@ -677,6 +677,13 @@ Suite notevoli:
   `test/visual/baseline/stories/` — poche centinaia di pixel di lato, che si
   muovono solo quando si muove quel componente. `--only=` accetta un componente
   (`--only=provider-tile`) o l'id di una storia.
+
+  I frame sono disegnati pochi alla volta (metà dei core, tra due e quattro;
+  `--jobs=1` li disegna uno dopo l'altro), ogni pagina nel proprio contesto del
+  browser così tema e lingua non passano dall'una all'altra. Una pagina che dopo
+  20 secondi non si è assestata viene catturata com'è; dopo otto di queste, o se
+  il browser muore, l'esecuzione si ferma con un errore. L'hook `pre-push` salta
+  il confronto quando lo stesso identico albero l'ha già superato in questo clone.
 
   Quel rumore dell'1,5% lungo i bordi del testo presuppone che la macchina su
   cui gira Chromium abbia i font di sistema che la build di Chromium di

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "../src/core/logger.ts";
 import { FIXTURES, NOW, seedVisualFixture } from "./visual/fixture.mjs";
@@ -203,6 +203,33 @@ async function withOfflineServer(body) {
   }
 }
 
+/**
+ * Pages open at once. Half the cores: each page is a renderer working beside the
+ * server and the comparison in this process. `--jobs=1` draws them in turn.
+ */
+const JOBS = Number(process.argv.find((argument) => argument.startsWith("--jobs="))?.slice("--jobs=".length))
+  || Math.min(4, Math.max(2, Math.floor(availableParallelism() / 2)));
+
+/** Runs `work` over every item, `JOBS` at a time. The first error stops the rest. */
+async function eachFrame(items, work) {
+  const queue = [...items];
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
+      try {
+        await work(item);
+      } catch (error) {
+        queue.length = 0;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: JOBS }, worker));
+}
+
+/** Every item in both themes and both locales. */
+const inEveryLook = (items) =>
+  items.flatMap((item) => THEMES.flatMap((theme) => LOCALES.map((locale) => ({ item, theme, locale }))));
+
 async function withServer(fixture, body) {
   if (fixture === "offline") return withOfflineServer(body);
   const dir = await mkdtemp(join(tmpdir(), "isitdown-visual-db-"));
@@ -299,23 +326,19 @@ async function renderStories(only, judge, accessibility) {
       // `--only=provider-tile` is every story of that component; a full id is one.
       const picked = ids.filter((id) => only === undefined || id === only || id.startsWith(`${only}--`));
       if (picked.length === 0) throw new Error(`no story matches --only=${only}`);
-      for (const id of picked) {
-        for (const theme of THEMES) {
-          for (const locale of LOCALES) {
-            const { png, violations } = await shot({
-              url: `${base}?${new URLSearchParams({ story: id, theme, locale })}`,
-              colorScheme: theme,
-              storage: {},
-              ...VIEWPORT,
-              audit: true,
-              // The component itself, or the error boundary standing in for it.
-              clip: "#view > :first-child",
-            });
-            for (const violation of violations) accessibility.push({ frame: `${id}-${theme}-${locale}`, ...violation });
-            await judge(shotName(id, theme, locale), png);
-          }
-        }
-      }
+      await eachFrame(inEveryLook(picked), async ({ item: id, theme, locale }) => {
+        const { png, violations } = await shot({
+          url: `${base}?${new URLSearchParams({ story: id, theme, locale })}`,
+          colorScheme: theme,
+          storage: {},
+          ...VIEWPORT,
+          audit: true,
+          // The component itself, or the error boundary standing in for it.
+          clip: "#view > :first-child",
+        });
+        for (const violation of violations) accessibility.push({ frame: `${id}-${theme}-${locale}`, ...violation });
+        await judge(shotName(id, theme, locale), png);
+      });
     });
   } finally {
     server.closeAllConnections();
@@ -443,47 +466,41 @@ async function main() {
     if (views.length === 0) continue;
     await withServer(fixture, async (base) => {
       await withBrowser({ frozenAt: NOW, timeZone: TIME_ZONE }, async ({ shot }) => {
-        for (const view of views) {
-          for (const theme of THEMES) {
-            for (const locale of LOCALES) {
-              const name = shotName(view.name, theme, locale);
-              const { png, violations } = await shot({
-                url: `${base}/${view.hash}`,
-                colorScheme: theme,
-                // Written straight into localStorage, which is where the
-                // pre-paint script in index.html reads both from — the same path
-                // an operator's own browser takes.
-                storage: { "isitdown.theme": theme, "isitdown.uiLocale": locale },
-                ...VIEWPORT,
-                audit: true,
-              });
-              for (const violation of violations) {
-                accessibility.push({ frame: `${view.name}-${theme}-${locale}`, ...violation });
-              }
-
-              await judge(name, png);
-            }
+        await eachFrame(inEveryLook(views), async ({ item: view, theme, locale }) => {
+          const { png, violations } = await shot({
+            url: `${base}/${view.hash}`,
+            colorScheme: theme,
+            // Written straight into localStorage, which is where the pre-paint
+            // script in index.html reads both from — the same path an
+            // operator's own browser takes.
+            storage: { "isitdown.theme": theme, "isitdown.uiLocale": locale },
+            ...VIEWPORT,
+            audit: true,
+          });
+          for (const violation of violations) {
+            accessibility.push({ frame: `${view.name}-${theme}-${locale}`, ...violation });
           }
-        }
-        for (const { theme, scheme } of AUDITED_VARIANTS) {
-          for (const view of views) {
-            if (!AUDITED_VARIANT_VIEWS.includes(view.name)) continue;
-            const { violations } = await shot({
-              url: `${base}/${view.hash}`,
-              colorScheme: scheme,
-              storage: { "isitdown.theme": theme, "isitdown.uiLocale": "en" },
-              ...VIEWPORT,
-              audit: true,
-            });
-            for (const violation of violations) {
-              accessibility.push({ frame: `${view.name}-${theme}-en`, ...violation });
-            }
-          }
-        }
+          await judge(shotName(view.name, theme, locale), png);
+        });
+        const audited = views.filter((view) => AUDITED_VARIANT_VIEWS.includes(view.name));
+        const variants = AUDITED_VARIANTS.flatMap((variant) => audited.map((view) => ({ ...variant, view })));
+        await eachFrame(variants, async ({ theme, scheme, view }) => {
+          const { violations } = await shot({
+            url: `${base}/${view.hash}`,
+            colorScheme: scheme,
+            storage: { "isitdown.theme": theme, "isitdown.uiLocale": "en" },
+            ...VIEWPORT,
+            audit: true,
+          });
+          for (const violation of violations) accessibility.push({ frame: `${view.name}-${theme}-en`, ...violation });
+        });
       });
     });
   }
 
+  // Frames land in whichever order they finish; the report should not.
+  failures.sort();
+  accessibility.sort((left, right) => left.frame.localeCompare(right.frame));
   const accessible = reportAccessibility(accessibility);
 
   if (update) {

@@ -242,6 +242,7 @@ export function DeliverySection({
     >
       <SettingRow
         label={t("field.quiet-hours")}
+        setting="quietHoursEnabled"
         description={t("field.quiet-hours.hint")}
         align="top"
       >
@@ -258,7 +259,7 @@ export function DeliverySection({
       {/* Only while the window is on, like the adaptive cadence above: four
       fields that change nothing are four questions with no answer. */}
       <Reveal open={delivery.quietHours.enabled}>
-        <SettingRow label={t("field.quiet-hours.from")} align="top">
+        <SettingRow label={t("field.quiet-hours.from")} setting="quietHoursStart" align="top">
           <Input
             id="quiet-hours-start"
             aria-label={t("field.quiet-hours.from")}
@@ -278,7 +279,7 @@ export function DeliverySection({
             }}
           />
         </SettingRow>
-        <SettingRow label={t("field.quiet-hours.to")} align="top">
+        <SettingRow label={t("field.quiet-hours.to")} setting="quietHoursEnd" align="top">
           <Input
             id="quiet-hours-end"
             aria-label={t("field.quiet-hours.to")}
@@ -295,6 +296,7 @@ export function DeliverySection({
         </SettingRow>
         <SettingRow
           label={t("field.quiet-hours.zone")}
+          setting="quietHoursTimeZone"
           description={t("field.quiet-hours.zone.hint")}
           align="top"
         >
@@ -325,7 +327,7 @@ export function DeliverySection({
             </SelectContent>
           </Select>
         </SettingRow>
-        <SettingRow label={t("field.quiet-hours.floor")} align="top">
+        <SettingRow label={t("field.quiet-hours.floor")} setting="quietHoursMinSeverity" align="top">
           <FloorSelect
             id="quiet-hours-floor"
             label={t("field.quiet-hours.floor")}
@@ -339,6 +341,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.digest")}
+        setting="digestEnabled"
         description={t("field.digest.hint")}
         align="top"
       >
@@ -353,7 +356,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={delivery.digest.enabled}>
-        <SettingRow label={t("field.digest.window")} align="top">
+        <SettingRow label={t("field.digest.window")} setting="digestWindowMinutes" align="top">
           <NumberSetting
             id="digest-window"
             label={t("field.digest.window")}
@@ -369,7 +372,7 @@ export function DeliverySection({
             onBlur={fieldProps.onBlur}
           />
         </SettingRow>
-        <SettingRow label={t("field.digest.floor")} align="top">
+        <SettingRow label={t("field.digest.floor")} setting="digestImmediateFloor" align="top">
           <FloorSelect
             id="digest-floor"
             label={t("field.digest.floor")}
@@ -383,6 +386,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.cap")}
+        setting="alertCapEnabled"
         description={t("field.cap.hint")}
         align="top"
       >
@@ -397,7 +401,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={delivery.cap.enabled}>
-        <SettingRow label={t("field.cap.max")} align="top">
+        <SettingRow label={t("field.cap.max")} setting="alertCapPerHour" align="top">
           <NumberSetting
             id="alert-cap-max"
             label={t("field.cap.max")}
@@ -417,6 +421,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.update-in-place")}
+        setting="updateInPlace"
         description={t("field.update-in-place.hint")}
         align="top"
       >
@@ -432,6 +437,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.maintenance-notice")}
+        setting="maintenanceNoticeEnabled"
         description={t("field.maintenance-notice.hint")}
         align="top"
       >
@@ -446,7 +452,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={maintenanceNotice.enabled}>
-        <SettingRow label={t("field.maintenance-notice.lead")} align="top">
+        <SettingRow label={t("field.maintenance-notice.lead")} setting="maintenanceNoticeLeadMinutes" align="top">
           <NumberSetting
             id="maintenance-notice-lead"
             label={t("field.maintenance-notice.lead")}
@@ -466,6 +472,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.escalation")}
+        setting="escalationEnabled"
         description={t("field.escalation.hint")}
         align="top"
       >
@@ -480,7 +487,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={escalation.enabled}>
-        <SettingRow label={t("field.escalation.after")} align="top">
+        <SettingRow label={t("field.escalation.after")} setting="escalationAfterMinutes" align="top">
           <NumberSetting
             id="escalation-after"
             label={t("field.escalation.after")}
@@ -496,7 +503,7 @@ export function DeliverySection({
             onBlur={fieldProps.onBlur}
           />
         </SettingRow>
-        <SettingRow label={t("field.escalation.channel")} align="top">
+        <SettingRow label={t("field.escalation.channel")} setting="escalationChannel" align="top">
           <ChannelSelect
             id="escalation-channel"
             label={t("field.escalation.channel")}
@@ -507,7 +514,7 @@ export function DeliverySection({
             }
           />
         </SettingRow>
-        <SettingRow label={t("field.escalation.floor")} align="top">
+        <SettingRow label={t("field.escalation.floor")} setting="escalationMinSeverity" align="top">
           <FloorSelect
             id="escalation-floor"
             label={t("field.escalation.floor")}
@@ -521,6 +528,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.channel-health")}
+        setting="channelHealthEnabled"
         description={t("field.channel-health.hint")}
         align="top"
       >
@@ -535,7 +543,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={channelHealth.enabled}>
-        <SettingRow label={t("field.channel-health.after")} align="top">
+        <SettingRow label={t("field.channel-health.after")} setting="channelHealthAfterFailures" align="top">
           <NumberSetting
             id="channel-health-after"
             label={t("field.channel-health.after")}
@@ -555,6 +563,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.incident-summary")}
+        setting="incidentSummaryEnabled"
         description={t("field.incident-summary.hint")}
         align="top"
       >
@@ -570,6 +579,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.coalesce")}
+        setting="coalesceEnabled"
         description={t("field.coalesce.hint")}
         align="top"
       >
@@ -584,7 +594,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={coalesce.enabled}>
-        <SettingRow label={t("field.coalesce.window")} align="top">
+        <SettingRow label={t("field.coalesce.window")} setting="coalesceWindowMinutes" align="top">
           <NumberSetting
             id="coalesce-window"
             label={t("field.coalesce.window")}
@@ -604,6 +614,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.known-outage")}
+        setting="knownOutageEnabled"
         description={t("field.known-outage.hint")}
         align="top"
       >
@@ -620,6 +631,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.on-call")}
+        setting="onCallEnabled"
         description={t("field.on-call.hint")}
         align="top"
       >
@@ -636,7 +648,7 @@ export function DeliverySection({
       ) : null}
 
       <Reveal open={onCall.enabled && recipients.length > 0}>
-        <SettingRow label={t("field.on-call.floor")} align="top">
+        <SettingRow label={t("field.on-call.floor")} setting="onCallMinSeverity" align="top">
           <FloorSelect
             id="on-call-floor"
             label={t("field.on-call.floor")}
@@ -644,7 +656,7 @@ export function DeliverySection({
             onChange={(value) => commitDelivery({ onCall: { minSeverity: value } })}
           />
         </SettingRow>
-        <SettingRow label={t("field.on-call.starts-on")} description={t("field.on-call.starts-on.hint")} align="top">
+        <SettingRow label={t("field.on-call.starts-on")} setting="onCallStartsOn" description={t("field.on-call.starts-on.hint")} align="top">
           <Input
             id="on-call-starts-on"
             type="date"
@@ -654,7 +666,7 @@ export function DeliverySection({
             onChange={(event) => commitDelivery({ onCall: { startsOn: event.target.value } })}
           />
         </SettingRow>
-        <SettingRow label={t("field.on-call.rotation")} description={t("field.on-call.rotation.hint")} align="top">
+        <SettingRow label={t("field.on-call.rotation")} setting="onCallRotation" description={t("field.on-call.rotation.hint")} align="top">
           <div className="flex flex-col gap-2">
             {onCall.rotation.map((id, index) => (
               <div key={`${index}-${id}`} className="flex items-center gap-2">
@@ -710,6 +722,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.delivery-test")}
+        setting="deliveryTestEnabled"
         description={t("field.delivery-test.hint")}
         align="top"
       >
@@ -723,6 +736,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.attach-chart")}
+        setting="attachChart"
         description={t("field.attach-chart.hint")}
         align="top"
       >
@@ -736,6 +750,7 @@ export function DeliverySection({
 
       <SettingRow
         label={t("field.report")}
+        setting="reportEnabled"
         description={t("field.report.hint")}
         align="top"
       >
@@ -750,7 +765,7 @@ export function DeliverySection({
       </SettingRow>
 
       <Reveal open={report.enabled}>
-        <SettingRow label={t("field.report.frequency")} align="top">
+        <SettingRow label={t("field.report.frequency")} setting="reportFrequency" align="top">
           <Select
             value={report.frequency}
             onValueChange={(next) =>
@@ -770,7 +785,7 @@ export function DeliverySection({
             </SelectContent>
           </Select>
         </SettingRow>
-        <SettingRow label={t("field.report.channel")} align="top">
+        <SettingRow label={t("field.report.channel")} setting="reportChannel" align="top">
           <ChannelSelect
             id="report-channel"
             label={t("field.report.channel")}

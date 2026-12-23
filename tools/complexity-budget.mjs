@@ -46,7 +46,10 @@ export const BUDGET = {
   // template}): notifiers that write on graphs, ALE-126 (roadmap 7.2). Each a
   // channel like any other, through the shared Notifier interface and routing;
   // no new concept, only the settings each service needs.
-  configKeys: 271,
+  // 271 -> 272 (+1: kumaPush): the fleet mirrored into Uptime Kuma, ALE-132
+  // (roadmap 7.13). One map rather than a channel: it is a state every cycle,
+  // not a notification, and reuses the routing targets.
+  configKeys: 272,
   // +3 (HEARTBEAT_URL, _FAIL_URL, _METHOD), same issue: the UI edition has no
   // config.yml, so the environment is its only way in. The proxy variables of
   // ALE-141 (10.7) are read by Node itself and add nothing here.
@@ -87,7 +90,11 @@ export const BUDGET = {
   // demo and the documentation's screenshots. The seed value is what makes the
   // screenshots stable; the live switch is the one way to keep a demo's past
   // and still read the real pages.
-  envVars: 69,
+  // 69 -> 72 (+3): KUMA_PUSH, ALE-132 (roadmap 7.13), the UI edition's only way
+  // in; CONFIG_SOURCE and CONFIG_SOURCE_TOKEN, ALE-133 (roadmap 7.14): the
+  // dashboard follows a config.yml, by path or by address, so no second
+  // variable for the repository, the ref or the interval.
+  envVars: 72,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One
