@@ -424,6 +424,8 @@ export const importConfig = (yaml: string) =>
 /** What importing the file would change, without importing it (roadmap 5.9). */
 export const previewConfigImport = (yaml: string) =>
   request<ConfigDiff>("POST", "/config/import/preview", yaml, "text/yaml");
+/** Reads the followed `config.yml` again now (roadmap 7.14). */
+export const reconcileConfig = () => request<{ changes: number }>("POST", "/config/reconcile");
 /** Named configuration snapshots (roadmap 5.8). */
 export const getSnapshots = () =>
   request<{ snapshots: ConfigSnapshot[] }>("GET", "/config/snapshots");
@@ -642,6 +644,8 @@ export const restoreDashboard = (removed: RemovedDashboard) =>
   request<DashboardResponse>("POST", "/dashboards/restore", removed);
 /** The file itself goes to the server as parsed JSON; the server says what is wrong with it. */
 export const importDashboard = (file: unknown) => request<DashboardResponse>("POST", "/dashboards/import", file);
+/** The export file's own content, for the clipboard (roadmap 14.11). */
+export const getDashboardExport = (id: string) => request<unknown>("GET", dashboardExportHref(id));
 /** A plain link, not a fetch: the response is an attachment and the browser saves it. */
 export const dashboardExportHref = (id: string) => `/dashboards/${encodeURIComponent(id)}/export`;
 

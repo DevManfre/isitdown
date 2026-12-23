@@ -125,6 +125,7 @@ export const ROUTE_SCOPES: readonly { method: string; path: string; scope: ApiSc
   { method: "POST", path: "/config/import/neighbour", scope: "admin" },
   { method: "POST", path: "/config/import/preview", scope: "admin" },
   { method: "POST", path: "/config/import", scope: "admin" },
+  { method: "POST", path: "/config/reconcile", scope: "admin" },
   { method: "POST", path: "/config/snapshots", scope: "admin" },
   { method: "POST", path: "/config/snapshots/:id/restore", scope: "admin" },
   { method: "DELETE", path: "/config/snapshots/:id", scope: "admin" },

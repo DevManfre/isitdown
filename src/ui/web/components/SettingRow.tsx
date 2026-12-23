@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode } from "react";
+import { FromFile, useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { useSettingsChrome, useSettingVisible } from "@/components/settings/SettingsChrome.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -36,6 +37,8 @@ export function SettingRow({
   meta,
   align = "center",
   search,
+  setting,
+  fromFile = false,
   className,
   children,
 }: {
@@ -52,10 +55,19 @@ export function SettingRow({
   align?: "center" | "top";
   /** Extra words the filter should match — synonyms, units, the field's id. */
   search?: string;
+  /**
+   * The setting this row writes, by its stored name. When the followed
+   * `config.yml` carries it, the row says so and its control is off (roadmap 7.14).
+   */
+  setting?: string;
+  /** The mark alone, for a row whose button still opens something to read. */
+  fromFile?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const { density } = useSettingsChrome();
+  const managed = useManaged();
+  const locked = setting !== undefined && managed?.settings.includes(setting) === true;
   const visible = useSettingVisible(`${words(label)} ${words(description)} ${search ?? ""}`);
 
 
@@ -96,7 +108,16 @@ export function SettingRow({
       </div>
       <div className="flex shrink-0 items-center gap-2.5">
         {meta !== undefined && <span className="font-mono text-xs text-muted-foreground">{meta}</span>}
-        {children}
+        {(locked || fromFile) && <FromFile />}
+        {/* A fieldset, so every kind of control in it is off without each
+            row having to pass it down. */}
+        {locked ? (
+          <fieldset disabled className="flex items-center gap-2.5">
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

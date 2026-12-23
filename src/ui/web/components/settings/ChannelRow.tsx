@@ -42,6 +42,7 @@ import { Label } from "@/components/ui/label.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
+import { FromFile, useManaged } from "@/components/settings/ManagedByFile.tsx";
 import { useDeferredWrite, useSettingsToastReport } from "@/components/settings/SettingsToasts.tsx";
 import { useChannelMutations, usePushDevices, usePushMutations } from "@/hooks/queries.ts";
 import { useFieldProps } from "@/hooks/useBusy.tsx";
@@ -377,6 +378,8 @@ export function ChannelRow({
 }) {
   const { t } = useTranslation();
   const fieldProps = useFieldProps();
+  // Roadmap 7.14: the file never holds a credential, so those boxes stay open.
+  const managed = useManaged()?.channels.includes(channel.id) === true;
   const { patch, saveSecrets, clearSecret, test } = useChannelMutations();
   const toast = useSettingsToastReport();
   const defer = useDeferredWrite();
@@ -512,9 +515,11 @@ export function ChannelRow({
                 : t("channel.env-incomplete")}
           </span>
         </CollapsibleTrigger>
+        {managed && <FromFile />}
         <Switch
           aria-label={`${name} — ${t(channel.enabled ? "channel.enabled" : "channel.disabled")}`}
           checked={channel.enabled}
+          disabled={managed}
           onCheckedChange={(next) =>
             patch.mutate(
               { id: channel.id, patch: { enabled: next } },
@@ -610,6 +615,7 @@ export function ChannelRow({
                     id={inputId}
                     className="font-mono"
                     placeholder={field.envVar}
+                    disabled={managed}
                     value={envValues[field.name] ?? ""}
                     onChange={(event) => setEnvValues((prev) => ({ ...prev, [field.name]: event.target.value }))}
                     {...fieldProps}
@@ -644,7 +650,10 @@ export function ChannelRow({
 
         {/* Last in the body, under the credentials and the actions: a channel is
             configured before it is worth deciding how it reads. */}
-        <ChannelMessage channel={channel} />
+        {managed && <p className="text-xs text-muted-foreground">{t("managed.channel")}</p>}
+        <fieldset disabled={managed} className="contents">
+          <ChannelMessage channel={channel} />
+        </fieldset>
 
         </div>
       </CollapsibleContent>

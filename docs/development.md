@@ -152,7 +152,7 @@ isitdown/
 │   └── sign-catalog.mjs               signs catalog/catalog.json with $CATALOG_SIGNING_KEY (2.2)
 ├── schema/webhook-event.v1.json       the generic webhook's published JSON Schema, checked against the generated one (7.11)
 ├── schema/config.schema.json          the Light config.yml's published JSON Schema, checked against the generated one (11.5)
-├── examples/                          an n8n workflow and a Node-RED flow that receive the webhook event
+├── examples/                          shared dashboards and routing rules; an n8n workflow and a Node-RED flow that receive the webhook event
 ├── integrations/github-action/        the deploy-marker Action and the annotate.sh it shares with the GitLab recipe (7.5)
 ├── catalog/                           the published, signed catalog and the last build's report
 ├── test/
@@ -650,6 +650,13 @@ Notable suites:
   the page, with baselines under `test/visual/baseline/stories/` — a few hundred
   pixels across, moving only when that component does. `--only=` takes a
   component (`--only=provider-tile`) or one story id.
+
+  Frames are drawn a few at a time (half the cores, between two and four;
+  `--jobs=1` draws them in turn), each page in its own browser context so theme
+  and locale never leak between them. A page that has not settled after 20
+  seconds is captured as it is; after eight of those, or if the browser dies,
+  the run stops with an error. The `pre-push` hook skips the comparison when the
+  exact tree being pushed already passed it on this clone.
 
   That 1.5%-of-edge-pixels noise assumes the machine running Chromium has the
   system fonts Playwright's own Chromium build expects — CI gets them because

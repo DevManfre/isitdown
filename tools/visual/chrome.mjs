@@ -55,7 +55,21 @@ function findChromium() {
   return candidates[0]?.path ?? null;
 }
 
-/** One CDP connection, with the request/response bookkeeping the protocol needs. */
+/** Longest one DevTools command may take before the browser counts as stuck. */
+const COMMAND_TIMEOUT_MS = 60_000;
+
+/**
+ * Pages that may never settle before the run gives up. One broken view is worth
+ * capturing in every theme and locale; past that the cause is the machine or
+ * the build, and each further page would only add its whole timeout.
+ */
+const MAX_UNSETTLED = 8;
+
+/**
+ * One CDP connection, with the request/response bookkeeping the protocol needs.
+ * A browser that dies or hangs rejects what is waiting on it: left pending, the
+ * run would wait forever.
+ */
 function connect(url) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
@@ -71,13 +85,28 @@ function connect(url) {
       else waiter.resolve(frame.result);
     });
     socket.addEventListener("error", () => reject(new Error(`cannot reach the browser at ${url}`)));
+    socket.addEventListener("close", () => {
+      for (const waiter of pending.values()) waiter.reject(new Error("the browser closed the connection mid-run"));
+      pending.clear();
+    });
     socket.addEventListener("open", () =>
       resolve({
         send: (method, params = {}, sessionId) =>
           new Promise((ok, fail) => {
             const id = nextId;
             nextId += 1;
-            pending.set(id, { resolve: ok, reject: fail });
+            if (socket.readyState !== WebSocket.OPEN) {
+              fail(new Error(`the browser is gone (${method})`));
+              return;
+            }
+            const timer = setTimeout(() => {
+              pending.delete(id);
+              fail(new Error(`the browser did not answer ${method} within ${COMMAND_TIMEOUT_MS}ms`));
+            }, COMMAND_TIMEOUT_MS);
+            pending.set(id, {
+              resolve: (value) => (clearTimeout(timer), ok(value)),
+              reject: (error) => (clearTimeout(timer), fail(error)),
+            });
             socket.send(JSON.stringify({ id, method, params, ...(sessionId === undefined ? {} : { sessionId }) }));
           }),
         close: () => socket.close(),
@@ -123,6 +152,10 @@ export async function withBrowser(options, body) {
       // The page must not be throttled or animated into a different image.
       "--disable-background-timer-throttling",
       "--force-prefers-reduced-motion",
+      // Entry fades run on the main thread, not the compositor: on a busy
+      // machine the compositor could miss the last step of a finished fade and
+      // leave that element unpainted for good, over a complete DOM.
+      "--disable-threaded-animation",
       "--force-device-scale-factor=1",
       "--font-render-hinting=none",
       // Only our own server and the font CDN may answer. The provider tiles ask
@@ -170,6 +203,13 @@ export async function withBrowser(options, body) {
 
   const browser = await connect(endpoint);
   const axeSource = await readFile(AXE_PATH, "utf8");
+  let unsettled = 0;
+  /**
+   * Browser contexts no shot is using. Pages drawn at the same time must not
+   * share a `localStorage`: theme and locale live there, so one page would
+   * repaint in its neighbour's. Reused, not made per shot, to keep the font cache.
+   */
+  const idleContexts = [];
 
   /**
    * Waits for the page to stop changing, rather than for a fixed number of
@@ -183,10 +223,12 @@ export async function withBrowser(options, body) {
    * has stopped growing between polls.
    */
   async function waitForQuiet(send, url, { timeoutMs = 20_000, stableChecks = 3, intervalMs = 150 } = {}) {
-    const deadline = Date.now() + timeoutMs;
+    // `performance`, not `Date`: the harness freezes this process's `Date`, and
+    // a deadline read from a stopped clock never comes.
+    const deadline = performance.now() + timeoutMs;
     let previous = "";
     let stable = 0;
-    while (Date.now() < deadline) {
+    while (performance.now() < deadline) {
       const { result } = await send("Runtime.evaluate", {
         expression: `(() => {
           // The dashboard's own readiness signal: ViewFrame stamps
@@ -218,6 +260,10 @@ export async function withBrowser(options, body) {
     // anyway — a permanent spinner is exactly the kind of regression this
     // check should show rather than hide behind a timeout.
     console.warn(`page never went quiet within ${timeoutMs}ms: ${url}`);
+    unsettled += 1;
+    if (unsettled >= MAX_UNSETTLED) {
+      throw new Error(`${unsettled} pages never went quiet, giving up: is the build broken, or fonts.googleapis.com unreachable?`);
+    }
   }
 
   /**
@@ -253,7 +299,8 @@ export async function withBrowser(options, body) {
    * whose value comes back as `value`.
    */
   async function shot({ url, colorScheme, storage, width, height, audit: wantAudit = false, clip, read }) {
-    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+    const browserContextId = idleContexts.pop() ?? (await browser.send("Target.createBrowserContext")).browserContextId;
+    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank", browserContextId });
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
     const send = (method, params) => browser.send(method, params, sessionId);
 
@@ -350,7 +397,9 @@ export async function withBrowser(options, body) {
       });
       return { png: Buffer.from(data, "base64"), violations, value };
     } finally {
-      await browser.send("Target.closeTarget", { targetId });
+      // A browser already gone must not replace the error that says why.
+      await browser.send("Target.closeTarget", { targetId }).catch(() => undefined);
+      idleContexts.push(browserContextId);
     }
   }
 
@@ -366,7 +415,7 @@ export async function withBrowser(options, body) {
     // no result printed.
     await Promise.race([
       new Promise((resolve) => chrome.once("exit", resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
+      new Promise((resolve) => setTimeout(resolve, 5000).unref()),
     ]);
     // And a leftover temp directory is not a reason to fail: it is /tmp.
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined);

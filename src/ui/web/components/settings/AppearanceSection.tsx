@@ -44,6 +44,7 @@ export function AppearanceSection({
       stopped being a glance and started being a row of chrome. */}
       <SettingRow
         label={t("settings.language.label")}
+        setting="uiLocale"
         description={t("settings.language.hint")}
         align="top"
       >

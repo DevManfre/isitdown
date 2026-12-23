@@ -1,4 +1,4 @@
-import { query, path, json, ref, ok, notFound, badRequest, media } from "./shared.ts";
+import { query, path, json, ref, ok, notFound, badRequest, media, managedByFile } from "./shared.ts";
 import type { Json } from "./shared.ts";
 
 const str = { type: "string" };
@@ -68,6 +68,21 @@ const configRemoved = obj({
   removedAt: str,
   restoreUntil: str,
 });
+
+const configManaged = {
+  ...obj({
+    source: { ...str, description: "The path, or the address without its query." },
+    services: stringList,
+    channels: stringList,
+    settings: { ...stringList, description: "Setting keys the file states." },
+    routing: bool,
+    recipients: bool,
+    appliedAt: str,
+    checkedAt: str,
+    error: { ...nullableStr, description: "Why the last read was not applied; null when it was." },
+  }),
+  description: "What the file `CONFIG_SOURCE` names owns. A write to any of it is refused with 409. Null when no file is followed.",
+};
 
 const normalizedStatus = obj({
   provider: str,
@@ -139,6 +154,7 @@ export const configPaths: Json = {
               items: obj({ id: str, name: str, channels: stringList }),
             },
             removed: { type: "array", items: configRemoved },
+            managed: { anyOf: [configManaged, { type: "null" }] },
           }),
         ),
       },
@@ -173,7 +189,19 @@ export const configPaths: Json = {
           },
         },
       },
-      responses: { "200": ok(ref("ConfigImportReport")), "400": badRequest },
+      responses: { "409": managedByFile, "200": ok(ref("ConfigImportReport")), "400": badRequest },
+    },
+  },
+  "/config/reconcile": {
+    post: {
+      tags: ["Configuration"],
+      summary: "Read the file CONFIG_SOURCE names again, now.",
+      description: "The same reconcile that runs at boot, when the file changes and every five minutes. All or nothing.",
+      responses: {
+        "200": ok(obj({ changes: int, managed: configManaged })),
+        "409": { description: "CONFIG_SOURCE is not set.", ...json(ref("Error")) },
+        "422": { description: "The file could not be read or applied; nothing changed.", ...json(ref("Error")) },
+      },
     },
   },
   "/config/import/preview": {
@@ -234,6 +262,7 @@ export const configPaths: Json = {
       tags: ["Configuration"],
       summary: "Put the snapshot back, saving the configuration it replaces first.",
       responses: {
+        "409": managedByFile,
         "200": ok(
           obj({
             report: ref("ConfigImportReport"),
@@ -566,6 +595,7 @@ export const configPaths: Json = {
         }),
       },
       responses: {
+        "409": managedByFile,
         "200": ok(
           obj({ services: { type: "array", items: ref("Service") } }),
           "{ services } — the edited services as stored.",
@@ -689,6 +719,7 @@ export const configPaths: Json = {
       parameters: [path("id", "Service id.")],
       requestBody: { required: true, ...json(ref("Service")) },
       responses: {
+        "409": managedByFile,
         "200": ok(ref("Service")),
         "400": badRequest,
         "404": notFound,
@@ -700,6 +731,7 @@ export const configPaths: Json = {
         "Remove a service — a soft delete, restorable inside its window.",
       parameters: [path("id", "Service id.")],
       responses: {
+        "409": managedByFile,
         "200": ok(
           obj({ removed: str, removedAt: str, restoreUntil: str }),
           "{ removed, removedAt, restoreUntil }",
@@ -743,7 +775,7 @@ export const configPaths: Json = {
       summary:
         "The destructive half: cascades to samples, incidents, maintenances, state and rules.",
       parameters: [path("id", "Service id.")],
-      responses: { "200": ok(obj({ purged: str })), "404": notFound },
+      responses: { "409": managedByFile, "200": ok(obj({ purged: str })), "404": notFound },
     },
   },
   "/config/services/{id}/test": {

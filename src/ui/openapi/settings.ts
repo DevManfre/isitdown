@@ -1,4 +1,4 @@
-import { query, path, json, ref, ok, notFound, badRequest } from "./shared.ts";
+import { query, path, json, ref, ok, notFound, badRequest, managedByFile } from "./shared.ts";
 import type { Json } from "./shared.ts";
 import { TEMPLATE_MAX_LENGTH } from "../../notifiers/template.ts";
 
@@ -121,7 +121,7 @@ export const settingsPaths: Json = {
           },
         }),
       },
-      responses: { "200": ok(ref("SettingsApplied")), "400": badRequest },
+      responses: { "409": managedByFile, "200": ok(ref("SettingsApplied")), "400": badRequest },
     },
   },
   "/config/ai": {
@@ -532,6 +532,7 @@ export const settingsPaths: Json = {
         }),
       },
       responses: {
+        "409": managedByFile,
         "200": ok({
           type: "object",
           required: ["rules", "invalidRules"],
@@ -591,6 +592,7 @@ export const settingsPaths: Json = {
         }),
       },
       responses: {
+        "409": managedByFile,
         "200": ok({
           type: "object",
           required: ["recipients"],
@@ -638,6 +640,7 @@ export const settingsPaths: Json = {
         }),
       },
       responses: {
+        "409": managedByFile,
         "200": ok(ref("SettingsChannel")),
         "400": badRequest,
         "404": notFound,

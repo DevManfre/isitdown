@@ -7,6 +7,7 @@ import {
   routingRuleSchema,
   serviceDefinitionSchema,
 } from "../../core/config.schema.ts";
+import { kumaPushSchema } from "../../core/kumaPush.ts";
 import { heartbeatTargetSchema } from "../../core/outboundHeartbeat.ts";
 import { TEMPLATE_MAX_LENGTH } from "../../notifiers/template.ts";
 
@@ -566,6 +567,9 @@ export const fileConfigSchema = z.object({
     .describe("The Light edition's record of status changes, beside the state file."),
   heartbeat: heartbeatTargetSchema.optional()
     .describe("IsItDown's own dead-man's switch: a URL pinged after every cycle."),
+  /** The fleet mirrored into Uptime Kuma (roadmap 7.13). `KUMA_PUSH` when absent. */
+  kumaPush: kumaPushSchema.optional()
+    .describe("Uptime Kuma push monitors told up or down after every cycle, as target: push URL. A target is a provider id, group:<name>, tag:<name> or \"*\". Reference each URL as ${VAR}."),
 });
 
 export type FileConfig = z.infer<typeof fileConfigSchema>;

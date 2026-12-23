@@ -744,6 +744,65 @@ catalog id, both variables set — stops the boot with the reason in the log, an
 writes nothing.
 
 
+#### Following a config.yml — `CONFIG_SOURCE`
+
+A seed is read once. To keep the configuration in Git and the dashboard in step
+with it (roadmap 7.14), name the file instead:
+
+- `CONFIG_SOURCE=/app/config/config.yml` — a mounted file in the Light edition's
+  schema ([3.1](#31-light-edition--configyml)), `include:` fragments too.
+- `CONFIG_SOURCE=https://raw.githubusercontent.com/<owner>/<repo>/<ref>/config.yml`
+  — the raw address of one file on a Git host; the address says which branch or
+  tag. `CONFIG_SOURCE_TOKEN` is sent as a Bearer token for a private repository.
+  `include:` is refused here: the file has to be one document.
+
+The file is applied at boot, as soon as a mounted file is saved, every five
+minutes (a remote file is only ever noticed this way), and on
+`POST /config/reconcile`. Each time, the database is brought to what the file
+says, all or nothing.
+
+**What the file states is read-only in the dashboard**, where it is marked
+**From the file**; everything it does not mention stays editable there. Settings
+opens with the file being followed, when it was last applied, and **Read
+again**. A write to something it manages is refused with `409` and the file's
+name.
+
+| In the file | Managed | When it leaves the file |
+|---|---|---|
+| A provider in `services` | the whole provider, except its mute and its star | removed as the dashboard removes: history kept, restorable for the grace period |
+| A channel in `notifications` | whether it is on, its variables, language and template | switched off, and editable again |
+| `routing`, `recipients` | the whole list | left as it is, and editable again |
+| A setting, or a block of `delivery` | that setting, or every field of that block | left as it is, and editable again |
+
+A provider you added in the dashboard is never touched, unless the file names
+the same id: then the file takes it over, history included. While a file is
+followed, importing a file and restoring a snapshot are refused, because the
+next reconcile would undo them. Every change the file makes is in the
+configuration history, under `config file`.
+
+A file that cannot be read or is not valid changes nothing: the last version
+that applied stays in force, the reason is in the log and in `GET /config` under
+`managed.error`. Only a first boot has nothing to fall back on, and stops with
+the reason.
+
+Credentials are `${VARIABLE}` references, as in an import; in a provider's own
+fields a reference is not expanded. `egress`, `heartbeat`, `kumaPush` and
+`history` are ignored: this edition reads the first three from its environment
+([3.3](#33-environment-variables)). Unset `CONFIG_SOURCE` and everything becomes
+editable again, as it stands.
+
+```yaml
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-latest
+    environment:
+      CONFIG_SOURCE: /app/config/config.yml
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - ./config:/app/config:ro    # the folder, so an editor's save is seen
+      - isitdown-data:/app/data
+```
+
 #### A demo with a past — `DEMO_SEED`
 
 `DEMO_SEED=true` fills an **empty** database with ninety days of made-up but
@@ -867,6 +926,8 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `DB_PATH` | UI | | `/app/data/isitdown.db` | SQLite database. |
 | `SEED_CONFIG` | UI | | — | A `config.yml`-schema file seeded into an empty database on its first boot, then never read again ([3.2](#seeding-a-fresh-database--seed_config-and-seed_providers)). |
 | `SEED_PROVIDERS` | UI | | — | Catalog provider ids (`github,cloudflare`) seeded into an empty database on its first boot instead of a file. Not together with `SEED_CONFIG`. |
+| `CONFIG_SOURCE` | UI | | — | A `config.yml` the dashboard follows from then on: a path, or the https address of the raw file on a Git host ([3.2](#following-a-configyml--config_source)). Not together with `SEED_*` or `DEMO_SEED`. |
+| `CONFIG_SOURCE_TOKEN` | UI | ✓ | — | Sent as `Authorization: Bearer` when `CONFIG_SOURCE` is an address, for a private repository. |
 | `DEMO_SEED` | UI | | — | `true` fills an empty database with ninety days of demo history on its first boot ([3.2](#a-demo-with-a-past--demo_seed)). Refuses a database with data. |
 | `DEMO_SEED_VALUE` | UI | | `42` | The demo generator's seed: the same value writes the same history. |
 | `DEMO_SEED_LIVE` | UI | | — | `true` makes the demo's providers read their real status pages instead of the made-up timeline. |
@@ -899,6 +960,7 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `HEARTBEAT_URL` | both | ✓ | — | Pinged after every poll cycle that completed — IsItDown's own dead-man's switch ([3.39](#339-pinging-out--isitdowns-own-dead-mans-switch)). A Healthchecks.io or Uptime Kuma push URL. In the Light edition, `heartbeat.url` in `config.yml` wins. |
 | `HEARTBEAT_FAIL_URL` | both | ✓ | — | Pinged after a cycle that failed (unreadable config, locked database) — Healthchecks.io's `/fail` URL. |
 | `HEARTBEAT_METHOD` | both | | `GET` | `GET` or `POST`. `POST` sends a one-line text body: the cycle's summary, or why it failed. |
+| `KUMA_PUSH` | both | ✓ | — | Mirrors the fleet into Uptime Kuma push monitors after every cycle ([3.41](#341-mirroring-the-fleet-into-uptime-kuma)): `target=push URL` pairs, comma- or space-separated. In the Light edition, `kumaPush` in `config.yml` wins. |
 | `BACKUP_CRON` | UI | | — (off) | Scheduled backups: a five-field cron expression, read in the instance's time zone ([4.11](docker.md#411-scheduled-backups)). Wins over Settings → Data and locks the field there. |
 | `BACKUP_KEEP` | UI | | `7` | How many scheduled backups to keep, 1–365. Wins over the dashboard. |
 | `BACKUP_DIR` | UI | | `<data>/backups` | Where scheduled backups go. Mount it from another disk. |
@@ -3343,6 +3405,22 @@ regardless of case, and there can be up to twenty.
 another. An imported name already in use is numbered, and a provider the file
 names that does not exist here is shown as removed, as above.
 
+**Copy layout as JSON** puts that same file on the clipboard, and **Paste
+layout** reads one back into the dashboard you are on: it *replaces* its widgets,
+where an import makes a new dashboard. The dialog shows the widgets that would
+arrive before anything changes, says what is wrong when the text is not a
+layout, and the notice afterwards offers **Undo**.
+
+Routing rules travel the same way, from **Settings → Notifications → Edit
+rules**: **Copy as JSON** gives
+`{ format: "isitdown.routing", version: 1, name, rules }`, and **Paste rules**
+replaces the whole list, because the order counts. The preview names the
+channels that are off here and the targets no provider matches; a rule naming a
+channel that does not exist is refused. **Undo** stays until the next edit.
+
+`examples/dashboards/` and `examples/routing/` hold three setups to start from:
+a NOC wallboard, a minimal homelab and an on-call team.
+
 ### 3.25 Runbooks — what to do when it is down
 
 A provider can carry a runbook: a few lines of Markdown saying what to do when
@@ -3902,3 +3980,52 @@ upgraded). A row you remove stays removed. It is left out of a `config.yml`
 export ([3.2](#32-ui-edition--runtime-settings)), because the Light
 edition has no such provider, and an import never removes it. Its component
 names follow the notification language set when it was added.
+
+### 3.41 Mirroring the fleet into Uptime Kuma
+
+If the screen you watch is already Uptime Kuma, IsItDown can fill it (roadmap
+7.13): after every poll cycle it calls the push URL of one Kuma monitor per
+target, saying up or down. It is the opposite of reading a Kuma page
+as a provider, and it does not replace a notification
+channel: it repeats where things stand every cycle, changed or not, so routing
+rules, quiet hours and muting do not apply.
+
+1. In Uptime Kuma, add a monitor of type *Push* for each target. Set its
+   heartbeat interval longer than your poll interval: 300 seconds for the
+   default 3 minutes.
+2. Copy its push URL. The `?status=…` part may stay; it is replaced.
+3. Pair each target with its URL, in either edition's environment:
+
+```bash
+KUMA_PUSH=github=http://kuma.lan:3001/api/push/<token>,tag:critical=http://kuma.lan:3001/api/push/<token>
+```
+
+In the Light edition, the same in `config.yml`, which wins over the variable:
+
+```yaml
+kumaPush:
+  github: ${KUMA_GITHUB}
+  tag:critical: ${KUMA_CRITICAL}
+```
+
+A target is what a routing rule can name, except a single component: a provider
+id, `group:<name>`, `tag:<name>`, or `*` for the whole fleet. One monitor for
+"something critical is down" is therefore a tag on the providers that matter and
+`tag:critical` here.
+
+| IsItDown reads | Kuma is told |
+|---|---|
+| Operational | up |
+| Degraded | up, with the message saying so: the provider still works |
+| Partial or major outage | down, with the status and the open incident |
+| Unknown, or not read yet | nothing. If it lasts, Kuma's own alarm for a missing beat goes off |
+
+A tag, group or `*` monitor is down when any provider in it is, and its message
+names which. A provider's monitor also gets its page's answer time as the ping.
+
+Like the ping in [3.39](#339-pinging-out--isitdowns-own-dead-mans-switch), a beat
+never slows or breaks the cycle: it is not awaited and gives up after 5 seconds.
+A Kuma that does not answer is one warning per target, then quiet until it does.
+The log names the target and the host, never the URL, whose token is a
+credential. The egress policy does not apply, so a Kuma on the LAN needs no
+`EGRESS_ALLOW`.

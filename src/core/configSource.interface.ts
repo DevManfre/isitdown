@@ -1,4 +1,5 @@
 import type { PublicPageSetting } from "./config.schema.ts";
+import type { KumaPushMap } from "./kumaPush.ts";
 import type { HeartbeatTarget } from "./outboundHeartbeat.ts";
 import type { DeliveryConfig } from "./delivery.ts";
 import type { RoutingRule } from "./routing.ts";
@@ -203,6 +204,8 @@ export interface RuntimeConfig {
    * configuration file names one; the scheduler falls back on the environment's.
    */
   heartbeat?: HeartbeatTarget | undefined;
+  /** Uptime Kuma push monitors to beat after each cycle (roadmap 7.13); same fallback. */
+  kumaPush?: KumaPushMap | undefined;
 }
 
 /**

@@ -165,6 +165,7 @@ export async function inspectConfig(path: string, env: NodeJS.ProcessEnv): Promi
     delivery: deliverySchema.parse(file.delivery ?? {}),
     recipients: buildRecipients(file, channels, path, problems),
     ...(file.heartbeat === undefined ? {} : { heartbeat: file.heartbeat }),
+    ...(file.kumaPush === undefined ? {} : { kumaPush: file.kumaPush }),
     history: { keep: file.history?.keep ?? DEFAULT_KEEP_MONTHS },
   };
 

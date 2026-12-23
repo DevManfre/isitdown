@@ -1,0 +1,83 @@
+{
+  "format": "isitdown.dashboard",
+  "version": 1,
+  "name": "NOC wallboard",
+  "layout": {
+    "version": 1,
+    "widgets": [
+      {
+        "id": "rings",
+        "type": "fleet-rings",
+        "width": "full",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "incidents",
+        "type": "open-incidents",
+        "width": "two-thirds",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "pulse",
+        "type": "poller-pulse",
+        "width": "third",
+        "props": {}
+      },
+      {
+        "id": "shared",
+        "type": "shared-failure",
+        "width": "full",
+        "props": {}
+      },
+      {
+        "id": "map",
+        "type": "geo-map",
+        "width": "two-thirds",
+        "props": {}
+      },
+      {
+        "id": "components",
+        "type": "degraded-components",
+        "width": "third",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "maintenances",
+        "type": "maintenances",
+        "width": "half",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      },
+      {
+        "id": "stale",
+        "type": "stale-readings",
+        "width": "half",
+        "props": {
+          "filter": {
+            "groups": [],
+            "providers": []
+          }
+        }
+      }
+    ]
+  }
+}

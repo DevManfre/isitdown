@@ -2,11 +2,13 @@ import { parse, stringify } from "yaml";
 import { z } from "zod";
 import { type DatabaseSync } from "node:sqlite";
 import { cadenceProblems } from "../adapters/index.ts";
+import { CHANNEL_MESSAGE_KEYS } from "../core/configSource.interface.ts";
 import type { Logger } from "../core/logger.ts";
 import { FILE_CHANNEL_IDS, fileConfigSchema } from "../light/config/schema.ts";
 import { deliveryOf, readSettings, writeSettings } from "./dbSettings.ts";
 import { SELF_MONITOR_ID } from "./selfMonitorId.ts";
 import {
+  clearServiceField,
   insertService,
   listServices,
   restoreService,
@@ -63,6 +65,9 @@ export function buildConfigDocument(db: DatabaseSync, logger: Logger): Record<st
       if (!key.endsWith(ENV_SUFFIX) || envVar === "") continue;
       fields[key.slice(0, -ENV_SUFFIX.length)] = `\${${envVar}}`;
     }
+    for (const key of CHANNEL_MESSAGE_KEYS) {
+      if ((channel.config[key] ?? "") !== "") fields[key] = channel.config[key];
+    }
     notifications[channel.id] = fields;
   }
 
@@ -105,6 +110,7 @@ export function buildConfigDocument(db: DatabaseSync, logger: Logger): Record<st
       ...(service.crossChecks === undefined ? {} : { crossChecks: service.crossChecks }),
       ...(service.slaTarget === undefined ? {} : { slaTarget: service.slaTarget }),
       ...(service.outageCostPerHour === undefined ? {} : { outageCostPerHour: service.outageCostPerHour }),
+      ...(service.authority === undefined ? {} : { authority: service.authority }),
       ...(service.impact === undefined ? {} : { impact: service.impact }),
       ...(service.owner === undefined ? {} : { owner: service.owner }),
       ...(service.runbook === undefined ? {} : { runbook: service.runbook }),
@@ -139,7 +145,24 @@ type ConfigFile = z.infer<typeof fileConfigSchema>;
 
 interface ValidatedConfig {
   file: ConfigFile;
-  channelWrites: { id: string; enabled: boolean; fields: Record<string, string> }[];
+  channelWrites: ChannelWrite[];
+}
+
+interface ChannelWrite {
+  id: string;
+  enabled: boolean;
+  fields: Record<string, string>;
+  /** How the message reads, when the file says. */
+  locale: string | undefined;
+  template: string | undefined;
+}
+
+function parseYaml(source: string): unknown {
+  try {
+    return parse(source);
+  } catch (error) {
+    throw new Error(`not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 /**
@@ -147,14 +170,7 @@ interface ValidatedConfig {
  * preview (roadmap 5.9) refuses exactly what the import refuses: YAML, the
  * file schema, duplicate ids, cadences, literal credentials, unknown channels.
  */
-function validateConfigSource(db: DatabaseSync, source: string): ValidatedConfig {
-  let document: unknown;
-  try {
-    document = parse(source);
-  } catch (error) {
-    throw new Error(`not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
-  }
-
+function validateConfigDocument(db: DatabaseSync, document: unknown): ValidatedConfig {
   const parsed = fileConfigSchema.safeParse(document);
   if (!parsed.success) {
     throw new Error(
@@ -181,7 +197,7 @@ function validateConfigSource(db: DatabaseSync, source: string): ValidatedConfig
 
   // Every credential is checked before the first write, so a file with one
   // literal secret in it changes nothing at all rather than half the fleet.
-  const channelWrites: { id: string; enabled: boolean; fields: Record<string, string> }[] = [];
+  const channelWrites: ChannelWrite[] = [];
   const known = new Set(listChannels(db).map((channel) => channel.id));
   for (const [id, raw] of Object.entries(file.notifications)) {
     if (raw === undefined) continue;
@@ -189,6 +205,7 @@ function validateConfigSource(db: DatabaseSync, source: string): ValidatedConfig
     const fields: Record<string, string> = {};
     for (const [key, value] of Object.entries(raw)) {
       if (key === "enabled" || typeof value !== "string" || value === "") continue;
+      if ((CHANNEL_MESSAGE_KEYS as readonly string[]).includes(key)) continue;
       const reference = ENV_REFERENCE.exec(value);
       if (reference === null) {
         throw new Error(
@@ -197,7 +214,7 @@ function validateConfigSource(db: DatabaseSync, source: string): ValidatedConfig
       }
       fields[`${key}${ENV_SUFFIX}`] = reference[1] as string;
     }
-    channelWrites.push({ id, enabled: raw.enabled, fields });
+    channelWrites.push({ id, enabled: raw.enabled, fields, locale: raw.locale, template: raw.template });
   }
 
   // A recipient naming a channel this edition does not have is refused here,
@@ -234,7 +251,27 @@ export interface ImportReport {
  * before writing anything.
  */
 export function importConfigYaml(db: DatabaseSync, source: string, logger: Logger): ImportReport {
-  const { file, channelWrites } = validateConfigSource(db, source);
+  return importConfigDocument(db, parseYaml(source), logger);
+}
+
+export interface ImportOptions {
+  /**
+   * Set by the reconcile (roadmap 7.14): the service ids an earlier version of
+   * the file brought in, the only ones its absence now removes. The star is
+   * then the dashboard's, like the mute, so neither is written over.
+   */
+  owned?: ReadonlySet<string> | undefined;
+}
+
+/** `importConfigYaml` for a document already parsed. */
+export function importConfigDocument(
+  db: DatabaseSync,
+  document: unknown,
+  logger: Logger,
+  options: ImportOptions = {},
+): ImportReport {
+  const { owned } = options;
+  const { file, channelWrites } = validateConfigDocument(db, document);
 
   const settings = {
     pollIntervalMinutes: file.pollIntervalMinutes,
@@ -301,13 +338,14 @@ export function importConfigYaml(db: DatabaseSync, source: string, logger: Logge
   const apply = (service: ConfigFile["services"][number]): void => {
     updateService(db, service.id, {
       name: service.name,
+      adapter: service.adapter,
       baseUrl: service.baseUrl,
       enabled: service.enabled,
       intervalMinutes: service.intervalMinutes ?? null,
       intervalSeconds: service.intervalSeconds ?? null,
       components: service.components,
       scopeToComponents: service.scopeToComponents,
-      favorite: service.favorite === true,
+      ...(owned === undefined ? { favorite: service.favorite === true } : {}),
       publicPage: service.publicPage ?? null,
       // Null rather than omitted: an import is the file's whole fleet, so a
       // service that no longer carries a group or a cross-check has to lose
@@ -324,7 +362,13 @@ export function importConfigYaml(db: DatabaseSync, source: string, logger: Logge
       muteSchedules: service.muteSchedules ?? null,
       maintenanceWindows: service.maintenanceWindows ?? null,
       ...(service.options === undefined ? {} : { options: service.options }),
+      ...(service.authority === undefined ? {} : { authority: service.authority }),
     });
+    // An import leaves these alone when the file omits them; a file that is the
+    // source of truth means their absence.
+    if (owned === undefined) return;
+    if (service.authority === undefined) clearServiceField(db, service.id, "authority");
+    if (service.options === undefined) clearServiceField(db, service.id, "options");
   };
 
   for (const service of file.services) {
@@ -346,14 +390,18 @@ export function importConfigYaml(db: DatabaseSync, source: string, logger: Logge
   const inFile = new Set(file.services.map((service) => service.id));
   for (const id of existing) {
     // Never in an exported file, so a file leaving it out is not asking for it gone.
-    if (inFile.has(id) || id === SELF_MONITOR_ID) continue;
+    if (inFile.has(id) || id === SELF_MONITOR_ID || owned?.has(id) === false) continue;
     if (softDeleteService(db, id)) report.removed.push(id);
   }
 
+  // Empty clears, undefined leaves alone: the same rule as `options` above.
+  const unstated = owned === undefined ? undefined : "";
   for (const write of channelWrites) {
     updateChannel(db, write.id, {
       enabled: write.enabled,
       ...(Object.keys(write.fields).length === 0 ? {} : { fields: write.fields }),
+      locale: write.locale ?? unstated,
+      template: write.template ?? unstated,
     });
     report.channels.push(write.id);
   }
@@ -444,7 +492,7 @@ function changesBetween(before: unknown, after: unknown, skip: (path: string) =>
  * Throws what `importConfigYaml` throws on a file it would refuse.
  */
 export function diffConfigYaml(db: DatabaseSync, source: string, logger: Logger): ConfigDiff {
-  const { file } = validateConfigSource(db, source);
+  const { file } = validateConfigDocument(db, parseYaml(source));
   const current = fileConfigSchema.parse(buildConfigDocument(db, logger));
 
   const before = new Map(current.services.map((service) => [service.id, service]));

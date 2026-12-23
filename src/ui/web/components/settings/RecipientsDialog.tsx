@@ -63,9 +63,12 @@ function problemOf(draft: Draft): "recipients.problem.name" | "recipients.proble
 export function RecipientsDialog({
   recipients,
   channels,
+  readOnly = false,
 }: {
   recipients: Recipient[];
   channels: DescribedChannel[];
+  /** The followed `config.yml` holds the list: shown, not edited (roadmap 7.14). */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const { setDialogOpen } = useBusyControls();
@@ -135,7 +138,7 @@ export function RecipientsDialog({
       >
         <DialogTrigger asChild>
           <Button type="button" variant="secondary" size="sm">
-            {t("action.edit-recipients")}
+            {t(readOnly ? "action.view" : "action.edit-recipients")}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-[min(40rem,calc(100vw-2rem))]">
@@ -144,7 +147,7 @@ export function RecipientsDialog({
             <DialogDescription>{t("recipients.note")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="flex flex-col gap-4">
+            <fieldset disabled={readOnly} className="flex flex-col gap-4">
               {drafts.length === 0 && (
                 <p className="text-sm text-muted-foreground">{t("recipients.empty")}</p>
               )}
@@ -287,12 +290,14 @@ export function RecipientsDialog({
                   {t("settings.saved")}
                 </p>
               )}
-            </div>
+            </fieldset>
           </DialogBody>
           <DialogFooter showCloseButton>
-            <Button type="button" onClick={onSave} disabled={!dirty || blocked || save.isPending}>
-              {t("action.save")}
-            </Button>
+            {!readOnly && (
+              <Button type="button" onClick={onSave} disabled={!dirty || blocked || save.isPending}>
+                {t("action.save")}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

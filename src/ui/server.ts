@@ -117,6 +117,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 // rejects; failures are logged inside the service.
 void started.backfill.backfillAll();
 await started.scheduler.start();
+started.managed.start();
 
 started.mapLane.start();
 

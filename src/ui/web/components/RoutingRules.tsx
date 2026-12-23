@@ -348,6 +348,7 @@ export function RoutingRules({
   quietHours,
   onSave,
   saving = false,
+  readOnly = false,
 }: {
   routing: RoutingResponse;
   channels: DescribedChannel[];
@@ -365,9 +366,18 @@ export function RoutingRules({
    * real fix and a follow-up.
    */
   saving?: boolean;
+  /** The followed `config.yml` holds the rules: shown and tried, not edited (roadmap 7.14). */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const rules = routing.rules;
+  /** Every target the provider select offers. */
+  const knownTargets = new Set([
+    "*",
+    ...groupsOf(services).map((group) => `${GROUP_PREFIX}${group}`),
+    ...tagsOf(services).map((tag) => `${TAG_PREFIX}${tag}`),
+    ...services.flatMap(({ id, components = [] }) => [id, ...components.map((c) => `${id}${COMPONENT_SEPARATOR}${c.id}`)]),
+  ]);
 
   /** Every edit, add, delete and reorder saves the whole ordered list: per-row position writes can interleave. */
   const save = (next: RoutingRule[]) => void onSave?.(next);
@@ -420,6 +430,7 @@ export function RoutingRules({
         // column of the panel, invisible until you thought to scroll sideways.
         // Stacked cards wrap instead of scrolling, and the fields read top to
         // bottom in the order the evaluator reads them.
+        <fieldset disabled={readOnly} className="contents">
         <ul data-testid="routing-rules" className="flex flex-col gap-3">
           {rules.map((rule, index) => {
             const shadow = shadowedBy(rules, index);
@@ -458,6 +469,17 @@ export function RoutingRules({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="*">{t("routing.provider.any")}</SelectItem>
+                      {/* A target nothing here matches, as pasted rules often
+                          carry: listed, or the control would read as empty. */}
+                      {!knownTargets.has(rule.provider) && (
+                        <SelectItem value={rule.provider}>
+                          {rule.provider.startsWith(TAG_PREFIX)
+                            ? t("routing.provider.tag", { tag: rule.provider.slice(TAG_PREFIX.length) })
+                            : rule.provider.startsWith(GROUP_PREFIX)
+                              ? t("routing.provider.group", { group: rule.provider.slice(GROUP_PREFIX.length) })
+                              : rule.provider}
+                        </SelectItem>
+                      )}
                       {/* Groups above the providers (roadmap 2.6): a rule
                           that had to name four ids to cover one stack went
                           stale the moment the stack gained a fifth. */}
@@ -611,9 +633,10 @@ export function RoutingRules({
             );
           })}
         </ul>
+        </fieldset>
       )}
 
-      <div>
+      {!readOnly && <div>
         <Button
           ref={addRef}
           type="button"
@@ -626,7 +649,7 @@ export function RoutingRules({
         >
           {t("routing.add")}
         </Button>
-      </div>
+      </div>}
 
       {rules.length > 0 && (
         <DryRun rules={rules} channels={channels} services={services} quietHours={quietHours} />

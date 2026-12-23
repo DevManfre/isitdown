@@ -2,7 +2,7 @@ import type { Router } from "express";
 import { z } from "zod";
 import { listAudit, readAuditEntry, revertEntry } from "../configAudit.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
-import { issues } from "./config.shared.ts";
+import { issues, refused } from "./config.shared.ts";
 
 const querySchema = z.object({
   kind: z.enum(["service", "setting", "channel", "routing", "recipients", "credential"]).optional(),
@@ -38,6 +38,7 @@ export function configHistoryRoutes(runtime: UiRuntimeCore, router: Router): voi
       res.status(404).json({ error: { message: "no such history entry" } });
       return;
     }
+    if (refused(res, runtime.managed.refusesRevert(entry))) return;
     try {
       revertEntry(db, entry);
     } catch (error) {

@@ -127,6 +127,11 @@ export function preferencesRoutes(runtime: UiRuntimeCore): Router {
       });
       return;
     }
+    const reason = runtime.managed.refusesSettings(Object.keys(parsed.data));
+    if (reason !== null) {
+      res.status(409).json({ error: { message: reason } });
+      return;
+    }
     const { lastSeenAt, seenVersion, ...rest } = parsed.data;
     writeSettings(runtime.db, {
       ...rest,

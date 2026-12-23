@@ -44,6 +44,12 @@ export const badRequest: Json = {
   ...json(ref("Error")),
 };
 
+/** What a write answers when the file CONFIG_SOURCE names owns the value (roadmap 7.14). */
+export const managedByFile: Json = {
+  description: "Managed by the followed configuration file: change it there.",
+  ...json(ref("Error")),
+};
+
 /** A response that is not JSON: a badge, a feed, a CSV, the metrics. */
 export const media = (mediaType: string, description: string): Json => ({
   description,
