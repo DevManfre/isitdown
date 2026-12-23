@@ -31,12 +31,10 @@ const FEED_SIZE = 200;
  */
 const MAINTENANCE_DAYS = 30;
 
-/** `github,cloudflare` — absent or blank is every enabled provider. */
+/** `github,cloudflare` — blank is every enabled provider. */
 const providerListSchema = z
   .string()
-  .transform((value) => value.split(",").map((id) => id.trim()).filter((id) => id !== ""))
-  .optional()
-  .catch(undefined);
+  .transform((value) => value.split(",").map((id) => id.trim()).filter((id) => id !== ""));
 
 export function feedsRoutes(runtime: UiRuntimeCore): Router {
   const router = Router();
@@ -78,7 +76,9 @@ export function feedsRoutes(runtime: UiRuntimeCore): Router {
   // (those are merged into the reading, so they are stored the same way).
   router.get("/feeds/maintenances.ics", async (req, res) => {
     const enabled = runtime.enabledProviderIds();
-    const wanted = providerListSchema.parse(req.query["provider"] ?? undefined);
+    // A repeated `?provider=` arrives as an array: unusable, so no narrowing.
+    const provider = req.query["provider"];
+    const wanted = typeof provider === "string" ? providerListSchema.parse(provider) : undefined;
     const providerIds = wanted === undefined || wanted.length === 0 ? enabled : enabled.filter((id) => wanted.includes(id));
     const rows = await runtime.store.listMaintenances({ providerIds, days: MAINTENANCE_DAYS, limit: FEED_SIZE });
 
