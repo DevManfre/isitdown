@@ -4,7 +4,30 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.71.1 — 2026-12-23
+
+### RAYCAST
+
+- 🔒️ move to @raycast/api 2 for the patched esbuild and minimatch
+
+### DEPS
+
+- 🔒️ update the packages with open security advisories
+- ⬆️ bump Node base image (#78)
+
+### FEEDS
+
+- 🔒️ read the maintenance feed's provider only when it is a string
+
+### CATALOG
+
+- 🐛 move Gitpod to its new status page
+
 ## v2.71.0 — 2026-12-23
+
+### RELEASE
+
+- 🔖 bump the version to 2.71.0
 
 ### VISUAL
 
