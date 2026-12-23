@@ -17,6 +17,13 @@ Neither verifies the signature: with `WEBHOOK_SECRET` set, check
 `X-IsItDown-Signature` against the *raw* body before acting on it (see
 **Signing** in the same section).
 
+## Ticketing
+
+`ticketing/` holds what the [ticketing recipe](../docs/recipes/ticketing.md)
+installs on the other side: a ServiceNow Scripted REST resource, which does
+verify the signature, and a GitLab CI job that keeps one issue per incident.
+`test/notifiers/ticketing.test.ts` runs both against stand-ins.
+
 ## Recipes
 
 `recipes/` holds one ready-made `config.yml` per recipe in

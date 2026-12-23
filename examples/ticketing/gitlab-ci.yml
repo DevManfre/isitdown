@@ -1,0 +1,10 @@
+# .gitlab-ci.yml of the project that holds the issues.
+# Setup: docs/recipes/ticketing.md
+isitdown:
+  image: node:26-alpine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+  # One at a time, or two updates of one incident could both open an issue.
+  resource_group: isitdown
+  script:
+    - node gitlab-issue.mjs

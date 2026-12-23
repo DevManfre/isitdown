@@ -1805,7 +1805,8 @@ the zod definition in `src/notifiers/webhookEvent.ts`. The rule: a field is
 removing or renaming one is version 2, published beside it as a new file.
 Ready-made starting points are in [`examples/`](../examples/): an n8n workflow
 and a Node-RED flow that receive the event, check its version, and branch on
-`change.kind`.
+`change.kind`. To open tickets from it in ServiceNow, Jira Service Management or
+GitLab, see the [ticketing recipe](recipes/ticketing.md).
 
 **Signing.** Set `WEBHOOK_SECRET` (or `webhook.secret` in `config.yml`) and each
 request carries two extra headers:

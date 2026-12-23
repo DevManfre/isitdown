@@ -1866,7 +1866,8 @@ campo si *aggiunge* senza cambiare `schemaVersion`, quindi ignora quelli che non
 conosci; toglierne o rinominarne uno è la versione 2, pubblicata accanto come
 nuovo file. Punti di partenza pronti in [`examples/`](../examples/): un workflow
 n8n e un flow Node-RED che ricevono l'evento, ne controllano la versione e si
-diramano su `change.kind`.
+diramano su `change.kind`. Per aprire ticket in ServiceNow, Jira Service
+Management o GitLab, vedi la [ricetta ticketing](recipes/ticketing.it.md).
 
 **Firma.** Impostando `WEBHOOK_SECRET` (o `webhook.secret` in `config.yml`) ogni
 richiesta porta due header in più:
