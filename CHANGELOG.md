@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.72.0 — 2026-12-24
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling
+
+### RECIPES
+
+- 📝 open tickets in ServiceNow, Jira and GitLab from the webhook
+
+### TOPIC
+
+- ✨ show the fleet's state as a Slack or Discord channel topic
+
 ## v2.71.1 — 2026-12-23
+
+### RELEASE
+
+- 🔖 bump the version to 2.71.1
 
 ### RAYCAST
 

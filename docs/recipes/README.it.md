@@ -14,6 +14,9 @@ lo schema.
 | [Un'agenzia che sorveglia i vendor dei clienti](agency.it.md) | un gruppo per cliente, routing per cliente, tag | [`agency.yml`](../../examples/recipes/agency.yml) |
 | [Sviluppare su API di AI](ai-developer.it.md) | i provider dei modelli, due letture concordi prima di un avviso | [`ai-developer.yml`](../../examples/recipes/ai-developer.yml) |
 
+Un'altra non ha un `config.yml` suo e vale per entrambe le edizioni:
+[ticket in ServiceNow, Jira Service Management e GitLab](ticketing.it.md).
+
 ## Come usarne una
 
 ```bash

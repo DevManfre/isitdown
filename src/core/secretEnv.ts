@@ -61,8 +61,9 @@ export const SECRET_ENV_VARS = [
   "MASTODON_ACCESS_TOKEN",
   "BLUESKY_APP_PASSWORD",
   "SMTP_PASSWORD",
-  // Chatops apps (roadmap 7.10)
+  // Chatops apps (roadmap 7.10) and channel topics (7.12)
   "SLACK_APP_TOKEN",
+  "SLACK_BOT_TOKEN",
   "DISCORD_BOT_TOKEN",
   // Instance access
   "API_TOKEN",
