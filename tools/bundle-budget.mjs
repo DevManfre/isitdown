@@ -273,8 +273,14 @@ const ASSETS = "dist/ui/public/assets";
  * and their strings in six catalogs. Measured: 862.9 kB gzipped before, 871.7
  * kB after — 8.8 kB, no dependency added. First load moved 527.1 -> 529.3 kB,
  * right at its ceiling, which moved 542,000 -> 544,000 (529.3 -> 531.3 kB).
+ *
+ * It moved 900,000 -> 995,000 (878.9 -> 971.7 kB) for the Dutch and Polish
+ * catalogs (ALE-179), Polish with two more forms of every plural. Measured:
+ * 963.6 kB gzipped after. Each is a chunk of its own, fetched only by a
+ * dashboard set to that language: first load measured 529.4 kB, and its
+ * ceiling did not move.
  */
-export const BUDGET = { js: 900_000, jsFirstLoad: 544_000, css: 23_500 };
+export const BUDGET = { js: 995_000, jsFirstLoad: 544_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];
