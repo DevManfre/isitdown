@@ -19,10 +19,36 @@ test("the dashboard ships an en source catalog and an it translation", () => {
   assert.ok(languages.includes("it"));
 });
 
-test("every catalog has exactly the key set of en", () => {
-  const expected = Object.keys(load("en")).sort();
+/**
+ * The plural forms a language needs for the counts a dashboard shows. Asked of
+ * `Intl.PluralRules`, which is what i18next selects by: Polish answers one, few
+ * and many (and other, for a fraction) where English answers one and other. A
+ * form left out is not a wrong ending but a whole sentence in English. Counts
+ * stop at a thousand, so French and Italian are not asked for the "many" they
+ * keep for a million.
+ */
+const pluralForms = (language: string): string[] => {
+  const rules = new Intl.PluralRules(language);
+  const counts = [1.5, ...Array.from({ length: 1001 }, (_, count) => count)];
+  return [...new Set(counts.map((count) => rules.select(count)))];
+};
+
+/** The keys `language` must have: those of en, each plural in that language's own forms. */
+const expectedKeys = (language: string): string[] =>
+  Object.keys(load("en"))
+    .filter((key) => !key.endsWith("_one"))
+    .flatMap((key) =>
+      key.endsWith("_other") ? pluralForms(language).map((form) => `${key.slice(0, -"other".length)}${form}`) : [key],
+    )
+    .sort();
+
+/** The en key a translated key is the translation of: a `_few` or a `_many` reads from `_other`. */
+const sourceKey = (key: string): string => key.replace(/_(few|many)$/, "_other");
+
+test("every catalog has the key set of en, with its own language's plural forms", () => {
+  assert.deepEqual(pluralForms("pl").sort(), ["few", "many", "one", "other"]);
   for (const language of languages) {
-    assert.deepEqual(Object.keys(load(language)).sort(), expected, `catalog ${language} diverges`);
+    assert.deepEqual(Object.keys(load(language)).sort(), expectedKeys(language), `catalog ${language} diverges`);
   }
 });
 
@@ -31,10 +57,10 @@ test("every translated value carries the same placeholders as its en source", ()
   for (const language of languages) {
     if (language === "en") continue;
     const other = load(language);
-    for (const [key, value] of Object.entries(en)) {
+    for (const [key, value] of Object.entries(other)) {
       assert.deepEqual(
-        placeholders(other[key] ?? ""),
         placeholders(value),
+        placeholders(en[sourceKey(key)] ?? ""),
         `${language}: placeholders of ${key} diverge from en`,
       );
     }

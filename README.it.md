@@ -12,7 +12,7 @@
 
 [![Dipendenze runtime](https://img.shields.io/badge/runtime%20deps-4-lightgrey?style=flat-square)](docs/development.it.md#92-stack-tecnologico)
 [![Docker](https://img.shields.io/badge/docker-light%20%7C%20ui-2496ED?style=flat-square&logo=docker&logoColor=white)](docs/docker.it.md#4-docker)
-[![i18n](https://img.shields.io/badge/i18n-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20it%20%7C%20pt-orange?style=flat-square)](docs/theming.it.md#82-localizzazione)
+[![i18n](https://img.shields.io/badge/i18n-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20it%20%7C%20nl%20%7C%20pl%20%7C%20pt-orange?style=flat-square)](docs/theming.it.md#82-localizzazione)
 
 [English](README.md) · **Italiano**
 
@@ -40,7 +40,7 @@ Il manuale, un file per sezione:
 - [5. Verificare un deployment](docs/verifying.it.md) — controlli rapidi, la dashboard, una notifica end-to-end, risoluzione dei problemi
 - [6. API HTTP](docs/api.it.md) — ogni route, le metriche, gli aggiornamenti live, i badge
 - [7. Come funziona](docs/how-it-works.it.md) — flusso dei dati, componenti, quando scatta una notifica, resilienza, consenso degli outpost
-- [8. Tema e localizzazione](docs/theming.it.md) — temi, le sei lingue della dashboard, accessibilità
+- [8. Tema e localizzazione](docs/theming.it.md) — temi, le otto lingue della dashboard, accessibilità
 - [9. Sviluppo](docs/development.it.md) — struttura, stack tecnico, sviluppo live, test, rilasci
 - [10. Client da terminale](docs/cli.it.md) — `isitdown watch`, una vista di sola lettura della flotta per il terminale, `isitdown tui`, la stessa flotta sfogliata da tastiera — filtro, componenti, incidenti e un grafico a 90 giorni, `isitdown status`, la flotta letta una volta con un exit code per gli script, `isitdown doctor`, la salute dell'installazione come lista ✓/✗, `isitdown init`, un `config.yml` della Light da tre domande, `isitdown prompt`, lo stato peggiore della flotta come un simbolo nel prompt della shell o in tmux, `isitdown history`/`report`, i cambi di stato della Light e il report di uptime di un mese letti dal suo registro, `isitdown mute`/`poll`/`annotate`, gli unici comandi che scrivono, dietro un token con scope e un y/N, `isitdown discover`, una prima flotta letta dai file di un progetto, e `isitdown import`, una flotta portata da Uptime Kuma, Gatus, Statping o StatusGator
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
@@ -99,7 +99,7 @@ Anthropic       operational    ████████████████�
 | Server HTTP | assente — `/health`, `/ready`, `/metrics` e badge opzionali su `LIGHT_HTTP_PORT` | Express sulla :3000 |
 | Cronologia uptime e grafici | un registro delle transizioni, letto da `isitdown history` e `report` | viste 7/30/90 giorni, più un calendario annuale per provider |
 | Tema | — | chiaro / scuro / sistema, più varianti ad alto contrasto, per daltonici e OLED e un accento personalizzato |
-| Localizzazione | testo delle notifiche | testo delle notifiche **e** tutta la dashboard, in sei lingue (`en`, `de`, `es`, `fr`, `it`, `pt`) |
+| Localizzazione | testo delle notifiche | testo delle notifiche **e** tutta la dashboard, in otto lingue (`en`, `de`, `es`, `fr`, `it`, `nl`, `pl`, `pt`) |
 | Impronta | immagine 264MB, nessuna porta in ascolto per impostazione predefinita | 267MB: l'immagine Light più un layer |
 
 Entrambe le edizioni eseguono lo stesso core. Differiscono solo per ciò che viene
@@ -122,7 +122,7 @@ dalla rail, dalla command palette (`⌘K` / `Ctrl+K`) e dalle scorciatoie da tas
 | **Wallboard** | Una vista a schermo intero, senza cornice, per uno schermo libero, con un QR code verso il provider nei guai peggiori. Deprecata: rimossa nella 3.0 ([perché](docs/deprecations.it.md)). |
 
 È chiara, scura o di sistema, con varianti ad alto contrasto, per daltonici e OLED,
-e tradotta in sei lingue. Ogni route che ci sta dietro è documentata nell'
+e tradotta in otto lingue. Ogni route che ci sta dietro è documentata nell'
 [API HTTP](docs/api.it.md); il percorso guidato è in
 [Verificare un deployment](docs/verifying.it.md).
 

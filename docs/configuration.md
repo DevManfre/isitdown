@@ -75,7 +75,7 @@ calmCeilingMinutes: 0       # slow a provider that keeps saying the same thing d
 confirmSamples: 1           # consecutive polls that must agree before a change notifies
 correlationThreshold: 0     # providers that must go bad together before one shared-failure alert replaces them; 0 is off
 correlationWindowMinutes: 10 # how wide "together" is
-locale: en                  # language for notification messages: en | it | de | es | fr | pt
+locale: en                  # language for notification messages: en | it | de | es | fr | nl | pl | pt
 
 services:
   - name: GitHub
@@ -122,7 +122,7 @@ notifications:
 | `confirmSamples` | `1` | 1–10. Flap damping: how many consecutive polls must agree on a reading before the change is announced. `1` notifies immediately; `2` ignores a page that disagrees with itself for one cycle, at the cost of one poll of delay. |
 | `correlationThreshold` | `0` | 0–100. Correlated-outage detection (roadmap 2.7): how many providers have to go bad inside `correlationWindowMinutes` before the cycle sends one "this looks like a shared failure" alert instead of one per provider. `0` and `1` are off, which is the default — this is the only setting here that *replaces* alerts. |
 | `correlationWindowMinutes` | `10` | 1–1440. How wide that window is. Wider catches a shared failure that rolls across status pages slowly, and risks folding two unrelated bad days into one. |
-| `locale` | `en` | A lowercase locale tag; the build ships `en`, `it`, `de`, `es`, `fr` and `pt`, and anything else falls back to `en`. |
+| `locale` | `en` | A lowercase locale tag; the build ships `en`, `it`, `de`, `es`, `fr`, `nl`, `pl` and `pt`, and anything else falls back to `en`. |
 | `include` | — | Files merged into this one, as globs relative to its folder (`providers/*.yml`). See *Splitting `config.yml` — `include`* below. |
 | `history.keep` | `12` | 1–120. Months of the transitions log to keep, the current one included. See *What changed, and when — the transitions log* below. |
 | `services[].id` | — | Required. Lowercase slug; it keys the stored state. |

@@ -33,7 +33,7 @@ isitdown/
 │   │   └── i18n/                       notification strings, edition-agnostic
 │   │       ├── index.ts                lookup + en fallback + UTC formatting
 │   │       ├── en.json                 source locale
-│   │       └── de.json  es.json  fr.json  it.json  pt.json
+│   │       └── de.json  es.json  fr.json  it.json  nl.json  pl.json  pt.json
 │   ├── adapters/                      (shared)
 │   │   ├── catalog.ts                  bundled catalog of well-known providers, read from catalog.json
 │   │   ├── catalog.json                the generated catalog (roadmap 2.1) — written by tools/build-catalog.mjs
@@ -117,7 +117,7 @@ isitdown/
 │           ├── css/tokens.css          the only file with a colour literal
 │           ├── css/motion.css          keyframes, entry animations, transitions
 │           ├── public/                 favicon, PWA manifest, service worker, icons
-│           └── locales/                en.json (source) + de, es, fr, it, pt
+│           └── locales/                en.json (source) + de, es, fr, it, nl, pl, pt
 │   └── cli/                            (terminal client only, roadmap 17.7 — `watch` reads the UI edition's API, `discover` and `import` read local files with src/adapters; never imports src/ui)
 │       ├── index.ts                    entrypoint, dispatches to the one subcommand below
 │       ├── discover/run.ts             `isitdown discover`: a project's files → catalog providers (2.3)
@@ -285,7 +285,7 @@ An adapter gets its file, a test (the adapter contract plus one mapping test), a
 placeholder fixture under `test/fixtures/<id>/`, its registry entry and a row in
 the adapter table of [3.5](configuration.md#35-monitored-providers), in both
 languages. A channel gets its file, a test, its registry entry,
-`channel.name.<id>` in all six dashboard catalogs (English everywhere until
+`channel.name.<id>` in all eight dashboard catalogs (English everywhere until
 someone translates it) and a row in [3.6](configuration.md#36-notification-channels),
 in both languages. What it writes compiles; what it cannot know — the endpoint,
 the settings — throws "not implemented", so the generated tests fail until it is
@@ -355,7 +355,7 @@ npm test                 # node:test suites + vitest run
 npm run coverage         # the same two suites under a coverage floor
                          # (coverage:server and coverage:web run one each, as CI does)
 npm run test:integration # end-to-end suite:  test/**/*.itest.ts
-npm run test:visual      # visual baselines + an axe-core pass: every view, both themes, both locales
+npm run test:visual      # visual baselines + an axe-core pass: every view, both themes, both locales (Overview and Settings in nl and pl too)
 npm run test:visual:stories # the same per component: every catalog story (needs build:catalog)
 npm run screens          # the README screenshots into docs/img/screens (needs build:ui; the release runs it)
 npm run test:mutation    # mutation testing on the diff engine
@@ -389,7 +389,7 @@ development page and never ships.
 
 The **component catalog** (roadmap 13.9) shows every catalogued component in
 every state — populated, empty, loading, error, every severity — light and dark
-side by side, in any of the six languages. With `npm run dev:ui` running it is
+side by side, in any of the eight languages. With `npm run dev:ui` running it is
 at `http://localhost:5173/__catalog/`; `?story=<id>&theme=dark&locale=it` opens
 one story alone. Stories are plain objects in `src/ui/web/__catalog/stories.tsx`
 — `{ id, component, props, state }`, plus `fixtures` (what the fake API

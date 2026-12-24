@@ -44,6 +44,18 @@ describe("dashboard i18n", () => {
     expect(i18n.t("nav.overview")).not.toBe(i18n.getFixedT("en")("nav.overview"));
   });
 
+  it("gives a Polish count the form it asks for, never the English sentence", async () => {
+    await switchLocale("pl");
+    const polish = i18n.getResourceBundle("pl", "translation") as Record<string, string>;
+    const forms: [number, string][] = [[1, "one"], [2, "few"], [5, "many"], [12, "many"], [22, "few"]];
+    for (const [count, form] of forms) {
+      expect(i18n.t("incidents.total", { count })).toBe(
+        polish[`incidents.total_${form}`]?.replace("{count}", String(count)),
+      );
+    }
+    await switchLocale("en");
+  });
+
   it("stamps the chosen language on <html> for the pre-paint script", async () => {
     await switchLocale("it");
     expect(document.documentElement.getAttribute("lang")).toBe("it");

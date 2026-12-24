@@ -18,7 +18,7 @@ npm run new:notifier -- <channel>
 
 It writes the notifier (a `create<Channel>Notifier(settings)` factory), its
 test (failing with "not implemented" until you implement it), the registry
-entry, `channel.name.<channel>` in all six dashboard catalogs and in
+entry, `channel.name.<channel>` in all eight dashboard catalogs and in
 `ChannelRow.tsx`, and a TODO row in both `docs/configuration*.md` tables — then
 prints the rest: the contract case, the Light schema, the UI seed, env vars and
 `config.example.yml`. Fill the notifier in along these lines:

@@ -101,7 +101,8 @@ choices are deliberate — don't "simplify" them back to the library defaults:
 - **Single-brace interpolation** (`prefix: "{", suffix: "}"`) — placeholders
   are `{provider}`, not i18next's default `{{provider}}`.
 - **Plurals** use `_one` / `_other` key suffixes, selected by `Intl.PluralRules`
-  under the hood — never `key + (n === 1 ? "" : "s")`.
+  under the hood; `pl.json` also needs `_few` and `_many` for every one of them
+  (a missing form falls back to the English sentence, and the parity test fails) — never `key + (n === 1 ? "" : "s")`.
 - Catalogs are imported JSON, registered directly as i18next `resources` at
   init time — not fetched, so there's no request path for a stale or missing
   catalog file at runtime.
