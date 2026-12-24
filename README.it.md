@@ -105,6 +105,16 @@ Anthropic       operational    ████████████████�
 Entrambe le edizioni eseguono lo stesso core. Differiscono solo per ciò che viene
 iniettato: da dove arriva la configurazione e dove viene tenuto lo stato.
 
+Restano due immagini di proposito. Unirle è stato valutato (roadmap 16.4) e non
+farebbe risparmiare quasi nulla — compresse, 68MB contro 70MB, con ogni layer
+della Light condiviso — mentre costerebbe alla Light la sua promessa: niente
+codice della dashboard nell'immagine, e nessun server se non lo chiedi.
+
+**Cosa è supportato.** Le due immagini, `docker-compose.yml` e il chart Helm sono
+ufficiali: ogni release è fatta per loro. Gli altri modi di eseguire o leggere
+IsItDown in questo repository sono *community*: restano, ma senza garanzia a ogni
+release ([Docker §4.1](docs/docker.it.md#cosa-è-ufficiale-e-cosa-è-community)).
+
 ### La dashboard
 
 La dashboard dell'edizione UI è una single-page app React servita dallo stesso

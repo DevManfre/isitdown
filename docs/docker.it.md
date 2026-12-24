@@ -89,6 +89,16 @@ cosign verify ghcr.io/devmanfre/isitdown:ui-latest \
 
 Vedi [9.6](development.it.md#96-rilasci) per come si taglia una release.
 
+#### Cosa è ufficiale e cosa è community
+
+Deciso nella roadmap 16.4, perché una release prometta solo ciò che può mantenere:
+
+| | Cosa | Cosa promette una release |
+|---|---|---|
+| **Ufficiale** | Le immagini `light` e `ui`, `docker-compose.yml`, il chart Helm (`deploy/helm/`) | Funziona con quella release; se si rompe è un bug che blocca la successiva. |
+| **Community** | I manifest Kubernetes semplici (`deploy/k8s/`), Unraid e Home Assistant ([4.6](#46-unraid-e-home-assistant)), la unit systemd ([4.14](#414-senza-container-un-servizio-systemd-blindato)), i client Raycast, Alfred, tray di Windows e Glance (`integrations/`) | Nulla. Resta nel repository e le correzioni sono benvenute, ma può restare indietro rispetto a una release. |
+| **In uscita** | Il binario Light in un solo file ([4.5](#45-nessuno-dei-due-ledizione-light-in-un-solo-file)) | Deprecato, sparisce nella 3.0 ([Deprecazioni](deprecations.it.md)). |
+
 ### 4.2 Profili compose
 
 ```bash
@@ -183,7 +193,8 @@ il ciclo in corso viene atteso, lo store viene chiuso, exit 0.
 
 ### 4.4 Kubernetes
 
-Entrambe le edizioni arrivano come manifest e come chart Helm, sotto `deploy/`:
+Entrambe le edizioni arrivano come manifest e come chart Helm, sotto `deploy/`. Il
+chart è ufficiale, i manifest semplici sono [community](#cosa-è-ufficiale-e-cosa-è-community):
 
 ```bash
 # Manifest semplici, senza Helm
@@ -295,6 +306,8 @@ non serve nient'altro accanto: il file di configurazione e un posto dove tenere
 lo stato.
 
 ### 4.6 Unraid e Home Assistant
+
+> Packaging community: vedi [cosa è ufficiale](#cosa-è-ufficiale-e-cosa-è-community).
 
 Distribuzione più che funzionalità (roadmap 6.6): entrambe raggiungono un
 pubblico che fa girare esattamente questo tipo di container, e nessuna delle due
@@ -686,6 +699,8 @@ scrive un avviso nel log: indica ancora l'header, ma si crede solo a una
 richiesta da `TRUSTED_PROXY`.
 
 ### 4.14 Senza container: un servizio systemd blindato
+
+> Packaging community: vedi [cosa è ufficiale](#cosa-è-ufficiale-e-cosa-è-community).
 
 Per un host senza Docker né Kubernetes, `deploy/systemd/isitdown.service`
 esegue l'edizione Light da un'installazione di Node come servizio systemd
