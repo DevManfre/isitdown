@@ -947,8 +947,11 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `TELEGRAM_COMMAND_CHAT_IDS` | UI | | — | Extra chat ids allowed to command the bot, comma-separated. The chat the Telegram channel already sends to is always allowed; this is for an installation alerted in one chat and commanded from another. |
 | `SLACK_APP_TOKEN` | UI | ✓ | — | Slack app-level token (`xapp-…`, scope `connections:write`) that lets a Slack app take commands over Socket Mode ([3.17](#slack-and-discord)). Setting it turns Slack chatops on. |
 | `SLACK_COMMAND_CHANNEL_IDS` | UI | | — | Slack channel ids (`C…`, or `D…` for a direct message) allowed to command the app, comma-separated. No default: with none listed nothing listens. |
-| `DISCORD_BOT_TOKEN` | UI | ✓ | — | Bot token of a Discord application that takes commands over the gateway ([3.17](#slack-and-discord)). Setting it turns Discord chatops on. |
+| `SLACK_BOT_TOKEN` | both | ✓ | — | Slack bot token (`xoxb-…`) that writes a channel's topic ([3.42](#342-the-fleets-state-as-a-channel-topic)). Does nothing without the next one. |
+| `SLACK_TOPIC_CHANNEL_ID` | both | | — | The Slack channel whose topic shows the fleet's state. Replaces the topic it has. |
+| `DISCORD_BOT_TOKEN` | both | ✓ | — | Bot token of a Discord application. In the UI edition it takes commands over the gateway from the channels listed next ([3.17](#slack-and-discord)); in both it writes the channel topic ([3.42](#342-the-fleets-state-as-a-channel-topic)). |
 | `DISCORD_COMMAND_CHANNEL_IDS` | UI | | — | Discord channel ids allowed to command the bot, comma-separated. No default: with none listed nothing listens. |
+| `DISCORD_TOPIC_CHANNEL_ID` | both | | — | The Discord channel whose topic shows the fleet's state, written with `DISCORD_BOT_TOKEN` ([3.42](#342-the-fleets-state-as-a-channel-topic)). Replaces the topic it has. |
 | `PUBLIC_PAGE` | UI | | `false` | Set it to `true` to publish a read-only status page at `/public` ([3.18](#318-the-public-status-page)). Off by default — it is the one surface strangers can read. |
 | `PUBLIC_PAGE_TITLE` | UI | | `Service status` | The heading and the browser title of that page. |
 | `PUBLIC_PAGE_PROVIDERS` | UI | | — | Which providers to publish, comma-separated by id. Unset publishes every enabled provider. A visitor cannot widen this: the page takes no request input at all. |
@@ -1802,7 +1805,8 @@ the zod definition in `src/notifiers/webhookEvent.ts`. The rule: a field is
 removing or renaming one is version 2, published beside it as a new file.
 Ready-made starting points are in [`examples/`](../examples/): an n8n workflow
 and a Node-RED flow that receive the event, check its version, and branch on
-`change.kind`.
+`change.kind`. To open tickets from it in ServiceNow, Jira Service Management or
+GitLab, see the [ticketing recipe](recipes/ticketing.md).
 
 **Signing.** Set `WEBHOOK_SECRET` (or `webhook.secret` in `config.yml`) and each
 request carries two extra headers:
@@ -3005,9 +3009,9 @@ the commands in their Telegram spelling. The **I'm on it** and **Mute 2h**
 buttons stay on Telegram: Slack and Discord alert through a webhook, which has
 nobody to answer a press.
 
-Each is on as soon as its token is set — there is no `*_CHATOPS` switch, because
-these tokens exist for nothing but commands — and answers only in the channels
-you list. Unlike Telegram there is no default channel: the alert webhooks name
+Each is on as soon as its token is set and a channel is listed — there is no
+`*_CHATOPS` switch, because the alerts never use these tokens — and answers only
+in the channels you list. Unlike Telegram there is no default channel: the alert webhooks name
 none the process could trust.
 
 ```bash
@@ -3043,7 +3047,7 @@ settings:
 
 Then **Install to Workspace**, and under **Basic Information → App-Level
 Tokens** generate a token with the `connections:write` scope: that `xapp-…`
-token is `SLACK_APP_TOKEN`, and the only one IsItDown needs. A channel's id is
+token is `SLACK_APP_TOKEN`, and the only one commands need. A channel's id is
 at the bottom of its **View channel details** panel.
 
 **Creating the Discord app.** At <https://discord.com/developers/applications>
@@ -4029,3 +4033,47 @@ A Kuma that does not answer is one warning per target, then quiet until it does.
 The log names the target and the host, never the URL, whose token is a
 credential. The egress policy does not apply, so a Kuma on the LAN needs no
 `EGRESS_ALLOW`.
+
+### 3.42 The fleet's state as a channel topic
+
+IsItDown can keep the topic of one Slack channel, one Discord channel, or both,
+saying where the fleet stands (roadmap 7.12), so it can be read at a glance:
+
+```
+🟢 All 12 provider(s) are operational.
+🔴 GitHub: Major outage · 🟡 Cloudflare: Degraded
+```
+
+```bash
+SLACK_BOT_TOKEN=xoxb-…
+SLACK_TOPIC_CHANNEL_ID=C0123456789
+
+DISCORD_BOT_TOKEN=MTAx…
+DISCORD_TOPIC_CHANNEL_ID=111111111111111111
+```
+
+It works in both editions. A channel set without its token stops the start with
+an error. **The topic the channel has now is replaced**, so give it a channel
+whose topic you do not need.
+
+- **Slack:** in the app's **OAuth & Permissions**, add the bot scope
+  `channels:write.topic` (`groups:write.topic` for a private channel), install
+  the app, copy the **Bot User OAuth Token**, and invite the bot to the channel.
+  Slack posts a "set the channel topic" line in the channel at every change.
+- **Discord:** the bot of [3.17](#slack-and-discord) will do, or a new one. It
+  needs the **Manage Channels** permission on that channel.
+
+The worst come first, then the providers that cannot be read. If they do not all
+fit (250 characters on Slack, 1024 on Discord), the rest are counted: `+3`. The
+language is that of the `slack` or `discord` channel, if it has one of its own,
+otherwise the installation's.
+
+The topic is checked after every poll cycle and written only when it changes, at
+most once every five minutes per channel, because Discord allows about two edits
+every ten. Changes in between become one write with the latest state, so the
+topic can lag by five minutes plus one poll interval.
+
+Like the Uptime Kuma mirror ([3.41](#341-mirroring-the-fleet-into-uptime-kuma)),
+it is a state and not a notification: routing rules, quiet hours and muting do
+not apply, and every enabled provider counts. A write that fails never holds the
+cycle. It is one warning in the log, then retried.

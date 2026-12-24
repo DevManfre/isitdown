@@ -20,6 +20,7 @@ import { createScheduler, dispatchContextOf, type Scheduler } from "../core/sche
 import { initTracing, tracer } from "../core/tracing.ts";
 import { createWebPushNotifier } from "../notifiers/webpush.notifier.ts";
 import { buildNotifiers } from "../notifiers/index.ts";
+import { createChannelTopics, readTopicTargets } from "../notifiers/channelTopic.ts";
 import { createMqttDiscovery } from "../notifiers/mqtt.discovery.ts";
 import { createApp } from "./app.ts";
 import { createAdapterDebugStore, type AdapterDebugStore } from "./adapterDebug.ts";
@@ -299,6 +300,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
   const mqttDiscovery = createMqttDiscovery(logger);
   const kumaPush = createKumaPush(logger);
   const kumaTargets = readKumaPush(options.env);
+  const topics = createChannelTopics(readTopicTargets(options.env), logger);
 
   const pushSubscriptions = createSqlitePushSubscriptionStore(db);
   /**
@@ -475,6 +477,8 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       const mirrored = await configSource.load();
       // Roadmap 7.13: started, not awaited, and environment only here.
       kumaPush.sync(kumaTargets, mirrored, store, result);
+      // Roadmap 7.12: started, not awaited, like the line above.
+      topics.sync(mirrored, store);
       await mqttDiscovery.sync(mirrored.channels, mirrored.services, store);
 
       await reportSlaBurn();
@@ -794,6 +798,7 @@ export async function buildUiRuntime(options: UiRuntimeOptions): Promise<UiRunti
       scheduler.stop();
       await scheduler.settled();
       await kumaPush.settled();
+      await topics.settled();
       // The last cycle's spans are the interesting ones when a container is
       // being stopped, so they are sent rather than dropped on the way out.
       await tracer().flush();

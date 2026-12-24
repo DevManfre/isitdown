@@ -14,6 +14,9 @@ schema.
 | [An agency watching its clients' vendors](agency.md) | one group per client, routing per client, tags | [`agency.yml`](../../examples/recipes/agency.yml) |
 | [Building on AI APIs](ai-developer.md) | model providers, two agreeing polls before an alert | [`ai-developer.yml`](../../examples/recipes/ai-developer.yml) |
 
+One more needs no `config.yml` of its own and works with both editions:
+[tickets in ServiceNow, Jira Service Management and GitLab](ticketing.md).
+
 ## Using one
 
 ```bash

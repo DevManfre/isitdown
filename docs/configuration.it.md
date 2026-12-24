@@ -981,8 +981,11 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `TELEGRAM_COMMAND_CHAT_IDS` | UI | | — | Altre chat autorizzate a comandare il bot, separate da virgola. La chat a cui il canale Telegram già invia è sempre autorizzata; questa serve a un'installazione avvisata in una chat e comandata da un'altra. |
 | `SLACK_APP_TOKEN` | UI | ✓ | — | Token a livello di app di Slack (`xapp-…`, scope `connections:write`) con cui un'app Slack riceve comandi via Socket Mode ([3.17](#slack-e-discord)). Impostarlo accende la chatops su Slack. |
 | `SLACK_COMMAND_CHANNEL_IDS` | UI | | — | Id dei canali Slack (`C…`, o `D…` per un messaggio diretto) autorizzati a comandare l'app, separati da virgola. Nessun default: se non ne elenchi nessuno non ascolta niente. |
-| `DISCORD_BOT_TOKEN` | UI | ✓ | — | Token del bot di un'applicazione Discord che riceve comandi dal gateway ([3.17](#slack-e-discord)). Impostarlo accende la chatops su Discord. |
+| `SLACK_BOT_TOKEN` | entrambe | ✓ | — | Token del bot Slack (`xoxb-…`) che scrive il topic di un canale ([3.42](#342-lo-stato-della-flotta-nel-topic-di-un-canale)). Senza la prossima non fa niente. |
+| `SLACK_TOPIC_CHANNEL_ID` | entrambe | | — | Il canale Slack il cui topic mostra lo stato della flotta. Sostituisce il topic che ha. |
+| `DISCORD_BOT_TOKEN` | entrambe | ✓ | — | Token del bot di un'applicazione Discord. Nell'edizione UI riceve comandi dal gateway, dai canali elencati qui sotto ([3.17](#slack-e-discord)); in entrambe scrive il topic del canale ([3.42](#342-lo-stato-della-flotta-nel-topic-di-un-canale)). |
 | `DISCORD_COMMAND_CHANNEL_IDS` | UI | | — | Id dei canali Discord autorizzati a comandare il bot, separati da virgola. Nessun default: se non ne elenchi nessuno non ascolta niente. |
+| `DISCORD_TOPIC_CHANNEL_ID` | entrambe | | — | Il canale Discord il cui topic mostra lo stato della flotta, scritto con `DISCORD_BOT_TOKEN` ([3.42](#342-lo-stato-della-flotta-nel-topic-di-un-canale)). Sostituisce il topic che ha. |
 | `PUBLIC_PAGE` | UI | | `false` | Impostala a `true` per pubblicare una pagina di stato in sola lettura su `/public` ([3.18](#318-la-pagina-di-stato-pubblica)). Spenta per default: è l'unica superficie che possono leggere degli estranei. |
 | `PUBLIC_PAGE_TITLE` | UI | | `Service status` | Il titolo della pagina e quello del browser. |
 | `PUBLIC_PAGE_PROVIDERS` | UI | | — | Quali provider pubblicare, per id e separati da virgola. Se non è impostata pubblica tutti i provider attivi. Un visitatore non può allargare l'elenco: la pagina non legge nulla dalla richiesta. |
@@ -1863,7 +1866,8 @@ campo si *aggiunge* senza cambiare `schemaVersion`, quindi ignora quelli che non
 conosci; toglierne o rinominarne uno è la versione 2, pubblicata accanto come
 nuovo file. Punti di partenza pronti in [`examples/`](../examples/): un workflow
 n8n e un flow Node-RED che ricevono l'evento, ne controllano la versione e si
-diramano su `change.kind`.
+diramano su `change.kind`. Per aprire ticket in ServiceNow, Jira Service
+Management o GitLab, vedi la [ricetta ticketing](recipes/ticketing.it.md).
 
 **Firma.** Impostando `WEBHOOK_SECRET` (o `webhook.secret` in `config.yml`) ogni
 richiesta porta due header in più:
@@ -3124,9 +3128,9 @@ l'aiuto, che elenca i comandi scritti come su Telegram. I bottoni **Preso in
 carico** e **Silenzia 2h** restano su Telegram: Slack e Discord avvisano tramite
 un webhook, che non ha nessuno a cui rispondere quando premi.
 
-Ciascuno si accende appena il suo token è impostato — non c'è un interruttore
-`*_CHATOPS`, perché questi token servono solo ai comandi — e risponde solo nei
-canali che elenchi. A differenza di Telegram non c'è un canale predefinito: i
+Ciascuno si accende appena il suo token è impostato e un canale è elencato — non
+c'è un interruttore `*_CHATOPS`, perché gli avvisi non usano mai questi token — e
+risponde solo nei canali che elenchi. A differenza di Telegram non c'è un canale predefinito: i
 webhook degli avvisi non ne nominano nessuno di cui il processo possa fidarsi.
 
 ```bash
@@ -3162,7 +3166,7 @@ settings:
 
 Poi **Install to Workspace**, e in **Basic Information → App-Level Tokens**
 genera un token con lo scope `connections:write`: quel token `xapp-…` è
-`SLACK_APP_TOKEN`, ed è l'unico che serve a IsItDown. L'id di un canale è in
+`SLACK_APP_TOKEN`, ed è l'unico che serve ai comandi. L'id di un canale è in
 fondo al pannello **View channel details**.
 
 **Creare l'app Discord.** Su <https://discord.com/developers/applications>
@@ -4194,3 +4198,49 @@ dopo 5 secondi. Un Kuma che non risponde è un avviso per target, poi silenzio
 finché non torna. Il log riporta il target e l'host, mai l'URL, il cui token è
 una credenziale. La policy di uscita non si applica, quindi un Kuma sulla LAN non
 ha bisogno di `EGRESS_ALLOW`.
+
+### 3.42 Lo stato della flotta nel topic di un canale
+
+IsItDown può tenere aggiornato il topic di un canale Slack, di un canale Discord
+o di entrambi con lo stato della flotta (roadmap 7.12), così si legge a colpo
+d'occhio:
+
+```
+🟢 Tutti i 12 provider sono operativi.
+🔴 GitHub: Interruzione grave · 🟡 Cloudflare: Degradato
+```
+
+```bash
+SLACK_BOT_TOKEN=xoxb-…
+SLACK_TOPIC_CHANNEL_ID=C0123456789
+
+DISCORD_BOT_TOKEN=MTAx…
+DISCORD_TOPIC_CHANNEL_ID=111111111111111111
+```
+
+Funziona in entrambe le edizioni. Un canale impostato senza il suo token ferma
+l'avvio con un errore. **Il topic che il canale ha adesso viene sostituito**,
+quindi scegli un canale il cui topic non ti serve.
+
+- **Slack:** in **OAuth & Permissions** dell'app aggiungi lo scope bot
+  `channels:write.topic` (`groups:write.topic` per un canale privato), installa
+  l'app, copia il **Bot User OAuth Token** e invita il bot nel canale. A ogni
+  modifica Slack scrive nel canale una riga che dice che il topic è cambiato.
+- **Discord:** va bene il bot di [3.17](#slack-e-discord), o uno nuovo. Gli serve
+  il permesso **Gestisci canali** su quel canale.
+
+Prima vengono i peggiori, poi i provider che non si riescono a leggere. Se non ci
+stanno tutti (250 caratteri su Slack, 1024 su Discord), gli altri vengono
+contati: `+3`. La lingua è quella del canale `slack` o `discord`, se ne ha una
+sua, altrimenti quella dell'installazione.
+
+Il topic viene controllato dopo ogni ciclo di polling e scritto solo quando
+cambia, al massimo una volta ogni cinque minuti per canale, perché Discord
+permette circa due modifiche ogni dieci. I cambi nel mezzo diventano una sola
+scrittura con lo stato più recente, quindi il topic può restare indietro di
+cinque minuti più un intervallo di polling.
+
+Come i monitor di Uptime Kuma ([3.41](#341-riportare-la-flotta-in-uptime-kuma)),
+è uno stato e non una notifica: regole di routing, ore di silenzio e silenziamenti
+non si applicano, e conta ogni provider attivo. Una scrittura fallita non blocca
+mai il ciclo: è un avviso nel log, poi un nuovo tentativo.

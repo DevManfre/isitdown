@@ -94,7 +94,12 @@ export const BUDGET = {
   // in; CONFIG_SOURCE and CONFIG_SOURCE_TOKEN, ALE-133 (roadmap 7.14): the
   // dashboard follows a config.yml, by path or by address, so no second
   // variable for the repository, the ref or the interval.
-  envVars: 72,
+  // 72 -> 77 (+3: SLACK_BOT_TOKEN, SLACK_TOPIC_CHANNEL_ID, DISCORD_TOPIC_CHANNEL_ID):
+  // the fleet's state as a channel topic, ALE-129 (roadmap 7.12). Environment
+  // only, no config.yml keys and no switch: naming the channel is the opt-in,
+  // and Discord reuses the chatops bot's token. The other two are not new: the
+  // inventory counts per subsystem, and two Discord variables are read in two.
+  envVars: 77,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One
