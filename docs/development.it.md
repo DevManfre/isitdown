@@ -33,7 +33,7 @@ isitdown/
 │   │   └── i18n/                      stringhe delle notifiche, indipendenti dall'edizione
 │   │       ├── index.ts               lookup + fallback su en + formattazione UTC
 │   │       ├── en.json                lingua di partenza
-│   │       └── de.json  es.json  fr.json  it.json  pt.json
+│   │       └── de.json  es.json  fr.json  it.json  nl.json  pl.json  pt.json
 │   ├── adapters/                      (condiviso)
 │   │   ├── catalog.ts                 catalogo di provider noti incluso, letto da catalog.json
 │   │   ├── catalog.json               il catalogo generato (roadmap 2.1) — scritto da tools/build-catalog.mjs
@@ -110,7 +110,7 @@ isitdown/
 │           ├── css/tokens.css         l'unico file con un colore letterale
 │           ├── css/motion.css         keyframes, animazioni d'ingresso, transizioni
 │           ├── public/                favicon, manifest PWA, service worker, icone
-│           └── locales/               en.json (sorgente) + de, es, fr, it, pt
+│           └── locales/               en.json (sorgente) + de, es, fr, it, nl, pl, pt
 │   └── cli/                            (solo client da terminale, roadmap 17.7 — `watch` legge l'API dell'edizione UI, `discover` e `import` leggono file locali con src/adapters; non importa mai src/ui)
 │       ├── index.ts                    entrypoint, smista verso l'unico sottocomando qui sotto
 │       ├── discover/run.ts             `isitdown discover`: i file di un progetto → provider del catalogo (2.3)
@@ -283,7 +283,7 @@ di mappatura), un fixture segnaposto in `test/fixtures/<id>/`, la voce nel
 registro e una riga nella tabella degli adapter di
 [3.5](configuration.it.md#35-provider-monitorati), in entrambe le lingue. Un
 canale riceve il suo file, un test, la voce nel registro, `channel.name.<id>` in
-tutti e sei i cataloghi della dashboard (in inglese ovunque finché qualcuno non
+tutti e otto i cataloghi della dashboard (in inglese ovunque finché qualcuno non
 lo traduce) e una riga in [3.6](configuration.it.md#36-canali-di-notifica), in
 entrambe le lingue. Ciò che scrive compila; ciò che non può sapere — l'endpoint,
 le impostazioni — lancia "not implemented", così i test generati falliscono
@@ -355,7 +355,7 @@ npm test                 # suite node:test + vitest run
 npm run coverage         # le stesse due suite sotto una soglia minima di copertura
                          # (coverage:server e coverage:web ne eseguono una ciascuno, come fa la CI)
 npm run test:integration # suite end-to-end:  test/**/*.itest.ts
-npm run test:visual      # baseline visive + un passaggio axe-core: ogni vista, entrambi i temi, entrambe le lingue
+npm run test:visual      # baseline visive + un passaggio axe-core: ogni vista, entrambi i temi, entrambe le lingue (Panoramica e Impostazioni anche in nl e pl)
 npm run test:visual:stories # lo stesso per componente: ogni storia del catalogo (serve build:catalog)
 npm run screens          # gli screenshot del README in docs/img/screens (serve build:ui; lo esegue il rilascio)
 npm run test:mutation    # mutation testing sul diff engine
@@ -390,7 +390,7 @@ il catalogo è una pagina di sviluppo e non viene mai distribuito.
 
 Il **catalogo dei componenti** (roadmap 13.9) mostra ogni componente catalogato
 in ogni stato — popolato, vuoto, caricamento, errore, ogni severità — chiaro e
-scuro affiancati, in una qualunque delle sei lingue. Con `npm run dev:ui` avviato
+scuro affiancati, in una qualunque delle otto lingue. Con `npm run dev:ui` avviato
 si trova su `http://localhost:5173/__catalog/`; `?story=<id>&theme=dark&locale=it`
 apre una storia da sola. Le storie sono oggetti semplici in
 `src/ui/web/__catalog/stories.tsx` — `{ id, component, props, state }`, più

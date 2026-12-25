@@ -12,7 +12,7 @@
 
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-4-lightgrey?style=flat-square)](docs/development.md#92-tech-stack)
 [![Docker](https://img.shields.io/badge/docker-light%20%7C%20ui-2496ED?style=flat-square&logo=docker&logoColor=white)](docs/docker.md#4-docker)
-[![i18n](https://img.shields.io/badge/i18n-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20it%20%7C%20pt-orange?style=flat-square)](docs/theming.md#82-localisation)
+[![i18n](https://img.shields.io/badge/i18n-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20it%20%7C%20nl%20%7C%20pl%20%7C%20pt-orange?style=flat-square)](docs/theming.md#82-localisation)
 
 **English** · [Italiano](README.it.md)
 
@@ -97,11 +97,21 @@ Anthropic       operational    ████████████████�
 | HTTP server | none — optional `/health`, `/ready`, `/metrics` and badge on `LIGHT_HTTP_PORT` | Express on :3000 |
 | Uptime history and charts | a transitions log, read by `isitdown history` and `report` | 7/30/90-day views, plus a year heat calendar per provider |
 | Theme | — | light / dark / system, plus high-contrast, colour-blind and OLED variants and a custom accent |
-| Localisation | notification text | notification text **and** the whole dashboard, in six languages (`en`, `de`, `es`, `fr`, `it`, `pt`) |
+| Localisation | notification text | notification text **and** the whole dashboard, in eight languages (`en`, `de`, `es`, `fr`, `it`, `nl`, `pl`, `pt`) |
 | Footprint | 264MB image, no listening socket by default | 267MB — the Light image plus one layer |
 
 Both editions run the same core engine. They differ only in what gets injected
 into it: where configuration comes from, and where state is kept.
+
+They stay two images on purpose. Merging them was weighed (roadmap 16.4) and
+would save almost nothing — compressed, 68MB against 70MB, with every Light layer
+shared — while costing Light its promise: no dashboard code in the image, and no
+server unless you ask for one.
+
+**What is supported.** The two images, `docker-compose.yml` and the Helm chart are
+official: every release is made for them. The other ways to run or read IsItDown
+in this repository are *community* — kept, not guaranteed at each release
+([Docker §4.1](docs/docker.md#what-is-official-and-what-is-community)).
 
 ### The dashboard
 
@@ -120,7 +130,7 @@ rail, the command palette (`⌘K` / `Ctrl+K`) and the keyboard shortcuts:
 | **Wallboard** | A full-screen, chrome-less view for a spare display, with a QR code to the provider in the worst trouble. Deprecated: removed in 3.0 ([why](docs/deprecations.md)). |
 
 It is light, dark or system, with high-contrast, colour-blind and OLED variants,
-and translated into six languages. Every route behind it is documented in
+and translated into eight languages. Every route behind it is documented in
 [the HTTP API](docs/api.md); the walkthrough is in
 [Verifying a deployment](docs/verifying.md).
 

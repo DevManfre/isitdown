@@ -412,7 +412,7 @@ const withMessageOptions = <T extends z.ZodRawShape>(schema: z.ZodObject<T>, des
       locale: localeTagSchema
         .optional()
         
-        .describe("Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, pt)."),
+        .describe("Language of this channel's messages, overriding the top-level locale (en, it, de, es, fr, nl, pl, pt)."),
       template: z
         .string()
         .max(TEMPLATE_MAX_LENGTH)
@@ -511,7 +511,7 @@ export const fileConfigSchema = z.object({
   correlationWindowMinutes: positiveInt.max(1440).optional()
     .describe("How wide the shared-failure window is, in minutes, 1–1440. Default 10."),
   locale: localeTagSchema.optional()
-    .describe("Language of notification messages: en, it, de, es, fr or pt. Default en."),
+    .describe("Language of notification messages: en, it, de, es, fr, nl, pl or pt. Default en."),
   services: z.array(serviceDefinitionSchema).min(1, "at least one service is required")
     .describe("The providers to watch: at least one."),
   notifications: notificationsObject.prefault({})

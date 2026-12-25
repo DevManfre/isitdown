@@ -61,7 +61,7 @@ test("a generated adapter and notifier compile, and their tests fail until imple
       assert.match(text, /^\| `acme-status` \| TODO/m);
       assert.match(text, /^\| Acme Push \| `acme-push` \| TODO \|$/m);
     }
-    for (const locale of ["en", "de", "es", "fr", "it", "pt"]) {
+    for (const locale of ["en", "de", "es", "fr", "it", "nl", "pl", "pt"]) {
       assert.equal(JSON.parse(readFileSync(join(dir, `src/ui/web/locales/${locale}.json`), "utf8"))["channel.name.acme-push"], "Acme Push");
     }
 

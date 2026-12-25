@@ -515,7 +515,7 @@ reach the instance — the same Wi-Fi, a VPN, or a tailnet name.
 
 #### Launchers and the system tray
 
-Three read-only clients, in [`integrations/`](../integrations/), each with its own README. They read `/status` with an optional `Authorization: Bearer <token>` (a `read` token is enough), share no code with the server, and open a provider at `#/providers/<id>`.
+Three read-only [community](docker.md#what-is-official-and-what-is-community) clients, in [`integrations/`](../integrations/), each with its own README. They read `/status` with an optional `Authorization: Bearer <token>` (a `read` token is enough), share no code with the server, and open a provider at `#/providers/<id>`.
 
 - **[Raycast](../integrations/raycast/README.md)** (macOS): a provider list with status icons and filtering, plus a menu bar command for the worst status.
 - **[Alfred](../integrations/alfred/README.md)** (macOS): an Alfred 5 workflow, keyword `isd`, ready to import as [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` rebuilds it).

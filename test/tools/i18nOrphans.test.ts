@@ -70,3 +70,8 @@ test("removing keys leaves unicode escapes as they were written", () => {
   const catalog = '{\n  "a": "x \\u00b7 y",\n  "b": "z"\n}\n';
   assert.equal(removeKeys(catalog, new Set(["b"])), '{\n  "a": "x \\u00b7 y"\n}\n');
 });
+
+test("removing a plural takes the forms only another language has with it", () => {
+  const polish = '{\n  "a_one": "1",\n  "a_few": "2",\n  "a_many": "3",\n  "a_other": "4",\n  "b_few": "5"\n}\n';
+  assert.equal(removeKeys(polish, new Set(["a_one", "a_other"])), '{\n  "b_few": "5"\n}\n');
+});

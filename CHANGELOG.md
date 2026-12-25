@@ -4,7 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.73.0 — 2026-12-25
+
+### EDITIONS
+
+- 📝 keep two images and say which packaging is official
+
+### VISUAL
+
+- ✅ agree the Overview and Settings frames in Dutch and Polish
+
+### BUNDLE BUDGET
+
+- 🔧 raise the total JS ceiling to 995,000 for nl and pl
+
+### I18N
+
+- 🌐 add Dutch and Polish
+
 ## v2.72.0 — 2026-12-24
+
+### RELEASE
+
+- 🔖 bump the version to 2.72.0
 
 ### COMPLEXITY
 

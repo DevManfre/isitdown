@@ -86,6 +86,16 @@ cosign verify ghcr.io/devmanfre/isitdown:ui-latest \
 
 See [9.6](development.md#96-releasing) for how a release is cut.
 
+#### What is official and what is community
+
+Decided in roadmap 16.4, so that a release promises only what it can keep:
+
+| | What | What a release promises |
+|---|---|---|
+| **Official** | The `light` and `ui` images, `docker-compose.yml`, the Helm chart (`deploy/helm/`) | It works with that release; a break is a bug that holds the next one. |
+| **Community** | The plain Kubernetes manifests (`deploy/k8s/`), Unraid and Home Assistant ([4.6](#46-unraid-and-home-assistant)), the systemd unit ([4.14](#414-without-containers-a-hardened-systemd-service)), the Raycast, Alfred, Windows tray and Glance clients (`integrations/`) | Nothing. It stays in the repository and fixes are welcome, but it may lag behind a release. |
+| **Leaving** | The single-file Light binary ([4.5](#45-neither-the-single-file-light-edition)) | Deprecated, gone in 3.0 ([Deprecations](deprecations.md)). |
+
 ### 4.2 Compose profiles
 
 ```bash
@@ -179,7 +189,8 @@ is awaited, the store is closed, exit 0.
 
 ### 4.4 Kubernetes
 
-Both editions ship as manifests and as a Helm chart, under `deploy/`:
+Both editions ship as manifests and as a Helm chart, under `deploy/`. The chart is
+official, the plain manifests are [community](#what-is-official-and-what-is-community):
 
 ```bash
 # Plain manifests, no Helm
@@ -289,6 +300,8 @@ The notification catalogs travel inside the binary as SEA assets, so it needs
 nothing beside it but the config file and somewhere to keep its state.
 
 ### 4.6 Unraid and Home Assistant
+
+> Community packaging: see [what is official](#what-is-official-and-what-is-community).
 
 Distribution rather than features (roadmap 6.6): both reach an audience that
 runs exactly this kind of container, and neither changes a line of the
@@ -664,6 +677,8 @@ deprecated `AUDIT_ACTOR_HEADER` logs a warning too: it still names the header,
 but only a request from `TRUSTED_PROXY` is believed.
 
 ### 4.14 Without containers: a hardened systemd service
+
+> Community packaging: see [what is official](#what-is-official-and-what-is-community).
 
 For a host that runs neither Docker nor Kubernetes, `deploy/systemd/isitdown.service`
 runs the Light edition from a Node install as a locked-down systemd service

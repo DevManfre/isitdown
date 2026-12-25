@@ -530,7 +530,7 @@ sulla tailnet.
 
 #### Launcher e system tray
 
-Tre client di sola lettura, in [`integrations/`](../integrations/), ciascuno con il proprio README. Leggono `/status` con un eventuale `Authorization: Bearer <token>` (basta un token `read`), non condividono codice con il server e aprono un provider su `#/providers/<id>`.
+Tre client [community](docker.it.md#cosa-è-ufficiale-e-cosa-è-community) di sola lettura, in [`integrations/`](../integrations/), ciascuno con il proprio README. Leggono `/status` con un eventuale `Authorization: Bearer <token>` (basta un token `read`), non condividono codice con il server e aprono un provider su `#/providers/<id>`.
 
 - **[Raycast](../integrations/raycast/README.it.md)** (macOS): una lista di provider con icone di stato e filtro, più un comando nella barra dei menu con lo stato peggiore.
 - **[Alfred](../integrations/alfred/README.it.md)** (macOS): un workflow per Alfred 5, parola chiave `isd`, pronto da importare come [`IsItDown.alfredworkflow`](../integrations/alfred/IsItDown.alfredworkflow) (`./build.sh` lo ricostruisce).

@@ -138,15 +138,18 @@ export function analyse(keys, usage, calls, allow = {}) {
 
 /**
  * Removes `keys` from a one-key-per-line catalog without reformatting it, so
- * the diff is exactly the deleted lines.
+ * the diff is exactly the deleted lines. A plural goes with every form a
+ * catalog has of it: en names only `_one` and `_other`, Polish has more.
  *
  * @param {string} text
  * @param {Set<string>} keys
  */
 export function removeKeys(text, keys) {
+  const bases = new Set([...keys].filter((key) => PLURAL.test(key)).map((key) => key.replace(PLURAL, "")));
+  const dropped = (key) => keys.has(key) || (/_(zero|two|few|many)$/.test(key) && bases.has(key.replace(PLURAL, "")));
   const kept = text.split("\n").filter((line) => {
     const match = /^\s*"((?:[^"\\]|\\.)*)"\s*:/.exec(line);
-    return match === null || !keys.has(JSON.parse(`"${match[1]}"`));
+    return match === null || !dropped(JSON.parse(`"${match[1]}"`));
   });
   // The removed line may have been the last entry: drop the comma it leaves
   // dangling, and any blank group separator left right before the brace.

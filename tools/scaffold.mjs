@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const LOCALES = ["en", "de", "es", "fr", "it", "pt"];
+const LOCALES = ["en", "de", "es", "fr", "it", "nl", "pl", "pt"];
 
 /** Lower-case words joined by hyphens, starting with a letter — the shape every existing id has. */
 const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -291,7 +291,7 @@ const notifierTodo = (id) => [
   `Light edition: a schema, a REQUIRED_CHANNEL_SETTINGS entry and a channels entry in src/light/config/schema.ts`,
   `UI edition: a channel row in src/ui/db/seed.ts (and its id in test/ui/migrate.test.ts)`,
   `Env vars in .env.example, a disabled example in config.example.yml, the variables in the TODO cell of docs/configuration.md and docs/configuration.it.md`,
-  `Check channel.name.${id} in de, es, fr, it and pt: each holds the English "${title(id)}" until translated`,
+  `Check channel.name.${id} in de, es, fr, it, nl, pl and pt: each holds the English "${title(id)}" until translated`,
 ];
 
 if (process.argv[1]?.endsWith("scaffold.mjs")) {
