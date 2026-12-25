@@ -12,7 +12,7 @@ import en from "@/locales/en.json";
  */
 // Roadmap 5.14. Ordered the way the picker lists them: the source language
 // first, then alphabetically by code.
-const SUPPORTED = ["en", "de", "es", "fr", "it", "pt"] as const;
+const SUPPORTED = ["en", "de", "es", "fr", "it", "nl", "pl", "pt"] as const;
 export type SupportedLocale = (typeof SUPPORTED)[number];
 
 export const supportedLocales = SUPPORTED;
@@ -21,13 +21,15 @@ export const supportedLocales = SUPPORTED;
  * Roadmap 8.4. Only `en` is in the entry chunk — it is the fallback, so it has
  * to be there before anything renders. Each other catalog is its own chunk,
  * fetched the first time its language is asked for: an operator reading
- * Italian downloads Italian and English, not all six.
+ * Italian downloads Italian and English, not all eight.
  */
 const CATALOGS: Record<Exclude<SupportedLocale, "en">, () => Promise<{ default: ResourceKey }>> = {
   de: () => import("@/locales/de.json"),
   es: () => import("@/locales/es.json"),
   fr: () => import("@/locales/fr.json"),
   it: () => import("@/locales/it.json"),
+  nl: () => import("@/locales/nl.json"),
+  pl: () => import("@/locales/pl.json"),
   pt: () => import("@/locales/pt.json"),
 };
 

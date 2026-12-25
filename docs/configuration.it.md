@@ -79,7 +79,7 @@ calmCeilingMinutes: 0       # rallenta fin qui un provider che dice sempre la st
 confirmSamples: 1           # poll consecutivi che devono concordare prima di notificare
 correlationThreshold: 0     # provider che devono peggiorare insieme perché un unico avviso di guasto condiviso li sostituisca; 0 è spento
 correlationWindowMinutes: 10 # quanto è larga quella finestra
-locale: en                  # lingua dei messaggi di notifica: en | it | de | es | fr | pt
+locale: en                  # lingua dei messaggi di notifica: en | it | de | es | fr | nl | pl | pt
 
 services:
   - name: GitHub
@@ -125,7 +125,7 @@ notifications:
 | `confirmSamples` | `1` | 1–10. Smorzamento dei rimbalzi: quanti poll consecutivi devono concordare su una lettura prima che il cambio venga annunciato. `1` notifica subito; `2` ignora una pagina che si contraddice per un ciclo, al costo di un poll di ritardo. |
 | `correlationThreshold` | `0` | 0–100. Rilevamento dei guasti correlati (roadmap 2.7): quanti provider devono peggiorare entro `correlationWindowMinutes` perché il ciclo mandi un unico avviso "sembra un guasto condiviso" invece di uno per provider. `0` e `1` sono spento, che è il default — è l'unica impostazione qui che *sostituisce* avvisi. |
 | `correlationWindowMinutes` | `10` | 1–1440. Quanto è larga quella finestra. Più larga intercetta un guasto condiviso che attraversa lentamente le status page, e rischia di unire due giornate storte non collegate. |
-| `locale` | `en` | Un tag di locale minuscolo; la build include `en`, `it`, `de`, `es`, `fr` e `pt`, e qualunque altro valore ricade su `en`. |
+| `locale` | `en` | Un tag di locale minuscolo; la build include `en`, `it`, `de`, `es`, `fr`, `nl`, `pl` e `pt`, e qualunque altro valore ricade su `en`. |
 | `include` | — | File uniti a questo, come glob relativi alla sua cartella (`providers/*.yml`). Vedi *Dividere `config.yml` — `include`* qui sotto. |
 | `history.keep` | `12` | 1–120. Mesi del registro delle transizioni da tenere, compreso quello in corso. Vedi *Cosa è cambiato, e quando — il registro delle transizioni* qui sotto. |
 | `services[].id` | — | Obbligatorio. Slug minuscolo: è la chiave dello stato salvato. |

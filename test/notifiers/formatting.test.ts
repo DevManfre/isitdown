@@ -318,7 +318,7 @@ test("every change kind splits into a non-empty heading and detail", () => {
     },
   ];
   for (const change of kinds) {
-    for (const locale of ["en", "it", "de", "fr", "es", "pt"]) {
+    for (const locale of ["en", "it", "de", "fr", "es", "pt", "nl", "pl"]) {
       const parts = renderParts(payloadFor(change, locale));
       assert.ok(parts.heading.length > 0, `${change.kind}/${locale}: empty heading`);
       assert.ok(parts.detail.length > 0, `${change.kind}/${locale}: empty detail`);

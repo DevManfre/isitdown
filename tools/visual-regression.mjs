@@ -107,6 +107,14 @@ const AUDITED_VARIANTS = [
 const AUDITED_VARIANT_VIEWS = ["overview", "providers", "incidents", "settings"];
 const LOCALES = ["en", "it"];
 
+/**
+ * Languages drawn on a few views only (ALE-179). A translation moves a layout by
+ * the length of its words, which the light theme shows as well as the dark, so
+ * two dense views in one theme are enough to catch a label that no longer fits.
+ */
+const SAMPLED_LOCALES = ["nl", "pl"];
+const SAMPLED_VIEWS = ["overview", "settings"];
+
 /** 16:10 at a laptop width: the shape the dashboard was designed against. */
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -229,6 +237,14 @@ async function eachFrame(items, work) {
 /** Every item in both themes and both locales. */
 const inEveryLook = (items) =>
   items.flatMap((item) => THEMES.flatMap((theme) => LOCALES.map((locale) => ({ item, theme, locale }))));
+
+/** Every view in every look, plus the sampled languages on theirs. */
+const viewFrames = (views) => [
+  ...inEveryLook(views),
+  ...views
+    .filter((view) => SAMPLED_VIEWS.includes(view.name))
+    .flatMap((item) => SAMPLED_LOCALES.map((locale) => ({ item, theme: "light", locale }))),
+];
 
 async function withServer(fixture, body) {
   if (fixture === "offline") return withOfflineServer(body);
@@ -466,7 +482,7 @@ async function main() {
     if (views.length === 0) continue;
     await withServer(fixture, async (base) => {
       await withBrowser({ frozenAt: NOW, timeZone: TIME_ZONE }, async ({ shot }) => {
-        await eachFrame(inEveryLook(views), async ({ item: view, theme, locale }) => {
+        await eachFrame(viewFrames(views), async ({ item: view, theme, locale }) => {
           const { png, violations } = await shot({
             url: `${base}/${view.hash}`,
             colorScheme: theme,
