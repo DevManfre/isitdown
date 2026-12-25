@@ -336,7 +336,7 @@ fa fallire.
 ```
 ✓ l'istanza su http://localhost:3000 risponde, versione 2.59.0
 ✗ è disponibile la versione 2.60.0
-    → scarica la nuova immagine e ricrea il container: docker compose pull && docker compose --profile ui up -d
+    → scarica la nuova immagine e ricrea il container: docker compose --profile ui pull && docker compose --profile ui up -d
 ✓ ultimo ciclo di polling concluso 2 min fa
 ✓ telegram: ultimo messaggio consegnato 3 giorni fa
 · ntfy: non ha mai consegnato un messaggio

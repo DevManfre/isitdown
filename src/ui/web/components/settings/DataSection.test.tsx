@@ -167,6 +167,8 @@ describe("DataSection update check and catalog feed", () => {
     );
     await user.click(screen.getByRole("button", { name: i18n.t("settings.update-check.badge", { version: "2.1.0" }) }));
     expect(await screen.findByText(i18n.t("whats-new.update-unavailable"))).toBeInTheDocument();
+    // Roadmap 10.14: the command needs no network, so it is still there.
+    expect(screen.getByText(/docker compose --profile ui pull/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: i18n.t("whats-new.open-release") })).toBeInTheDocument();
   });
 

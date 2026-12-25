@@ -188,7 +188,7 @@
   "cli.doctor.instance.advice": "draait ze? Controleer 'docker compose ps', daarna --url en --token",
   "cli.doctor.update.current": "draait de nieuwste release",
   "cli.doctor.update.available": "versie {version} is beschikbaar",
-  "cli.doctor.update.advice": "haal de nieuwe image op en maak de container opnieuw: docker compose pull && docker compose --profile ui up -d",
+  "cli.doctor.update.advice": "haal de nieuwe image op en maak de container opnieuw: docker compose --profile ui pull && docker compose --profile ui up -d",
   "cli.doctor.update.unknown": "updatecontrole staat uit of heeft niet geantwoord",
   "cli.doctor.update.unknownAdvice": "zet die aan in Instellingen → Gegevens om over nieuwe releases te horen",
   "cli.doctor.cycle.ok": "laatste peilcyclus afgerond {ago}",

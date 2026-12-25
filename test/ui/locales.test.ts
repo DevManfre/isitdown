@@ -209,6 +209,14 @@ const DYNAMIC_FAMILIES: { prefix: string; reason: string }[] = [
     prefix: "channel.name.",
     reason: "RoutingRules.tsx renders t(`channel.name.${id}`) for each channel a rule targets and for each channel option in its editor",
   },
+  {
+    prefix: "update-command.method.",
+    reason: "UpdateCommand.tsx renders t(`update-command.method.${id}`) for each way to run the instance its select offers",
+  },
+  {
+    prefix: "update-command.hint.",
+    reason: "UpdateCommand.tsx renders t(`update-command.hint.${method}`) under the command",
+  },
 ];
 
 /**

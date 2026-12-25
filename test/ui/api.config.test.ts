@@ -945,6 +945,16 @@ test("an out-of-range retention is refused", async () => {
   }
 });
 
+test("GET /config says how the instance runs — roadmap 10.14", async () => {
+  const app = await api({ KUBERNETES_SERVICE_HOST: "10.0.0.1" });
+  try {
+    const { body } = await app.request("GET", "/config");
+    assert.equal((body as { installMethod: unknown }).installMethod, "kubernetes");
+  } finally {
+    await app.close();
+  }
+});
+
 test("update check is off by default and reports its status through GET /config", async () => {
   const app = await api();
   try {

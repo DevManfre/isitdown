@@ -188,7 +188,7 @@
   "cli.doctor.instance.advice": "is it running? Check 'docker compose ps', then --url and --token",
   "cli.doctor.update.current": "running the latest release",
   "cli.doctor.update.available": "version {version} is available",
-  "cli.doctor.update.advice": "pull the new image and recreate the container: docker compose pull && docker compose --profile ui up -d",
+  "cli.doctor.update.advice": "pull the new image and recreate the container: docker compose --profile ui pull && docker compose --profile ui up -d",
   "cli.doctor.update.unknown": "update check is off or has not answered",
   "cli.doctor.update.unknownAdvice": "turn it on in Settings → Data to be told about new releases",
   "cli.doctor.cycle.ok": "last poll cycle finished {ago}",

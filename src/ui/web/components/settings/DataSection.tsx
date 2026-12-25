@@ -486,7 +486,9 @@ export function DataSection({
           onCheckedChange={commitUpdateCheck}
         />
       </SettingRow>
-      {latestVersion !== null && updateNotesOpen && <UpdateNotes id="update-notes" version={latestVersion} />}
+      {latestVersion !== null && updateNotesOpen && (
+        <UpdateNotes id="update-notes" version={latestVersion} installMethod={config.installMethod} />
+      )}
 
       <CatalogUpdatesRow status={config.catalogFeed} onToggle={commitCatalogFeed} />
       {/* Roadmap 6.11: the operator's own metric, drawn on Incidents → Timeline. */}

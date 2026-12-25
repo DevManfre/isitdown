@@ -816,6 +816,8 @@ export interface RuntimeConfigResponse {
    * without it, which the Settings row reads as off with nothing to show.
    */
   updateCheck?: UpdateCheckStatus;
+  /** Roadmap 10.14: how the instance runs, as far as it can tell. Optional for an older server. */
+  installMethod?: InstallMethod;
   /** Roadmap 2.2: opt-in signed catalog updates. Optional, like `updateCheck`. */
   catalogFeed?: CatalogFeedStatus;
   /** Roadmap 9.12: whether `PUBLIC_PAGE` is on. Optional for an older server. */
@@ -841,6 +843,9 @@ export interface CatalogProposal {
   from: { adapter: string; baseUrl: string };
   to: { adapter: string; baseUrl: string };
 }
+
+/** Mirrors `InstallMethod` in `src/ui/installMethod.ts`. */
+export type InstallMethod = "kubernetes" | "container" | "source";
 
 /** Mirrors `UpdateCheckState` in `src/ui/updateCheck.ts`, plus whether the option is on. */
 export interface UpdateCheckStatus {

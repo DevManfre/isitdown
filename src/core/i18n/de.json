@@ -188,7 +188,7 @@
   "cli.doctor.instance.advice": "Läuft sie? Prüfe 'docker compose ps', dann --url und --token",
   "cli.doctor.update.current": "neueste Version in Betrieb",
   "cli.doctor.update.available": "Version {version} ist verfügbar",
-  "cli.doctor.update.advice": "neues Image holen und Container neu erstellen: docker compose pull && docker compose --profile ui up -d",
+  "cli.doctor.update.advice": "neues Image holen und Container neu erstellen: docker compose --profile ui pull && docker compose --profile ui up -d",
   "cli.doctor.update.unknown": "Update-Prüfung ist aus oder hat nicht geantwortet",
   "cli.doctor.update.unknownAdvice": "unter Einstellungen → Daten einschalten, um von neuen Versionen zu erfahren",
   "cli.doctor.cycle.ok": "letzter Abfragezyklus beendet {ago}",

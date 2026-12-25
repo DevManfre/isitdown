@@ -188,7 +188,7 @@
   "cli.doctor.instance.advice": "está em execução? Verifique 'docker compose ps', depois --url e --token",
   "cli.doctor.update.current": "está a usar a versão mais recente",
   "cli.doctor.update.available": "a versão {version} está disponível",
-  "cli.doctor.update.advice": "obtenha a nova imagem e recrie o contentor: docker compose pull && docker compose --profile ui up -d",
+  "cli.doctor.update.advice": "obtenha a nova imagem e recrie o contentor: docker compose --profile ui pull && docker compose --profile ui up -d",
   "cli.doctor.update.unknown": "a verificação de atualizações está desligada ou não respondeu",
   "cli.doctor.update.unknownAdvice": "ligue-a em Definições → Dados para saber de novas versões",
   "cli.doctor.cycle.ok": "último ciclo de consulta terminado {ago}",
