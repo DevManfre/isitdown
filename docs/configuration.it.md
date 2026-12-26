@@ -745,6 +745,14 @@ versione: vengono lette dal suo rilascio su GitHub solo allora, con la stessa
 richiesta anonima dell'elenco dei tag, e se GitHub non risponde resta solo il
 link al rilascio.
 
+Sopra le note c'è **il comando che aggiorna questa istanza**, da copiare
+(roadmap 10.14). **Come gira** parte da ciò che l'istanza capisce da sola — un
+pod, un container o un checkout del sorgente — e si può cambiare, perché
+Compose e `docker run` da dentro un container sono identici, e così Helm e
+`kubectl` da dentro un pod. Dalla dashboard non si esegue nulla: vedi
+[sicurezza §11.5](security.it.md#115-cosa-può-fare-ciascun-attaccante). I comandi sono elencati in
+[Docker §4.12](docker.it.md#412-aggiornare-e-tornare-indietro).
+
 Le scritture hanno effetto al **ciclo di poll successivo**, senza restart, perché lo
 scheduler rilegge la configurazione a ogni passaggio. Un database nuovo parte
 senza provider: il wizard di primo avvio chiede quali seguire e manda una notifica di

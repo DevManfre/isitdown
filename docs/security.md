@@ -151,6 +151,10 @@ things worth knowing:
 so the host. Use the socket proxy the `docker` adapter's documentation shows,
 which answers only the container list.
 
+This is why the dashboard has no "update now" button (roadmap 10.14, decided
+against): it would need that socket, handing root on the host to a page that
+has no login by default. It shows the command to copy instead.
+
 **With a plugin in `PLUGINS_DIR`.** Anything the process can do. A plugin is
 installed by the operator, on the operator's judgment, like any other code.
 

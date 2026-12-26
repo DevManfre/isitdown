@@ -158,6 +158,10 @@ lettura, e `:ro` sul socket non ne crea una: chi lo tiene controlla il demone, e
 quindi l'host. Usa il socket proxy mostrato nella documentazione dell'adapter
 `docker`, che risponde solo all'elenco dei container.
 
+Per questo la dashboard non ha un pulsante «aggiorna ora» (roadmap 10.14, deciso
+di no): servirebbe quel socket, cioè dare root sull'host a una pagina che di
+default non ha login. Mostra invece il comando da copiare.
+
 **Con un plugin in `PLUGINS_DIR`.** Tutto quel che può fare il processo. Un
 plugin lo installa l'operatore, a suo giudizio, come qualunque altro codice.
 

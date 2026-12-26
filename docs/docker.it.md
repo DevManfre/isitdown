@@ -575,6 +575,21 @@ prossima copia riuscita lo cancella.
 
 ### 4.12 Aggiornare e tornare indietro
 
+Il badge di aggiornamento dell'edizione UI mostra il comando da copiare
+(roadmap 10.14, [configurazione §3.2](configuration.it.md)). Sono questi,
+secondo come gira:
+
+| Come gira | Comandi | Poi |
+|---|---|---|
+| Docker Compose | `docker compose --profile ui pull`, `docker compose --profile ui up -d` | Il volume dei dati resta. |
+| `docker run` | `docker pull ghcr.io/devmanfre/isitdown:ui-latest`, `docker stop isitdown-ui`, `docker rm isitdown-ui` | Ripeti il `docker run` con cui l'hai avviata. Prima controlla che `/app/data` sia su un volume con nome o su una tua cartella: senza, il nuovo container parte vuoto. |
+| Helm | `helm upgrade isitdown deploy/helm/isitdown --reuse-values --set image.tag=ui-v<version>` | Da un clone aggiornato, con il nome della tua release. |
+| `kubectl` | `kubectl set image deployment/isitdown-ui isitdown=ghcr.io/devmanfre/isitdown:ui-v<version>` | Per `deploy/k8s/ui.yaml`; aggiungi `-n` se c'è un namespace. |
+| Dal sorgente | `git pull`, `npm ci`, `npm run build:ui` | Riavvia il processo. |
+
+I due comandi per il cluster nominano la versione, perché `ui-latest` con
+`IfNotPresent` tiene l'immagine che il nodo ha già.
+
 Ogni aggiornamento che cambia lo schema del database prima copia il file in
 `/app/data/backups/pre-v<schema>.db`, poi lo aggiorna in una sola transazione.
 Se la copia non si può fare — un disco pieno — l'aggiornamento non parte.

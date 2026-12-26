@@ -325,7 +325,7 @@ and `·` for something that cannot be proven either way and does not fail.
 ```
 ✓ instance at http://localhost:3000 answers, version 2.59.0
 ✗ version 2.60.0 is available
-    → pull the new image and recreate the container: docker compose pull && docker compose --profile ui up -d
+    → pull the new image and recreate the container: docker compose --profile ui pull && docker compose --profile ui up -d
 ✓ last poll cycle finished 2 min ago
 ✓ telegram: last message delivered 3 days ago
 · ntfy: has never delivered a message

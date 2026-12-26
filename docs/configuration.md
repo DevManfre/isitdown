@@ -715,6 +715,14 @@ version's notes under the setting: they are read from its GitHub release only
 then, with the same anonymous request as the tag list, and if GitHub does not
 answer only the link to the release is shown.
 
+Above the notes is **the command that updates this instance**, to copy
+(roadmap 10.14). **Running with** starts from what the instance can tell on its
+own — a pod, a container or a source checkout — and can be changed, because
+Compose and `docker run` look the same from inside a container, and so do Helm
+and `kubectl` from inside a pod. Nothing is run from the dashboard: see
+[security §11.5](security.md#115-what-each-attacker-can-do). The commands are
+listed in [Docker §4.12](docker.md#412-upgrading-and-rolling-back).
+
 Writes take effect on the **next poll cycle**, with no restart, because the
 scheduler re-reads its configuration every pass. A fresh database starts with
 no providers: the first-run wizard asks which ones to watch and sends a real test

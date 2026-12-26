@@ -188,7 +188,7 @@
   "cli.doctor.instance.advice": "tourne-t-elle ? Vérifiez 'docker compose ps', puis --url et --token",
   "cli.doctor.update.current": "la dernière version est en service",
   "cli.doctor.update.available": "la version {version} est disponible",
-  "cli.doctor.update.advice": "récupérez la nouvelle image et recréez le conteneur : docker compose pull && docker compose --profile ui up -d",
+  "cli.doctor.update.advice": "récupérez la nouvelle image et recréez le conteneur : docker compose --profile ui pull && docker compose --profile ui up -d",
   "cli.doctor.update.unknown": "la vérification des mises à jour est désactivée ou n'a pas répondu",
   "cli.doctor.update.unknownAdvice": "activez-la dans Paramètres → Données pour être averti des nouvelles versions",
   "cli.doctor.cycle.ok": "dernier cycle d'interrogation terminé {ago}",
