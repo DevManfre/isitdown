@@ -10,34 +10,4 @@
 #     statement: the vulnerable path is never reached — why, in one sentence
 #     expired_at: 2026-12-31
 #     paths: [package-lock.json]
-vulnerabilities:
-  - id: CVE-2026-102276
-    statement: brace-expansion inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/brace-expansion/package.json
-  - id: CVE-2026-102278
-    statement: brace-expansion inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/brace-expansion/package.json
-  - id: CVE-2026-109383
-    statement: undici inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/undici/package.json
-  - id: CVE-2026-109869
-    statement: undici inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/undici/package.json
-  - id: CVE-2026-19534
-    statement: undici inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/undici/package.json
-  - id: CVE-2026-87018
-    statement: undici inside the npm that node:26-alpine bundles; npm is not run by either image's entrypoint, so it waits for a base digest with a fixed npm, which Renovate proposes
-    expired_at: 2026-12-31
-    paths:
-      - usr/local/lib/node_modules/npm/node_modules/undici/package.json
+vulnerabilities: []
