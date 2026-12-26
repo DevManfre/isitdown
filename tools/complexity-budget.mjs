@@ -99,7 +99,10 @@ export const BUDGET = {
   // only, no config.yml keys and no switch: naming the channel is the opt-in,
   // and Discord reuses the chatops bot's token. The other two are not new: the
   // inventory counts per subsystem, and two Discord variables are read in two.
-  envVars: 77,
+  // 77 -> 78 (+1: KUBERNETES_SERVICE_HOST), ALE-158 (roadmap 10.14): not a
+  // setting. The cluster puts it in every pod, and reading it is how the
+  // dashboard offers the Helm command there instead of the Compose one.
+  envVars: 78,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One

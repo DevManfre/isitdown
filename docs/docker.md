@@ -559,6 +559,20 @@ routing and quiet hours as any provider's. The next copy that works clears it.
 
 ### 4.12 Upgrading and rolling back
 
+The UI edition's update badge shows the command to copy (roadmap 10.14,
+[configuration §3.2](configuration.md)). They are, by how it runs:
+
+| Running with | Commands | Then |
+|---|---|---|
+| Docker Compose | `docker compose --profile ui pull`, `docker compose --profile ui up -d` | The data volume stays. |
+| `docker run` | `docker pull ghcr.io/devmanfre/isitdown:ui-latest`, `docker stop isitdown-ui`, `docker rm isitdown-ui` | Repeat the `docker run` it was started with. First check that `/app/data` is on a named volume or a folder of yours: without one, the new container starts empty. |
+| Helm | `helm upgrade isitdown deploy/helm/isitdown --reuse-values --set image.tag=ui-v<version>` | Run it in an up-to-date clone, with your release's name. |
+| `kubectl` | `kubectl set image deployment/isitdown-ui isitdown=ghcr.io/devmanfre/isitdown:ui-v<version>` | For `deploy/k8s/ui.yaml`; add `-n` for a namespace. |
+| From source | `git pull`, `npm ci`, `npm run build:ui` | Restart the process. |
+
+The two cluster commands name the version, because `ui-latest` with
+`IfNotPresent` keeps the image the node already has.
+
 Every upgrade that changes the database schema first copies the file to
 `/app/data/backups/pre-v<schema>.db`, then upgrades it in one transaction.
 If the copy cannot be made — a full disk — the upgrade does not start.

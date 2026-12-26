@@ -4,7 +4,21 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.74.0 — 2026-12-26
+
+### COMPLEXITY
+
+- 🔧 raise the env var ceiling to 78 for KUBERNETES_SERVICE_HOST
+
+### UPDATE
+
+- ✨ show the command that updates this instance under the badge
+
 ## v2.73.0 — 2026-12-25
+
+### RELEASE
+
+- 🔖 bump the version to 2.73.0
 
 ### EDITIONS
 

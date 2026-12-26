@@ -20,6 +20,7 @@ import { deliveryOf, readSettings, writeSettings } from "../dbSettings.ts";
 import { listRemovedServices, listServices } from "../dbServices.ts";
 import { describeRouting, listRecipients } from "../dbRouting.ts";
 import { describeChannels } from "../dbChannels.ts";
+import { detectInstallMethod } from "../installMethod.ts";
 import { readPublicPageSettings } from "../publicPage.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
 import { auditWrites } from "../configAudit.ts";
@@ -190,6 +191,8 @@ export function configRoutes(runtime: UiRuntimeCore): Router {
       // though the last result does not.
       updateCheck: { enabled: settings.updateCheckEnabled, ...runtime.updateCheck.state() },
       catalogFeed: { enabled: settings.catalogFeedEnabled, ...runtime.catalogFeed.state() },
+      // Roadmap 10.14: which update command the dashboard offers first.
+      installMethod: detectInstallMethod(runtime.env),
       // Roadmap 9.12: whether the public page is on at all, so the service
       // dialog can say a provider's privacy setting has nowhere to apply yet.
       publicPage: { enabled: readPublicPageSettings(runtime.env).enabled },
