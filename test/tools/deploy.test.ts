@@ -259,3 +259,78 @@ test("every credential the systemd unit suggests is a secret the NAME_FILE conve
     assert.ok((SECRET_ENV_VARS as readonly string[]).includes(name ?? ""), `${name} is not in SECRET_ENV_VARS`);
   }
 });
+
+/**
+ * The homelab templates — ALE-153, ALE-154, ALE-155. Each platform validates its
+ * own format; what is pinned here is what those validators cannot know: the
+ * image's paths, and that a dashboard put on a domain never starts without a
+ * login or under a name it would refuse writes for.
+ */
+interface Service {
+  image: string;
+  user?: string;
+  environment?: Record<string, string> | string[];
+  volumes?: (string | { source: string; target: string })[];
+}
+
+const envOf = (service: Service | undefined): Map<string, string> => {
+  const env = service?.environment ?? {};
+  const pairs = Array.isArray(env) ? env.map((line) => line.split(/=(.*)/s).slice(0, 2)) : Object.entries(env);
+  return new Map(pairs.map(([key, value]) => [String(key), String(value ?? "")]));
+};
+
+const composeTemplates = [
+  { file: "casaos/docker-compose.yml", service: "isitdown", onDomain: false },
+  { file: "umbrel/isitdown/docker-compose.yml", service: "server", onDomain: false },
+  { file: "synology/docker-compose.yml", service: "isitdown", onDomain: false },
+  { file: "coolify/isitdown.yaml", service: "isitdown", onDomain: true },
+  { file: "dokploy/isitdown/docker-compose.yml", service: "isitdown", onDomain: true },
+  { file: "caprover/isitdown.yml", service: "$$cap_appname", onDomain: true },
+];
+
+for (const { file, service: name, onDomain } of composeTemplates) {
+  test(`${file} runs the UI image, keeps its data and knows its host names`, async () => {
+    const template = parse(await read(`deploy/${file}`)) as { services: Record<string, Service> };
+    const service = template.services[name];
+    assert.match(service?.image ?? "", /^ghcr\.io\/devmanfre\/isitdown:(ui-|\$\$cap_isitdown_version$)/);
+    const targets = (service?.volumes ?? []).map((volume) =>
+      typeof volume === "string" ? volume.split(":").at(-1) : volume.target,
+    );
+    assert.ok(targets.includes("/app/data"), "the SQLite database is on a volume");
+    const env = envOf(service);
+    assert.ok(env.has("ALLOWED_HOSTS"), "opened by name, the dashboard refuses writes without it");
+    if (onDomain) assert.notEqual(env.get("DASHBOARD_PASSPHRASE") ?? "", "", "public, so never without a login");
+  });
+}
+
+test("each store template names one version, in its image and in its metadata", async () => {
+  const yaml = async (file: string) => parse(await read(`deploy/${file}`)) as Record<string, any>;
+  const casa = await yaml("casaos/docker-compose.yml");
+  assert.ok(casa["services"].isitdown.image.endsWith(`:ui-v${casa["x-casaos"].version}`));
+
+  const umbrel = await yaml("umbrel/isitdown/docker-compose.yml");
+  const umbrelVersion = (await yaml("umbrel/isitdown/umbrel-app.yml"))["version"];
+  assert.ok(umbrel["services"].server.image.includes(`:ui-v${umbrelVersion}@sha256:`));
+
+  const dokploy = await yaml("dokploy/isitdown/docker-compose.yml");
+  const meta = JSON.parse(await read("deploy/dokploy/isitdown/meta.json")) as { version: string };
+  assert.ok(dokploy["services"].isitdown.image.endsWith(`:ui-v${meta.version}`));
+
+  const values = await yaml("truenas/isitdown/ix_values.yaml");
+  const appVersion = (await yaml("truenas/isitdown/app.yaml"))["app_version"];
+  assert.ok(values["images"].image.tag.startsWith(`${appVersion}@sha256:`));
+});
+
+test("the Portainer template is a v3 container template for the UI image", async () => {
+  const { version, templates } = JSON.parse(await read("deploy/portainer/templates.json")) as {
+    version: string;
+    templates: { type: number; image: string; ports: string[]; volumes: { container: string }[]; env: { name: string }[] }[];
+  };
+  assert.equal(version, "3");
+  const [template] = templates;
+  assert.equal(template?.type, 1);
+  assert.equal(template?.image, "ghcr.io/devmanfre/isitdown:ui-latest");
+  assert.deepEqual(template?.ports, ["3000:3000/tcp"]);
+  assert.deepEqual(template?.volumes, [{ container: "/app/data" }]);
+  assert.deepEqual(template?.env.map((variable) => variable.name), ["DASHBOARD_PASSPHRASE", "ALLOWED_HOSTS"]);
+});

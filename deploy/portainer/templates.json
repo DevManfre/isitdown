@@ -1,0 +1,32 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "id": 1,
+      "type": 1,
+      "title": "IsItDown",
+      "name": "isitdown",
+      "description": "IsItDown polls the public status pages of the providers you depend on, such as GitHub, Cloudflare and AWS, and notifies you when one of them changes state.",
+      "note": "The dashboard has no login until DASHBOARD_PASSPHRASE is set. Opened by a name rather than an IP address, it refuses writes unless the name is in ALLOWED_HOSTS.",
+      "categories": ["monitoring"],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/DevManfre/isitdown/main/src/ui/web/public/icons/icon-512.png",
+      "image": "ghcr.io/devmanfre/isitdown:ui-latest",
+      "restart_policy": "unless-stopped",
+      "ports": ["3000:3000/tcp"],
+      "volumes": [{ "container": "/app/data" }],
+      "env": [
+        {
+          "name": "DASHBOARD_PASSPHRASE",
+          "label": "Dashboard passphrase",
+          "description": "The login of the dashboard. Empty means none: anyone who reaches the port is the operator."
+        },
+        {
+          "name": "ALLOWED_HOSTS",
+          "label": "Allowed host names",
+          "description": "Comma-separated names the dashboard is opened by. Not needed for an IP address."
+        }
+      ]
+    }
+  ]
+}

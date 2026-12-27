@@ -107,7 +107,10 @@ export const BUDGET = {
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One
   // file, no code; the base the .deb/.rpm, AUR and Nix packages would build on.
-  targets: 14,
+  // 14 -> 22 (+8: casaos, umbrel, truenas, synology, portainer, coolify,
+  // dokploy, caprover): one manifest per homelab platform, ALE-153, ALE-154 and
+  // ALE-155 (roadmap 10.11). No application code; all community packaging.
+  targets: 22,
   adapters: 30,
   // 31 -> 33 (+2: grafana, datadog): annotations and events on the operator's
   // own graphs, ALE-126 (roadmap 7.2).

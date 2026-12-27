@@ -1,0 +1,63 @@
+# CasaOS / ZimaOS app for the UI edition — ALE-153 (roadmap 10.11).
+#
+# Install it from App Store -> Custom Install -> Import, by pasting this file.
+#
+# The data is a named volume, not the /DATA/AppData bind mount other apps use:
+# Docker creates a missing bind source as root, and the image runs as uid 1000,
+# so the database could not be opened. A named volume takes the image's owner.
+name: isitdown
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-v2.74.0
+    container_name: isitdown
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Empty means no login: anyone on the network is the operator.
+      DASHBOARD_PASSPHRASE: ""
+      # Opened by IP address the dashboard needs nothing here; opened by name
+      # it refuses writes unless the name is listed.
+      ALLOWED_HOSTS: casaos.local,zimaos.local
+    ports:
+      - target: 3000
+        published: "3000"
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: data
+        target: /app/data
+volumes:
+  data:
+x-casaos:
+  id: io.github.devmanfre.isitdown
+  main: isitdown
+  index: /
+  port_map: "3000"
+  scheme: http
+  icon: https://raw.githubusercontent.com/DevManfre/isitdown/main/src/ui/web/public/icons/icon-512.png
+  title:
+    en_US: IsItDown
+  tagline:
+    en_US: Know when a provider you depend on goes down
+  description:
+    en_US: IsItDown polls the public status pages of the providers you depend on, such as GitHub, Cloudflare and AWS, and notifies you when one of them changes state.
+  tips:
+    before_install:
+      en_US: The dashboard has no login until you set DASHBOARD_PASSPHRASE. To open it by a name other than casaos.local, add the name to ALLOWED_HOSTS.
+  author: DevManfre
+  developer: DevManfre
+  category: Networking
+  architectures:
+    - amd64
+    - arm64
+  version: "2.74.0"
+  website: https://github.com/DevManfre/isitdown
+  repo: https://github.com/DevManfre/isitdown
+  support: https://github.com/DevManfre/isitdown/issues
+  docs: https://github.com/DevManfre/isitdown/blob/main/docs/docker.md
