@@ -1,0 +1,35 @@
+captainVersion: 5
+services:
+    # IsItDown
+    $$cap_appname:
+        image: ghcr.io/devmanfre/isitdown:$$cap_isitdown_version
+        restart: unless-stopped
+        environment:
+            ALLOWED_HOSTS: $$cap_appname.$$cap_root_domain
+            DASHBOARD_PASSPHRASE: $$cap_dashboard_passphrase
+        volumes:
+            - $$cap_appname-data:/app/data
+        caproverExtra:
+            containerHttpPort: '3000'
+caproverOneClickApp:
+    variables:
+        - id: $$cap_isitdown_version
+          label: IsItDown version
+          defaultValue: ui-v2.74.0
+          description: A tag of the UI edition, from https://github.com/DevManfre/isitdown/pkgs/container/isitdown
+          validRegex: /^ui-[a-zA-Z0-9.]+$/
+        - id: $$cap_dashboard_passphrase
+          label: Dashboard passphrase
+          defaultValue: $$cap_gen_random_hex(32)
+          description: The login of the dashboard. CapRover puts the app on a public domain, so it cannot be empty.
+          validRegex: /^.{12,}$/
+    instructions:
+        start: IsItDown polls the public status pages of the providers you depend on and notifies you when one of them changes state. Add providers and notification channels from its settings.
+        end: >-
+            IsItDown is available at http://$$cap_appname.$$cap_root_domain. Log in with this passphrase: $$cap_dashboard_passphrase
+
+            If you connect another domain, add it to the ALLOWED_HOSTS environment variable (comma-separated), or the dashboard refuses writes under it.
+    displayName: IsItDown
+    isOfficial: false
+    description: Polls the public status pages of the providers you depend on, such as GitHub, Cloudflare and AWS, and notifies you when one of them changes state.
+    documentation: https://github.com/DevManfre/isitdown/blob/main/docs/docker.md

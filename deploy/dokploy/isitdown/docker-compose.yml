@@ -1,0 +1,19 @@
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-v2.74.0
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DASHBOARD_PASSPHRASE=${DASHBOARD_PASSPHRASE}
+    volumes:
+      - isitdown-data:/app/data
+
+volumes:
+  isitdown-data:

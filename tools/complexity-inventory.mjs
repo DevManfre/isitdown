@@ -159,6 +159,14 @@ const TARGETS = {
     { name: "Unraid template ui", file: "deploy/unraid/isitdown-ui.xml" },
     { name: "Home Assistant add-on", file: "deploy/homeassistant/isitdown/Dockerfile" },
     { name: "systemd unit", file: "deploy/systemd/isitdown.service" },
+    { name: "CasaOS app", file: "deploy/casaos/docker-compose.yml" },
+    { name: "Umbrel app", file: "deploy/umbrel/isitdown/umbrel-app.yml" },
+    { name: "TrueNAS app", file: "deploy/truenas/isitdown/app.yaml" },
+    { name: "Synology project", file: "deploy/synology/docker-compose.yml" },
+    { name: "Portainer template", file: "deploy/portainer/templates.json" },
+    { name: "Coolify template", file: "deploy/coolify/isitdown.yaml" },
+    { name: "Dokploy template", file: "deploy/dokploy/isitdown/template.toml" },
+    { name: "CapRover one-click app", file: "deploy/caprover/isitdown.yml" },
   ],
 };
 

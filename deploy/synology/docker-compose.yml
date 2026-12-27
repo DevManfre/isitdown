@@ -1,0 +1,34 @@
+# Synology Container Manager project for the UI edition — ALE-154 (roadmap 10.11).
+#
+# Container Manager -> Project -> Create -> Create docker-compose.yml, and paste
+# this file. Step by step: docs/docker.md §4.15.
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-latest
+    container_name: isitdown
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # The login of the dashboard. Empty means none: anyone on the network is
+      # the operator.
+      DASHBOARD_PASSPHRASE: ""
+      # The names you open the NAS by, comma-separated (diskstation.local, or a
+      # reverse proxy's). By IP address nothing is needed; under a name that is
+      # not listed the dashboard refuses writes.
+      ALLOWED_HOSTS: ""
+    ports:
+      # Left side: change it if 3000 is taken on the NAS.
+      - "3000:3000"
+    # A named volume, not a shared folder: the image runs as uid 1000, which owns
+    # nothing under /volume1.
+    volumes:
+      - isitdown-data:/app/data
+
+volumes:
+  isitdown-data:

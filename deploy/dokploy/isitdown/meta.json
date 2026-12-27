@@ -1,0 +1,13 @@
+{
+  "id": "isitdown",
+  "name": "IsItDown",
+  "version": "2.74.0",
+  "description": "IsItDown polls the public status pages of the providers you depend on, such as GitHub, Cloudflare and AWS, and notifies you when one of them changes state.",
+  "logo": "isitdown.png",
+  "links": {
+    "github": "https://github.com/DevManfre/isitdown",
+    "website": "https://github.com/DevManfre/isitdown",
+    "docs": "https://github.com/DevManfre/isitdown/blob/main/docs/docker.md"
+  },
+  "tags": ["monitoring"]
+}

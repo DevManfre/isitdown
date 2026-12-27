@@ -1,0 +1,29 @@
+# umbrelOS app for the UI edition — ALE-153 (roadmap 10.11).
+version: "3.7"
+
+services:
+  # Umbrel's own proxy: it asks for the Umbrel login before anything reaches the
+  # dashboard, which is why no passphrase is set below.
+  app_proxy:
+    environment:
+      APP_HOST: isitdown_server_1
+      APP_PORT: 3000
+
+  server:
+    image: ghcr.io/devmanfre/isitdown:ui-v2.74.0@sha256:05f2df101d481b1ca8c6961d716c9563843a55b9e56e24b135204b0ea7460831
+    restart: on-failure
+    stop_grace_period: 1m
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Umbrel is opened by name, and the dashboard refuses writes under a name
+      # it was not told about.
+      ALLOWED_HOSTS: ${DEVICE_DOMAIN_NAME},${DEVICE_HOSTNAME}
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data

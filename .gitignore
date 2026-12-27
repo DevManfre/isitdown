@@ -29,3 +29,5 @@ graphify-out
 
 # Vitest shard reports (coverage:web:shard), merged by coverage:web:merge
 src/ui/web/.vitest-reports/
+# The empty data directory umbrelOS needs in the app folder
+!deploy/umbrel/isitdown/data/

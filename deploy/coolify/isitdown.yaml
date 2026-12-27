@@ -1,0 +1,31 @@
+# documentation: https://github.com/DevManfre/isitdown/blob/main/docs/docker.md
+# slogan: Polls the public status pages of the providers you depend on and notifies you when one of them changes state.
+# category: monitoring
+# tags: monitoring, status, uptime, incidents, notifications, dashboard
+# logo: svgs/isitdown.svg
+# port: 3000
+
+services:
+  isitdown:
+    image: ghcr.io/devmanfre/isitdown:ui-latest
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - SERVICE_URL_ISITDOWN_3000
+      # Under a name it was not told about, the dashboard refuses writes.
+      - ALLOWED_HOSTS=${SERVICE_FQDN_ISITDOWN}
+      # Coolify puts the service on a domain, so it never starts without a login.
+      - DASHBOARD_PASSPHRASE=${SERVICE_PASSWORD_ISITDOWN}
+    volumes:
+      - isitdown-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "dist/ui/healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
