@@ -4,7 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.75.0 — 2026-12-27
+
+### COMPLEXITY
+
+- 🔧 raise the packaging target ceiling to 22
+
+### DEPLOY
+
+- ✨ add templates for eight homelab platforms
+
+### CVE
+
+- 🔥 drop the six npm exceptions the distroless images no longer need
+
+### ACTIONS
+
+- ⬆️ move the workflow actions off the deprecated Node 20
+
 ## v2.74.0 — 2026-12-26
+
+### RELEASE
+
+- 🔖 bump the version to 2.74.0
 
 ### COMPLEXITY
 

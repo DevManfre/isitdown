@@ -1,0 +1,28 @@
+manifestVersion: 1
+id: isitdown
+category: networking
+name: IsItDown
+version: "2.74.0"
+tagline: Know when a provider you depend on goes down
+icon: https://raw.githubusercontent.com/DevManfre/isitdown/main/src/ui/web/public/icons/icon-512.png
+description: >-
+  IsItDown polls the public status pages of the providers you depend on, such as
+  GitHub, Cloudflare and AWS, and notifies you when one of them changes state.
+
+
+  The dashboard shows a status grid, uptime charts and an incident timeline.
+  Add providers and notification channels from its settings; there is no
+  configuration file to write.
+developer: DevManfre
+website: https://github.com/DevManfre/isitdown
+dependencies: []
+repo: https://github.com/DevManfre/isitdown
+support: https://github.com/DevManfre/isitdown/issues
+port: 3941
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: ""
+submitter: DevManfre
+submission: https://github.com/DevManfre/isitdown

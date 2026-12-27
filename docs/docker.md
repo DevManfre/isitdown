@@ -93,7 +93,7 @@ Decided in roadmap 16.4, so that a release promises only what it can keep:
 | | What | What a release promises |
 |---|---|---|
 | **Official** | The `light` and `ui` images, `docker-compose.yml`, the Helm chart (`deploy/helm/`) | It works with that release; a break is a bug that holds the next one. |
-| **Community** | The plain Kubernetes manifests (`deploy/k8s/`), Unraid and Home Assistant ([4.6](#46-unraid-and-home-assistant)), the systemd unit ([4.14](#414-without-containers-a-hardened-systemd-service)), the Raycast, Alfred, Windows tray and Glance clients (`integrations/`) | Nothing. It stays in the repository and fixes are welcome, but it may lag behind a release. |
+| **Community** | The plain Kubernetes manifests (`deploy/k8s/`), Unraid and Home Assistant ([4.6](#46-unraid-and-home-assistant)), the homelab templates ([4.15](#415-homelab-platforms-casaos-umbrel-truenas-synology-portainer-coolify-dokploy-caprover)), the systemd unit ([4.14](#414-without-containers-a-hardened-systemd-service)), the Raycast, Alfred, Windows tray and Glance clients (`integrations/`) | Nothing. It stays in the repository and fixes are welcome, but it may lag behind a release. |
 | **Leaving** | The single-file Light binary ([4.5](#45-neither-the-single-file-light-edition)) | Deprecated, gone in 3.0 ([Deprecations](deprecations.md)). |
 
 ### 4.2 Compose profiles
@@ -763,3 +763,57 @@ its port and database path, and is worth a second unit when somebody runs it
 this way. The single-file binary ([4.5](#45-neither-the-single-file-light-edition))
 runs under this unit too while it is still published: change `ExecStart=` to
 its path.
+
+### 4.15 Homelab platforms: CasaOS, Umbrel, TrueNAS, Synology, Portainer, Coolify, Dokploy, CapRover
+
+> Community packaging: see [what is official](#what-is-official-and-what-is-community).
+
+One manifest per platform (roadmap 10.11), all for the UI edition: the same
+image, one data volume on `/app/data`, port 3000. None of them is in a
+platform's own store; you install them from this repository.
+
+| Platform | File in `deploy/` | How to install it |
+|---|---|---|
+| **CasaOS / ZimaOS** | `casaos/docker-compose.yml` | App Store → Custom Install → Import, and paste the file. |
+| **Umbrel** | `umbrel/isitdown/` | Copy the folder into a [community app store](https://github.com/getumbrel/umbrel-community-app-store) of yours, with the store's id in front of the app's (`id`, folder name and `APP_HOST`). |
+| **TrueNAS SCALE** (24.10+) | `truenas/isitdown/` | The catalog's own format, ready for `ix-dev/community/`. Until it is in the catalog: Apps → Discover → Custom App → Install via YAML, with the Synology file. |
+| **Synology** | `synology/docker-compose.yml` | Container Manager: steps below. |
+| **Portainer** | `portainer/templates.json` | Settings → App Templates, with the raw URL of the file; then Templates → Application. The URL replaces Portainer's own list. |
+| **Coolify** | `coolify/isitdown.yaml` | New resource → Docker Compose Empty, and paste the file. |
+| **Dokploy** | `dokploy/isitdown/` | Create service → Compose, paste `docker-compose.yml`, set `ALLOWED_HOSTS` and `DASHBOARD_PASSPHRASE` under Environment, then add a domain on port 3000. |
+| **CapRover** | `caprover/isitdown.yml` | Apps → One-Click Apps → `>> TEMPLATE <<` at the end of the list, and paste the file. |
+
+Two settings decide whether the dashboard works, and is safe, where you put it:
+
+- **`DASHBOARD_PASSPHRASE`, the login.** Coolify, Dokploy and CapRover publish an
+  app on a domain, so their templates generate a passphrase: read it in the
+  service's environment variables (CapRover also shows it once installed). Umbrel
+  asks for its own login first. On the others it is empty, and anyone who can
+  reach the port is the operator: set it unless you trust the whole network.
+- **`ALLOWED_HOSTS`, the names you open it by.** By IP address nothing is needed.
+  Under a name that is not listed the pages load but every change is refused with
+  "Host not allowed". Coolify, Dokploy, CapRover and Umbrel fill in the name they
+  assign; add your own if you connect another domain.
+
+**Synology, step by step** (DSM 7.2 or later, with Container Manager installed):
+
+1. In File Station, create a folder for the project, for example
+   `docker/isitdown`.
+2. Container Manager → **Project** → **Create**. Name it `isitdown`, choose that
+   folder, and as source pick **Create docker-compose.yml**.
+3. Paste `deploy/synology/docker-compose.yml`. Set `DASHBOARD_PASSPHRASE`, and
+   `ALLOWED_HOSTS` if you open the NAS by name. If 3000 is taken, change the
+   number on the left of `"3000:3000"`.
+4. Skip the Web Station step, then **Done**. The project turns green once the
+   container is healthy.
+5. Open `http://<address of the NAS>:3000`.
+
+To update, stop the project, pull the new image under **Registry**, then
+**Action** → **Build**. The data stays in the `isitdown-data` volume.
+
+The store formats want an exact version, so CasaOS, Umbrel, TrueNAS, Dokploy and
+CapRover pin one, and it may lag behind the latest release; Synology, Portainer
+and Coolify follow `ui-latest`.
+
+There is no YunoHost package: it needs install, upgrade and backup scripts of its
+own, and nobody has asked for one yet.

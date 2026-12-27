@@ -76,6 +76,12 @@
       "enabled": false
     },
     {
+      "description": "The app-store templates under deploy/ pin IsItDown's own image next to a version field of their own (docs/docker.md §4.15): the two move together, by hand, when a template is refreshed.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/devmanfre/isitdown"],
+      "enabled": false
+    },
+    {
       "description": "engines.node is the floor npm enforces (engine-strict); it moves with the Node major, not on its own.",
       "matchDepTypes": ["engines"],
       "enabled": false

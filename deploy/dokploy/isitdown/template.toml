@@ -1,0 +1,17 @@
+[variables]
+main_domain = "${domain}"
+dashboard_passphrase = "${password:32}"
+
+[config]
+mounts = []
+
+[[config.domains]]
+serviceName = "isitdown"
+port = 3_000
+host = "${main_domain}"
+
+# Dokploy puts the app on a domain: it never starts without a login, and the
+# dashboard refuses writes under a name it was not told about.
+[config.env]
+ALLOWED_HOSTS = "${main_domain}"
+DASHBOARD_PASSPHRASE = "${dashboard_passphrase}"
