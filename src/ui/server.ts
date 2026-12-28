@@ -2,8 +2,9 @@ import { dirname, join } from "node:path";
 import { createLogWriter, readFileLogOptions } from "../core/logFile.ts";
 import { createLogger, parseLogLevel } from "../core/logger.ts";
 import { configureOutbound, parseAllowList, unusableAllowEntries } from "../core/outboundPolicy.ts";
-import { useHttpDispatcher } from "../core/proxy.ts";
+import { refuseHttp, useHttpDispatcher } from "../core/proxy.ts";
 import { applySecretFiles } from "../core/secretEnv.ts";
+import { demoMode } from "./demoMode.ts";
 import { createChatops } from "./chatops.ts";
 import { buildUiRuntime } from "./runtime.ts";
 import { REVISION_CHECK_INTERVAL_MS } from "./incidentRevisions.ts";
@@ -36,7 +37,13 @@ try {
 // are refused unless EGRESS_ALLOW lists them.
 configureOutbound({ privateTargets: "deny" });
 // Roadmap 10.7: before anything reads the network, so the first request too.
-useHttpDispatcher(process.env, logger);
+if (demoMode(process.env)) {
+  // Roadmap 10.12: a public demo reads nobody's status page and pages nobody.
+  refuseHttp();
+  logger.info("DEMO_MODE: read-only, and no outgoing HTTP request");
+} else {
+  useHttpDispatcher(process.env, logger);
+}
 for (const entry of unusableAllowEntries(parseAllowList(process.env["EGRESS_ALLOW"]))) {
   logger.warn("EGRESS_ALLOW entry ignored: neither an address, a CIDR range nor a host name", { entry });
 }

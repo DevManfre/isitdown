@@ -5,6 +5,7 @@ import { deriveGroups } from "../core/groups.ts";
 import { isActive } from "../core/maintenance.ts";
 import { staleReading } from "../core/freshness.ts";
 import { openSuspicion } from "../core/suspicion.ts";
+import { demoMode } from "./demoMode.ts";
 import { readSettings } from "./dbSettings.ts";
 import { applyOrder } from "./fleetOrder.ts";
 import type { UiRuntimeCore } from "./runtime.ts";
@@ -115,6 +116,8 @@ export async function buildStatusBody(runtime: UiRuntimeCore) {
     // Roadmap 8.10: the 90-day history is being rebuilt from the providers'
     // feeds after boot, so the bars are still filling in.
     backfilling: runtime.backfill.running(),
+    // Roadmap 10.12: a public demo says so on every view.
+    demo: demoMode(runtime.env),
   };
   return body;
 }

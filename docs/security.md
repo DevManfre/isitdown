@@ -176,7 +176,9 @@ timestamp, so a forged or replayed request can be told apart
   declared non-goal.
 - **Exposure to the Internet without a proxy.** The dashboard has no
   authentication of its own; putting it on a public address without an
-  authenticating reverse proxy in front is outside what this model covers.
+  authenticating reverse proxy in front is outside what this model covers. The
+  one exception is `DEMO_MODE=true`: made-up data, every write refused, no
+  outgoing HTTP request ([3.2](configuration.md#a-demo-with-a-past--demo_seed)).
 - **A compromised host or container runtime.** Whoever has it has the data
   volume and the running process's environment — `SECRETS_KEY` included, so an
   encrypted `secrets.env` does not hold against it.

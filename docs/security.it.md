@@ -183,7 +183,9 @@ timestamp, così una richiesta falsificata o ripetuta si riconosce
   un non-obiettivo dichiarato.
 - **Esposizione su Internet senza proxy.** La dashboard non ha autenticazione
   propria; metterla su un indirizzo pubblico senza un reverse proxy che
-  autentica davanti è fuori da quel che questo modello copre.
+  autentica davanti è fuori da quel che questo modello copre. L'unica eccezione
+  è `DEMO_MODE=true`: dati inventati, ogni scrittura rifiutata, nessuna richiesta
+  HTTP in uscita ([3.2](configuration.it.md#una-demo-con-un-passato--demo_seed)).
 - **Un host o un runtime dei container compromesso.** Chi li ha ha il volume dei
   dati e l'ambiente del processo in esecuzione — `SECRETS_KEY` compresa, quindi
   un `secrets.env` cifrato non regge contro di lui.

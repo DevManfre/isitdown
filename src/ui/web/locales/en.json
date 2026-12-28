@@ -81,6 +81,7 @@
   "action.cancel": "Cancel",
   "action.undo": "Undo",
   "backfill.running": "Rebuilding the last 90 days of history from the providers' incident feeds — the uptime bars are still filling in.",
+  "demo.banner": "Read-only demo with made-up data — nothing you change here is saved.",
   "connection.lost": "Live connection lost — what you see may be out of date. Reconnecting…",
   "action.clear": "Clear",
   "action.close": "Close",

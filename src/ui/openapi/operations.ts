@@ -105,7 +105,12 @@ export const operationsPaths: Json = {
           },
         }),
       },
-      responses: { "409": managedByFile, "200": ok(ref("OperationsPreferences")), "400": badRequest },
+      responses: {
+        "403": { description: "A public demo (`DEMO_MODE=true`) refuses what belongs to the instance.", ...json(ref("Error")) },
+        "409": managedByFile,
+        "200": ok(ref("OperationsPreferences")),
+        "400": badRequest,
+      },
     },
   },
   "/debug/adapters": {

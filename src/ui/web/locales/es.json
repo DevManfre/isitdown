@@ -81,6 +81,7 @@
   "action.cancel": "Cancelar",
   "action.undo": "Deshacer",
   "backfill.running": "Reconstruyendo el historial de los últimos 90 días a partir de los incidentes publicados por los proveedores: las barras de disponibilidad aún se están completando.",
+  "demo.banner": "Demo de solo lectura con datos ficticios: los cambios no se guardan.",
   "connection.lost": "Conexión en vivo perdida: lo que ves puede estar desactualizado. Reconectando…",
   "action.clear": "Limpiar",
   "action.close": "Cerrar",

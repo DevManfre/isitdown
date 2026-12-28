@@ -1,0 +1,25 @@
+# The public demo (roadmap 10.12), as a Render Blueprint. This is the project's
+# own instance, not a template to install IsItDown with: DEMO_MODE refuses every
+# write. Free plan: 512 MB, a tenth of a CPU, stopped after 15 idle minutes and
+# seeded again from nothing by the next visit.
+#
+# Render never follows a tag by itself; the Release workflow calls the service's
+# deploy hook once the new image is published.
+services:
+  - type: web
+    name: isitdown-demo
+    runtime: image
+    image:
+      url: ghcr.io/devmanfre/isitdown:ui-latest
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      # Render's own default is 10000; the image listens on 3000.
+      - key: PORT
+        value: "3000"
+      # Under a name not listed here the theme and language could not be changed.
+      - key: ALLOWED_HOSTS
+        value: isitdown-demo.onrender.com

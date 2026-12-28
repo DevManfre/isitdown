@@ -87,6 +87,7 @@
   "action.cancel": "Anuluj",
   "action.undo": "Cofnij",
   "backfill.running": "Trwa odbudowa historii z ostatnich 90 dni na podstawie kanałów incydentów dostawców — paski dostępności wciąż się uzupełniają.",
+  "demo.banner": "Demo tylko do odczytu ze zmyślonymi danymi — zmiany nie są zapisywane.",
   "connection.lost": "Utracono połączenie na żywo — widoczne dane mogą być nieaktualne. Ponowne łączenie…",
   "action.clear": "Wyczyść",
   "action.close": "Zamknij",

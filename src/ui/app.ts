@@ -2,6 +2,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { apiToken, presentedToken, readTokenPolicy, tokenIsValid } from "./apiToken.ts";
 import { authRoutes, passphraseGate, readPassphrase, RECOMMENDED_MIN_LENGTH, sessionKeys } from "./passphrase.ts";
 import { compression } from "./compression.ts";
+import { demoGuard, demoMode } from "./demoMode.ts";
 import { originGuard } from "./originGuard.ts";
 import { createRateLimiter, rateLimit, readRateLimits } from "./rateLimit.ts";
 import { dashboardPage, securityHeaders } from "./securityHeaders.ts";
@@ -74,6 +75,8 @@ export function createApp(runtime: UiRuntimeCore): Express {
     const limiter = createRateLimiter(rateLimits.limits);
     app.use(rateLimit(limiter, proxy.trust, (kind) => runtime.metrics.recordRateLimited(kind)));
   }
+  // Roadmap 10.12: the public demo refuses every write, before a body is read.
+  if (demoMode(runtime.env)) app.use(demoGuard());
   // Roadmap 9.2: with `DASHBOARD_PASSPHRASE` set, nothing but the shell and
   // what is public by construction answers without its session or a token.
   // Before the token check, which reads how the request got in.

@@ -81,6 +81,7 @@
   "action.cancel": "Abbrechen",
   "action.undo": "Rückgängig",
   "backfill.running": "Der Verlauf der letzten 90 Tage wird aus den Störungsmeldungen der Anbieter rekonstruiert – die Verfügbarkeitsbalken füllen sich noch.",
+  "demo.banner": "Schreibgeschützte Demo mit erfundenen Daten – Änderungen werden nicht gespeichert.",
   "connection.lost": "Live-Verbindung verloren – die Anzeige ist möglicherweise veraltet. Verbindung wird wiederhergestellt…",
   "action.clear": "Leeren",
   "action.close": "Schließen",
