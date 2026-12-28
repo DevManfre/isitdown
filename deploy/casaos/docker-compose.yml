@@ -8,7 +8,7 @@
 name: isitdown
 services:
   isitdown:
-    image: ghcr.io/devmanfre/isitdown:ui-v2.75.1
+    image: ghcr.io/devmanfre/isitdown:ui-v2.76.0
     container_name: isitdown
     restart: unless-stopped
     read_only: true
@@ -56,7 +56,7 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "2.75.1"
+  version: "2.76.0"
   website: https://github.com/DevManfre/isitdown
   repo: https://github.com/DevManfre/isitdown
   support: https://github.com/DevManfre/isitdown/issues
