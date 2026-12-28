@@ -284,3 +284,14 @@ jobs:
             release-assets/isitdown-light-${{ env.TAG }}-linux-x64
             release-assets/isitdown-light-${{ env.TAG }}-linux-x64.sha256
             release-assets/config.schema.json
+
+      # Roadmap 10.12: the public demo runs `ui-latest`, and Render does not
+      # follow a tag by itself. Last, and never fatal: the release is out by now,
+      # and a demo one version behind is no reason to call it failed.
+      - name: Redeploy the public demo
+        continue-on-error: true
+        env:
+          HOOK: ${{ secrets.RENDER_DEMO_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEMO_DEPLOY_HOOK is not set; skipping"; exit 0; fi
+          curl -fsS --retry 3 -o /dev/null -X POST "$HOOK"

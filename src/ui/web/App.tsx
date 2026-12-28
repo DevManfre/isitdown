@@ -10,6 +10,7 @@ import { SetupWizard } from "@/components/SetupWizard.tsx";
 import { DashboardActions } from "@/components/dashboards/DashboardActions.tsx";
 import { Rail } from "@/components/Rail.tsx";
 import { BackfillBanner } from "@/components/BackfillBanner.tsx";
+import { DemoBanner } from "@/components/DemoBanner.tsx";
 import { FireDrillBanner } from "@/components/FireDrillBanner.tsx";
 import { ConnectionBanner } from "@/components/ConnectionBanner.tsx";
 import { Header } from "@/components/Header.tsx";
@@ -127,6 +128,7 @@ export function App() {
           --gradient-page, and an opaque fill here would paint over it. */}
       <SidebarInset className="min-w-0 bg-transparent">
         <ConnectionBanner />
+        <DemoBanner />
         <BackfillBanner />
         <FireDrillBanner />
           <Header view={view} />

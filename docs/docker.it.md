@@ -839,8 +839,9 @@ Per aggiornare, ferma il progetto, scarica la nuova immagine da **Registro**, po
 **Azione** → **Crea**. I dati restano nel volume `isitdown-data`.
 
 I formati degli store vogliono una versione esatta, quindi CasaOS, Umbrel,
-TrueNAS, Dokploy e CapRover ne fissano una, che può restare indietro rispetto
-all'ultima release; Synology, Portainer e Coolify seguono `ui-latest`.
+TrueNAS, Dokploy e CapRover ne fissano una. `npm run templates:bump` li porta a
+ogni release quando le sue immagini sono pubblicate, quindi su `main` sono
+indietro di una release; Synology, Portainer e Coolify seguono `ui-latest`.
 
 Non c'è un pacchetto YunoHost: vuole script propri di installazione, aggiornamento
 e backup, e finora nessuno l'ha chiesto.

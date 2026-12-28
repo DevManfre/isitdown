@@ -9,6 +9,7 @@ import {
   readSettings,
   writeSettings,
 } from "../dbSettings.ts";
+import { DEMO_REFUSAL, demoMode, VISITOR_PREFERENCES } from "../demoMode.ts";
 import { THEME_MODES } from "../themeModes.ts";
 import type { UiRuntimeCore } from "../runtime.ts";
 
@@ -130,6 +131,16 @@ export function preferencesRoutes(runtime: UiRuntimeCore): Router {
     const reason = runtime.managed.refusesSettings(Object.keys(parsed.data));
     if (reason !== null) {
       res.status(409).json({ error: { message: reason } });
+      return;
+    }
+    // Roadmap 10.12: answered as if saved, and not saved — the next visitor of
+    // the public demo must not open it in this one's language.
+    if (demoMode(runtime.env)) {
+      if (Object.keys(parsed.data).some((key) => !VISITOR_PREFERENCES.has(key))) {
+        res.status(403).json({ error: { message: DEMO_REFUSAL } });
+        return;
+      }
+      res.json({ ...current(), ...parsed.data });
       return;
     }
     const { lastSeenAt, seenVersion, ...rest } = parsed.data;

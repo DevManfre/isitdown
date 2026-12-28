@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { BackfillBanner } from "@/components/BackfillBanner.tsx";
+import { DemoBanner } from "@/components/DemoBanner.tsx";
 import { UptimeBarRow } from "@/components/charts/UptimeBarRow.tsx";
 import { UptimeStrip } from "@/components/charts/UptimeStrip.tsx";
 import { IncidentBand } from "@/components/IncidentBand.tsx";
@@ -341,6 +342,16 @@ export function stories(): Story[] {
       state: "populated",
       width: 880,
       fixtures: { status: { providers: [], pollIntervalMinutes: 3, lastPollAt: null, nextPollAt: null, backfilling: true } },
+    }),
+
+    // The shell's notice on the public demo (roadmap 10.12).
+    story({
+      id: "demo-banner--shown",
+      component: DemoBanner,
+      props: {},
+      state: "populated",
+      width: 880,
+      fixtures: { status: { providers: [], pollIntervalMinutes: 3, lastPollAt: null, nextPollAt: null, demo: true } },
     }),
 
     // Service dialog → Public page (roadmap 9.12): the four states of its prototype.

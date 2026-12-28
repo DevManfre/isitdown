@@ -76,7 +76,7 @@
       "enabled": false
     },
     {
-      "description": "The app-store templates under deploy/ pin IsItDown's own image next to a version field of their own (docs/docker.md §4.15): the two move together, by hand, when a template is refreshed.",
+      "description": "The app-store templates under deploy/ pin IsItDown's own image next to a version field of their own (docs/docker.md §4.15): the two move together, with `npm run templates:bump` after each release.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/devmanfre/isitdown"],
       "enabled": false

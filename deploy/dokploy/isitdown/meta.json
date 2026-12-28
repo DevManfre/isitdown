@@ -1,7 +1,7 @@
 {
   "id": "isitdown",
   "name": "IsItDown",
-  "version": "2.74.0",
+  "version": "2.75.1",
   "description": "IsItDown polls the public status pages of the providers you depend on, such as GitHub, Cloudflare and AWS, and notifies you when one of them changes state.",
   "logo": "isitdown.png",
   "links": {

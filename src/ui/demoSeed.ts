@@ -7,6 +7,7 @@ import { getAdapter, registerAdapter } from "../adapters/index.ts";
 import { serviceDefinitionSchema } from "../core/config.schema.ts";
 import { savepoint } from "./db/open.ts";
 import { insertService } from "./dbServices.ts";
+import { demoMode } from "./demoMode.ts";
 
 /**
  * A fleet with a past — roadmap 10.13.
@@ -53,10 +54,15 @@ const SAMPLE_MINUTES = 3;
 /**
  * Past the last week, history is written as if polled every quarter hour: the
  * charts that far back draw days, not minutes, and it keeps a seed to a few
- * seconds instead of half a minute. Component samples are that coarse
- * throughout — a component's bar is a day.
+ * seconds instead of half a minute.
  */
 const COARSE_MINUTES = 15;
+/**
+ * A component's bar is a day, so an hour apart is enough throughout. They were
+ * most of the rows, and the public demo seeds on a tenth of a CPU, where every
+ * hundred thousand rows is a visitor waiting longer (roadmap 10.12).
+ */
+const COMPONENT_MINUTES = 60;
 const FINE_DAYS = 7;
 /** The delivery log reaches this far back; older messages would only be noise. */
 const LOG_DAYS = 30;
@@ -415,7 +421,7 @@ const demoSettingSchema = (raw: string): { seed: number; anchor: number } => {
 };
 
 /** Whether this boot asks for a demo — the starter providers then stay out of its way. */
-export const demoRequested = (env: NodeJS.ProcessEnv): boolean => env["DEMO_SEED"] === "true";
+export const demoRequested = (env: NodeJS.ProcessEnv): boolean => env["DEMO_SEED"] === "true" || demoMode(env);
 
 function readSeedValue(env: NodeJS.ProcessEnv): number {
   const raw = env["DEMO_SEED_VALUE"] ?? "";
@@ -443,6 +449,9 @@ export function useDemoSeed(db: DatabaseSync, env: NodeJS.ProcessEnv, logger: Lo
     return;
   }
   if (!demoRequested(env)) return;
+  if (demoMode(env) && env["DEMO_SEED_LIVE"] === "true") {
+    throw new Error("DEMO_MODE is set together with DEMO_SEED_LIVE: set one — the public demo makes no outgoing request");
+  }
 
   if ((env["SEED_CONFIG"] ?? "") !== "" || (env["SEED_PROVIDERS"] ?? "") !== "") {
     throw new Error("DEMO_SEED is set together with SEED_CONFIG or SEED_PROVIDERS: set one — the demo brings its own providers");
@@ -487,12 +496,12 @@ export function writeDemoPlan(db: DatabaseSync, plan: DemoPlan, options: { live:
   interface Tick {
     at: number;
     iso: string;
-    coarse: boolean;
+    components: boolean;
   }
   const ticks: Tick[] = [];
   const fineFrom = plan.anchor - FINE_DAYS * DAY;
   for (let at = start; at <= plan.anchor; ) {
-    ticks.push({ at, iso: iso(at), coarse: (at - start) % (COARSE_MINUTES * MINUTE) === 0 });
+    ticks.push({ at, iso: iso(at), components: (at - start) % (COMPONENT_MINUTES * MINUTE) === 0 });
     at += (at < fineFrom ? COARSE_MINUTES : SAMPLE_MINUTES) * MINUTE;
   }
 
@@ -546,7 +555,7 @@ export function writeDemoPlan(db: DatabaseSync, plan: DemoPlan, options: { live:
     let cursor = 0;
     const samples: [string, OverallStatus, number, number][] = [];
     const componentSamples: [string, string, OverallStatus, number][] = [];
-    for (const { at, iso: observedAt, coarse } of ticks) {
+    for (const { at, iso: observedAt, components } of ticks) {
       while (cursor < provider.incidents.length && (provider.incidents[cursor] as PlannedIncident).endsAt <= at) cursor += 1;
       const incident = provider.incidents[cursor];
       const status: OverallStatus =
@@ -555,7 +564,7 @@ export function writeDemoPlan(db: DatabaseSync, plan: DemoPlan, options: { live:
       // Slower in trouble, as a page under load is.
       const latency = Math.round(provider.latencyMs * between(noise, 0.8, 1.25) * (ok ? 1 : between(noise, 1.5, 3)));
       samples.push([observedAt, status, ok ? 1 : 0, latency]);
-      if (coarse) {
+      if (components) {
         for (const component of readingAt(provider, at).components) {
           componentSamples.push([component.id, observedAt, component.status, component.status === "operational" ? 1 : 0]);
         }
