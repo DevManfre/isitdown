@@ -28,7 +28,7 @@ scripts/release.sh X.Y.Z              # the release; run it with run_in_backgrou
 
 Decide the version first (commits since the last tag: new feature → minor, fixes only → patch). The script is dev-only (`scripts/` is in `.mergeexclude`) and does exactly the manual fallback's steps below, in this order:
 
-preconditions (on `dev`, clean tracked tree, `mergeclean` alias, `gh auth`, `X.Y.Z` greater than the current version, tag and `release/vX.Y.Z` absent) → nvm Node 26 on `PATH` → hand bump of `package.json` + `package-lock.json` → `npm run changelog -- --release X.Y.Z` → `npm run build:ui && npm run screens`, `git add docs/img/screens` (README screenshots, roadmap 14.4) → bump commit → push `dev` → CI run **for that exact SHA** (`gh run list --commit`, never "latest") watched with `--exit-status --interval 10` → `release/vX.Y.Z` from `main`, `git mergeclean dev`, message amend → the two tree checks → push the branch → PR → `gh pr merge --auto --merge --delete-branch` → wait for `MERGED` → `tag-release.yml` run for the merge commit watched to the end → verification of release, four image tags, binary and `.sha256` → back to `dev`.
+preconditions (on `dev`, clean tracked tree, `mergeclean` alias, `gh auth`, `X.Y.Z` greater than the current version, tag and `release/vX.Y.Z` absent) → nvm Node 26 on `PATH` → hand bump of `package.json` + `package-lock.json` → `npm run changelog -- --release X.Y.Z` → `npm run build:ui && npm run screens`, `git add docs/img/screens` (README screenshots, roadmap 14.4) → bump commit → push `dev` → CI run **for that exact SHA** (`gh run list --commit`, never "latest") watched with `--exit-status --interval 10` → `release/vX.Y.Z` from `main`, `git mergeclean dev`, message amend → the two tree checks → push the branch → PR → `gh pr merge --auto --merge --delete-branch` → wait for `MERGED` → `tag-release.yml` run for the merge commit watched to the end → verification of release, four image tags, binary and `.sha256` → back to `dev` → `npm run templates:bump`, its own commit, push `dev` (step 5 below).
 
 Read its output, not its exit code alone: the last lines are the per-phase timings and `vX.Y.Z is published`. On failure it names the phase, leaves the repository exactly where it stopped (it never rolls back, never resolves a conflict, never uses `--admin`) and exits non-zero. Then handle it per "When a gate fails" and the step it names; once fixed, either finish with the manual steps from that point or re-run the script if nothing was pushed yet.
 
@@ -162,6 +162,19 @@ gh release view vX.Y.Z --json assets --jq '.assets[].name'
 ```
 
 A release with no binary can no longer happen: if the `assets` job (`npm run build:sea`) fails, `publish` never runs and nothing is tagged or released. Read that job's log rather than re-tagging.
+
+### 5. Move the store templates
+
+The release is already public here: a failure in this step is not a failed release, so rerun only this.
+
+```bash
+git switch dev
+npm run templates:bump -- X.Y.Z    # CasaOS, Umbrel, TrueNAS, Dokploy, CapRover: version and digest
+git commit -m "⬆️ DEPLOY - point the store templates at vX.Y.Z" -- deploy
+git push origin dev:dev
+```
+
+It cannot go in the bump commit: Umbrel and TrueNAS pin the image's digest, which exists only once the image is pushed. The commit reaches `main` with the next release. The stores keep their own copies: once a template is accepted there, that copy needs its own PR.
 
 ### Quick reference
 

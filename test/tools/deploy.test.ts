@@ -319,6 +319,13 @@ test("each store template names one version, in its image and in its metadata", 
   const values = await yaml("truenas/isitdown/ix_values.yaml");
   const appVersion = (await yaml("truenas/isitdown/app.yaml"))["app_version"];
   assert.ok(values["images"].image.tag.startsWith(`${appVersion}@sha256:`));
+
+  // CapRover has no version of its own, only the tag it offers by default; all
+  // five move in one go (tools/bump-templates.mjs), so they name the same one.
+  const caprover = (await yaml("caprover/isitdown.yml"))["caproverOneClickApp"];
+  const capVersion = caprover.variables.find((v: { id: string }) => v.id === "$$cap_isitdown_version");
+  const tags = [`ui-v${casa["x-casaos"].version}`, `ui-v${umbrelVersion}`, `ui-v${meta.version}`, appVersion];
+  assert.deepEqual(tags, tags.map(() => capVersion.defaultValue));
 });
 
 test("the Portainer template is a v3 container template for the UI image", async () => {

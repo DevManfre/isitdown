@@ -271,6 +271,16 @@ else
 fi
 
 run git switch dev
+
+# --- 7. store templates ----------------------------------------------------
+# Only now: Umbrel and TrueNAS pin the image's digest, which did not exist
+# before the release. Reaches main with the next one.
+phase "store templates"
+run npm run templates:bump -- "$VERSION"
+if [ "$DRY" -eq 1 ] || ! git diff --quiet -- deploy; then
+  run git commit -m "⬆️ DEPLOY - point the store templates at $TAG" -- deploy
+  run git push origin dev:dev
+fi
 phase_end
 
 printf '\n==> timings\n'

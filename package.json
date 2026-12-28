@@ -37,6 +37,7 @@
     "new:adapter": "node tools/scaffold.mjs adapter",
     "new:notifier": "node tools/scaffold.mjs notifier",
     "release-notes": "node tools/release-notes.mjs",
+    "templates:bump": "node tools/bump-templates.mjs",
     "test": "node tools/quarantine.mjs run server -- node --import ./test/helpers/openapiContract.ts --test \"test/**/*.test.ts\" && node tools/quarantine.mjs run dashboard -- vitest run",
     "test:integration": "node --import ./test/helpers/openapiContract.ts --test \"test/**/*.itest.ts\"",
     "check:latency": "node tools/loadtest.mjs",
