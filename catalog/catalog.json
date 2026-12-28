@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T16:13:59.905Z",
+  "generatedAt": "2026-12-28T13:41:58.571Z",
   "entries": [
     {
       "id": "github",
@@ -407,7 +407,7 @@
       "id": "gitpod",
       "name": "Gitpod",
       "adapter": "statuspage",
-      "baseUrl": "https://www.gitpodstatus.com"
+      "baseUrl": "https://onastatus.com"
     },
     {
       "id": "grafana-cloud",
@@ -732,6 +732,12 @@
       "name": "Typeform",
       "adapter": "statuspage",
       "baseUrl": "https://status.typeform.com"
+    },
+    {
+      "id": "unity",
+      "name": "Unity",
+      "adapter": "rss",
+      "baseUrl": "https://status.unity.com/history.rss"
     },
     {
       "id": "upstash",
