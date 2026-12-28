@@ -1,12 +1,14 @@
 # Catalog build
 
-Generated 2026-12-07T16:13:59.905Z: 207 providers in the catalog, 108 candidates left out.
+Generated 2026-12-28T13:41:58.571Z: 208 providers in the catalog, 107 candidates left out.
 
 ## Kept although they failed this run
 
 Already in the catalog, so a single failed read does not remove them.
 
 - **Postmark** — https://status.postmarkapp.com: no adapter recognises the page
+- **Cypress Cloud** — https://www.cypressstatus.com: The operation was aborted due to timeout
+- **Nylas** — https://status.nylas.com: no adapter recognises the page
 
 ## Left out
 
@@ -41,7 +43,6 @@ Already in the catalog, so a single failed read does not remove them.
 - Splunk Observability — https://status.signalfx.com: no adapter recognises the page
 - Storyblok — https://status.storyblok.com: no adapter recognises the page
 - Todoist — https://status.todoist.com: no adapter recognises the page
-- Unity — https://status.unity.com: no adapter recognises the page
 - Vultr — https://status.vultr.com: no adapter recognises the page
 - WordPress.com — https://wpcomstatus.com: no adapter recognises the page
 - Xata — https://status.xata.io: no adapter recognises the page
