@@ -4,7 +4,20 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.75.1 — 2026-12-28
+
+### DEPS
+
+- ⬆️ bump devDependencies (non-major) (#100)
+- ⬆️ bump @anthropic-ai/sdk to v1.25.0 (#103)
+- ⬆️ bump yaml to v2.9.1 (#102)
+- ⬆️ bump GitHub Actions (non-major) (#101)
+
 ## v2.75.0 — 2026-12-27
+
+### RELEASE
+
+- 🔖 bump the version to 2.75.0
 
 ### COMPLEXITY
 
