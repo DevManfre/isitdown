@@ -872,6 +872,19 @@ un file nuovo — e lo stesso vale per `DEMO_SEED` insieme a `SEED_CONFIG` o
 docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-latest
 ```
 
+**Una demo che chiunque può aprire — `DEMO_MODE`.** `DEMO_MODE=true` è per
+un'istanza su un indirizzo pubblico (roadmap 10.12). Semina la stessa storia, e in più:
+
+- ogni scrittura viene rifiutata con un `403`, `/push/` e `/heartbeat/` compresi.
+  Il tema, la lingua e le altre preferenze personali cambiano comunque, nel
+  browser del visitatore: il server risponde senza salvarle;
+- nessuna richiesta HTTP esce dal processo, quindi i provider leggono sempre la
+  cronologia inventata. `DEMO_SEED_LIVE` insieme a questa ferma l'avvio;
+- un avviso in ogni vista dice che i dati sono inventati e che nulla viene salvato.
+
+Di quello che fa un visitatore non resta niente, quindi non c'è niente da
+resettare a orario. La demo del progetto gira così su Render: `deploy/render/demo.yaml`.
+
 ### 3.3 Variabili d'ambiente
 
 | Variabile | Edizioni | `_FILE` | Default | Scopo |
@@ -973,6 +986,7 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `DEMO_SEED` | UI | | — | `true` riempie un database vuoto con novanta giorni di storia demo al primo avvio ([3.2](#una-demo-con-un-passato--demo_seed)). Rifiuta un database con dati. |
 | `DEMO_SEED_VALUE` | UI | | `42` | Il seme del generatore della demo: lo stesso valore scrive la stessa storia. |
 | `DEMO_SEED_LIVE` | UI | | — | `true` fa leggere ai provider della demo le loro vere pagine di stato invece della cronologia inventata. |
+| `DEMO_MODE` | UI | | — | `true` rende l'istanza una demo pubblica: la storia di `DEMO_SEED`, ogni scrittura rifiutata, nessuna richiesta HTTP in uscita ([3.2](#una-demo-con-un-passato--demo_seed)). |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (almeno 16 caratteri) che cifra le credenziali salvate dalla dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-come-vengono-gestiti-i-segreti)). Non impostata, il file resta in chiaro, con un avviso all'avvio. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | La chiave che si sta ritirando. Un file che apre viene cifrato di nuovo con `SECRETS_KEY` all'avvio; dopo quell'avvio va tolta. |
 | `API_TOKEN` | UI | ✓ | — | Un token bearer di sola lettura ([3.12](#312-raggiungere-lapi-da-un-altro-host)). Non impostato — il valore predefinito — lascia ogni rotta aperta, che è giusto per un'istanza legata a `127.0.0.1`. Impostandolo, una richiesta che lo porta può fare `GET` da qualunque host; le scritture restano solo locali. |

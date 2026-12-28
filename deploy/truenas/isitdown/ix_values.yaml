@@ -1,7 +1,7 @@
 images:
   image:
     repository: ghcr.io/devmanfre/isitdown
-    tag: "ui-v2.74.0@sha256:05f2df101d481b1ca8c6961d716c9563843a55b9e56e24b135204b0ea7460831"
+    tag: "ui-v2.75.1@sha256:87b447d12f9853052c145d5fa2235c9bbf815c37696b02618cce6b723ede0a14"
   container_utils_image:
     repository: ghcr.io/truenas/containers/container-utils
     tag: "1.1.2@sha256:6ddfdc314af9d18cfacb836ad266ef0ed91fecaa3686b20be72e464972860c08"

@@ -81,6 +81,7 @@
   "action.cancel": "Annuleren",
   "action.undo": "Ongedaan maken",
   "backfill.running": "De laatste 90 dagen geschiedenis worden opgebouwd uit de incidentfeeds van de providers — de uptimebalken worden nog gevuld.",
+  "demo.banner": "Alleen-lezen demo met verzonnen gegevens — wijzigingen worden niet opgeslagen.",
   "connection.lost": "Liveverbinding verbroken — wat je ziet kan verouderd zijn. Opnieuw verbinden…",
   "action.clear": "Wissen",
   "action.close": "Sluiten",

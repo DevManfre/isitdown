@@ -4,7 +4,30 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.76.0 — 2026-12-28
+
+### VISUAL
+
+- ✅ add the demo banner story baselines
+
+### DEMO
+
+- ✨ add a read-only public demo mode
+
+### COMPLEXITY
+
+- 🔧 raise the environment variable ceiling for DEMO_MODE
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.75.1
+- ✨ move the store templates to each release with one command
+
 ## v2.75.1 — 2026-12-28
+
+### RELEASE
+
+- 🔖 bump the version to 2.75.1
 
 ### DEPS
 

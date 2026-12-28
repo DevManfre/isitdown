@@ -17,6 +17,7 @@ const body = (providers: Row[], over: Partial<StatusBody> = {}): StatusBody =>
     nextPollAt: null,
     serverNow: "2026-09-07T10:00:01.000Z",
     backfilling: false,
+    demo: false,
     ...over,
   }) as StatusBody;
 

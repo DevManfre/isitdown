@@ -838,6 +838,19 @@ a new file — as is `DEMO_SEED` together with `SEED_CONFIG` or `SEED_PROVIDERS`
 docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-latest
 ```
 
+**A demo strangers can open — `DEMO_MODE`.** `DEMO_MODE=true` is for an instance
+on a public address (roadmap 10.12). It seeds the same history, and on top:
+
+- every write is refused with a `403`, `/push/` and `/heartbeat/` included. The
+  theme, the language and the other personal preferences still change, in the
+  visitor's own browser: the server answers them without storing them;
+- no HTTP request leaves the process, so the providers always read the made-up
+  timeline. `DEMO_SEED_LIVE` beside it stops the boot;
+- a notice on every view says the data is made up and nothing is saved.
+
+Nothing a visitor does stays, so there is nothing to reset on a schedule. The
+project's own demo runs this way on Render: `deploy/render/demo.yaml`.
+
 ### 3.3 Environment variables
 
 | Variable | Editions | `_FILE` | Default | Purpose |
@@ -939,6 +952,7 @@ docker run --rm -p 3000:3000 -e DEMO_SEED=true ghcr.io/devmanfre/isitdown:ui-lat
 | `DEMO_SEED` | UI | | — | `true` fills an empty database with ninety days of demo history on its first boot ([3.2](#a-demo-with-a-past--demo_seed)). Refuses a database with data. |
 | `DEMO_SEED_VALUE` | UI | | `42` | The demo generator's seed: the same value writes the same history. |
 | `DEMO_SEED_LIVE` | UI | | — | `true` makes the demo's providers read their real status pages instead of the made-up timeline. |
+| `DEMO_MODE` | UI | | — | `true` makes the instance a public demo: the `DEMO_SEED` history, every write refused, no outgoing HTTP request ([3.2](#a-demo-with-a-past--demo_seed)). |
 | `SECRETS_KEY` | UI | ✓ | — | Passphrase (at least 16 characters) that encrypts the credentials saved from the dashboard in `secrets.env` (roadmap 9.8, [3.4](#34-how-secrets-are-handled)). Unset, the file stays plain text, with one warning at startup. |
 | `SECRETS_KEY_PREVIOUS` | UI | ✓ | — | The key being rotated out. A file it opens is re-encrypted with `SECRETS_KEY` at startup; remove it after that start. |
 | `API_TOKEN` | UI | ✓ | — | A read-only bearer token ([3.12](#312-reaching-the-api-from-another-host)). Unset — the default — leaves every route open, which is right for an instance bound to `127.0.0.1`. Set it and a request carrying it may `GET` from any host; writes stay local-only. |

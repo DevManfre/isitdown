@@ -114,3 +114,22 @@ export function useHttpDispatcher(env: Record<string, string | undefined>, logge
     active = false;
   };
 }
+
+/**
+ * Closes the way out: every `fetch` from here on fails before a name is
+ * resolved or a socket opened. For the UI edition's public demo (roadmap
+ * 10.12), whose promise is that it calls nobody. In the dispatcher rather than
+ * in the egress policy, because the update check, the catalog and the notifiers
+ * call `fetch` without asking the policy. Returns what puts the process back.
+ */
+export function refuseHttp(): () => void {
+  const previous = getGlobalDispatcher();
+  const closed = new Agent({
+    connect: (_options, callback) => callback(new Error("outgoing requests are off in this process"), null),
+  });
+  setGlobalDispatcher(closed);
+  return () => {
+    setGlobalDispatcher(previous);
+    void closed.close();
+  };
+}

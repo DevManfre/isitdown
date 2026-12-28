@@ -85,6 +85,7 @@ export const schemas: Json = {
         type: "boolean",
         description: "True while the 90-day history is being rebuilt after start, so the uptime bars are still filling in.",
       },
+      demo: { type: "boolean", description: "True on a public, read-only demo (`DEMO_MODE=true`)." },
     },
   },
   Incident: {

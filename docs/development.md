@@ -149,6 +149,7 @@ isitdown/
 │   ├── webhook-schema.mjs             schema/webhook-event.v1.json from the zod definition in src/notifiers/webhookEvent.ts (7.11)
 │   ├── config-schema.mjs              schema/config.schema.json from the zod config schema in src/light/config/schema.ts — rerun after changing it (11.5)
 │   ├── build-catalog.mjs              regenerates the catalog from tools/catalog/seed.json and the public lists (2.1)
+│   ├── bump-templates.mjs             points the store templates in deploy/ at a published image (npm run templates:bump, 4.15)
 │   └── sign-catalog.mjs               signs catalog/catalog.json with $CATALOG_SIGNING_KEY (2.2)
 ├── schema/webhook-event.v1.json       the generic webhook's published JSON Schema, checked against the generated one (7.11)
 ├── schema/config.schema.json          the Light config.yml's published JSON Schema, checked against the generated one (11.5)

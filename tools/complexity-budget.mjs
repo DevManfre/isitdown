@@ -102,7 +102,10 @@ export const BUDGET = {
   // 77 -> 78 (+1: KUBERNETES_SERVICE_HOST), ALE-158 (roadmap 10.14): not a
   // setting. The cluster puts it in every pod, and reading it is how the
   // dashboard offers the Helm command there instead of the Compose one.
-  envVars: 78,
+  // 78 -> 79 (+1: DEMO_MODE), ALE-157 (roadmap 10.12): the public demo. One
+  // switch for the seed, the refused writes and the closed way out, because a
+  // demo with only two of the three is an open instance on the Internet.
+  envVars: 79,
   subsystems: 9,
   // 13 -> 14 (+1: deploy/systemd/isitdown.service): the Light edition as a
   // hardened systemd service for a Node install, ALE-148 (roadmap 10.8). One

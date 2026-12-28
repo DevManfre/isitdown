@@ -143,6 +143,8 @@ export interface StatusResponse {
    * 8.10). Optional: an older server never says, and is read as not rebuilding.
    */
   backfilling?: boolean;
+  /** True on the public, read-only demo (roadmap 10.12). Optional: an older server never says. */
+  demo?: boolean;
 }
 
 export interface HistoryBucket {
