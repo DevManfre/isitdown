@@ -1,0 +1,62 @@
+# IsItDown, Light edition, as a .deb and an .rpm — ALE-150 (roadmap 10.8).
+#
+# Built by tools/build-packages.mjs, which stages the files the paths below
+# name (relative to that staging directory), sets VERSION and ARCH, and runs
+# nfpm once per format and architecture. Not meant to be run by hand.
+#
+# The package carries its own Node: no distribution ships the major the engine
+# needs, and depending on a third-party repository would make `apt install`
+# fail on a stock machine. Everything is under /usr/lib/isitdown, so it neither
+# replaces nor needs a Node the host already has.
+name: isitdown
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: DevManfre <noreply@github.com>
+description: |
+  Status-page poller and notifier (Light edition)
+  Polls the public status pages of third-party providers and sends a
+  notification when their status changes. Installs a hardened systemd service,
+  not started until it is configured, and the isitdown terminal client.
+homepage: https://github.com/DevManfre/isitdown
+license: MIT
+
+contents:
+  - src: ./app
+    dst: /usr/lib/isitdown
+    type: tree
+  - src: ./isitdown.service
+    dst: /usr/lib/systemd/system/isitdown.service
+  - src: /usr/lib/isitdown/bin/isitdown
+    dst: /usr/bin/isitdown
+    type: symlink
+  # The example only, never a config.yml: the operator writes that one, so no
+  # upgrade can ever ask about it or replace it.
+  - src: ./config.example.yml
+    dst: /etc/isitdown/config.example.yml
+    file_info: { mode: 0644 }
+  - src: ./LICENSE
+    dst: /usr/share/doc/isitdown/copyright
+
+scripts:
+  postinstall: ./postinstall.sh
+  preremove: ./preremove.sh
+  postremove: ./postremove.sh
+
+# libatomic: the official Node binary links it and minimal images lack it.
+# kill: what `systemctl reload` runs; a minimal Debian has no procps.
+# ping: only the icmp adapter uses it, so it is recommended, not required.
+overrides:
+  deb:
+    depends: [libatomic1, libstdc++6, "libc6 (>= 2.28)", ca-certificates, procps]
+    recommends: [iputils-ping]
+  rpm:
+    depends: [libatomic, libstdc++, "glibc >= 2.28", ca-certificates, /usr/bin/kill]
+    recommends: [iputils]
+
+deb:
+  compression: zstd
+rpm:
+  compression: zstd

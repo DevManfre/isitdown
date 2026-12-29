@@ -96,7 +96,7 @@ Deciso nella roadmap 16.4, perché una release prometta solo ciò che può mante
 | | Cosa | Cosa promette una release |
 |---|---|---|
 | **Ufficiale** | Le immagini `light` e `ui`, `docker-compose.yml`, il chart Helm (`deploy/helm/`) | Funziona con quella release; se si rompe è un bug che blocca la successiva. |
-| **Community** | I manifest Kubernetes semplici (`deploy/k8s/`), Unraid e Home Assistant ([4.6](#46-unraid-e-home-assistant)), i template per homelab ([4.15](#415-piattaforme-homelab-casaos-umbrel-truenas-synology-portainer-coolify-dokploy-caprover)), la unit systemd ([4.14](#414-senza-container-un-servizio-systemd-blindato)), i client Raycast, Alfred, tray di Windows e Glance (`integrations/`) | Nulla. Resta nel repository e le correzioni sono benvenute, ma può restare indietro rispetto a una release. |
+| **Community** | I manifest Kubernetes semplici (`deploy/k8s/`), Unraid e Home Assistant ([4.6](#46-unraid-e-home-assistant)), i template per homelab ([4.15](#415-piattaforme-homelab-casaos-umbrel-truenas-synology-portainer-coolify-dokploy-caprover)), la unit systemd ([4.14](#414-senza-container-un-servizio-systemd-blindato)), i pacchetti `.deb` e `.rpm` ([4.16](#416-pacchetti-nativi-deb-e-rpm)), i client Raycast, Alfred, tray di Windows e Glance (`integrations/`) | Nulla. Resta nel repository e le correzioni sono benvenute, ma può restare indietro rispetto a una release. |
 | **In uscita** | Il binario Light in un solo file ([4.5](#45-nessuno-dei-due-ledizione-light-in-un-solo-file)) | Deprecato, sparisce nella 3.0 ([Deprecazioni](deprecations.it.md)). |
 
 ### 4.2 Profili compose
@@ -720,7 +720,9 @@ richiesta da `TRUSTED_PROXY`.
 Per un host senza Docker né Kubernetes, `deploy/systemd/isitdown.service`
 esegue l'edizione Light da un'installazione di Node come servizio systemd
 chiuso a chiave (ALE-148). È la stessa edizione — stesso `config.yml`, stesse
-variabili d'ambiente — con percorsi Linux al posto di `/app`:
+variabili d'ambiente — con percorsi Linux al posto di `/app`. Su Debian, Ubuntu o
+Fedora i pacchetti del [4.16](#416-pacchetti-nativi-deb-e-rpm) fanno tutto questo
+da soli:
 
 | Percorso | Cosa |
 |---|---|
@@ -845,3 +847,47 @@ indietro di una release; Synology, Portainer e Coolify seguono `ui-latest`.
 
 Non c'è un pacchetto YunoHost: vuole script propri di installazione, aggiornamento
 e backup, e finora nessuno l'ha chiesto.
+
+### 4.16 Pacchetti nativi: .deb e .rpm
+
+> Packaging community: vedi [cosa è ufficiale](#cosa-è-ufficiale-e-cosa-è-community).
+
+Ogni release allega l'edizione Light come `.deb` e come `.rpm`, per x64 e arm64
+(ALE-150), ciascuno con accanto un `.sha256`. Il pacchetto installa il servizio
+systemd del [4.14](#414-senza-container-un-servizio-systemd-blindato) senza nulla
+da compilare e porta con sé il proprio Node: non ha bisogno di quello che l'host
+ha già, e non lo tocca.
+
+```bash
+gh release download vX.Y.Z --repo DevManfre/isitdown --pattern 'isitdown*amd64.deb*'
+sha256sum -c isitdown_X.Y.Z_amd64.deb.sha256
+sudo apt install ./isitdown_X.Y.Z_amd64.deb      # Debian, Ubuntu; arm64: _arm64.deb
+sudo dnf install ./isitdown-X.Y.Z-1.x86_64.rpm   # Fedora; arm64: .aarch64.rpm
+
+sudo cp /etc/isitdown/config.example.yml /etc/isitdown/config.yml    # poi modificalo
+sudo systemctl enable --now isitdown
+journalctl -u isitdown -f
+```
+
+| Percorso | Cosa |
+|---|---|
+| `/usr/lib/isitdown` | la build e il suo Node, circa 200MB |
+| `/usr/bin/isitdown` | il client da terminale ([Client da terminale](cli.it.md)), non il servizio |
+| `/etc/isitdown/config.example.yml` | l'esempio; `config.yml` è tuo, e nessun aggiornamento lo tocca |
+
+**Niente parte da solo.** L'installazione lascia il servizio disabilitato, perché
+non ha nulla da interrogare finché `config.yml` non esiste. Le variabili nominate
+da quel file, come `TELEGRAM_BOT_TOKEN`, vanno in `/etc/isitdown/env` (con
+`sudo chmod 600`) o, meglio, in una credenziale systemd come nel 4.14.
+
+**Aggiornare** significa installare il file più recente: un servizio attivo viene
+riavviato, uno fermo resta fermo. Non c'è un repository apt o dnf, quindi niente
+si aggiorna da solo. Rimuovere il pacchetto conserva lo stato in
+`/var/lib/isitdown`; `apt purge` cancella anche quello. Ciò che hai scritto in
+`/etc/isitdown` resta sempre.
+
+Provati su Debian 12, Ubuntu 24.04 e Fedora 45, su x64: installazione, avvio,
+polling, reload, reinstallazione e rimozione. I pacchetti arm64 contengono gli
+stessi file con il Node arm64, e non sono ancora stati eseguiti su una macchina
+reale. Si costruiscono in locale con `npm run build:packages`, che vuole
+[nfpm](https://nfpm.goreleaser.com) nel `PATH` e scrive `dist/packages/`.

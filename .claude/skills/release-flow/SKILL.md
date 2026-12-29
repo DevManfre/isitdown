@@ -158,7 +158,7 @@ the same workflow and attached to the GitHub release:
 
 ```bash
 gh release view vX.Y.Z --json assets --jq '.assets[].name'
-# expect isitdown-light-vX.Y.Z-linux-x64 and its .sha256
+# expect isitdown-light-vX.Y.Z-linux-x64, two .deb and two .rpm (amd64/arm64), each with its .sha256
 ```
 
 A release with no binary can no longer happen: if the `assets` job (`npm run build:sea`) fails, `publish` never runs and nothing is tagged or released. Read that job's log rather than re-tagging.

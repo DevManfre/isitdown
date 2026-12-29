@@ -146,6 +146,7 @@ isitdown/
 │   ├── visual-regression.mjs          every view, both themes, every locale against test/visual/baseline (npm run test:visual); helpers in tools/visual/
 │   ├── envelope.mjs                   memory, CPU, startup and database growth at 10 / 100 / 500 providers (npm run measure:envelope, docker.md 4.9)
 │   ├── canary.mjs · loadtest.mjs · mutation.mjs · record-fixture.mjs · release-notes.mjs · build-sea.mjs · pwa-icons.mjs   the canary probe, load and mutation tests, fixture recording, release notes, the single-file build, PWA icons
+│   ├── build-packages.mjs             the .deb and .rpm of the Light edition, x64 and arm64 (npm run build:packages, docker.md 4.16)
 │   ├── webhook-schema.mjs             schema/webhook-event.v1.json from the zod definition in src/notifiers/webhookEvent.ts (7.11)
 │   ├── config-schema.mjs              schema/config.schema.json from the zod config schema in src/light/config/schema.ts — rerun after changing it (11.5)
 │   ├── build-catalog.mjs              regenerates the catalog from tools/catalog/seed.json and the public lists (2.1)
@@ -834,7 +835,10 @@ failed CI leaves two untagged digests behind, which nobody can pull by tag.
 
 The same workflow builds the single-file Light edition (roadmap 6.7) with
 `npm run build:sea` and attaches it to the release with a `.sha256` beside it —
-see [4.5](docker.md#45-neither-the-single-file-light-edition).
+see [4.5](docker.md#45-neither-the-single-file-light-edition). `npm run build:packages`
+makes the `.deb` and `.rpm` ([4.16](docker.md#416-native-packages-deb-and-rpm));
+the job installs the x64 `.deb` on its own runner and starts the service before
+anything is published.
 
 The release notes are generated from the log by `tools/release-notes.mjs`, which
 leans on the commit convention: `<emoji> <TITLE> - <description>` parses, so the

@@ -253,7 +253,9 @@ Variabili utili in locale: `CONFIG_PATH`, `DATA_PATH`, `DB_PATH`, `PORT`,
 
 Per tenere l'edizione Light in esecuzione su un server senza container,
 installala come il servizio systemd blindato in `deploy/systemd/`
-([Docker §4.14](docs/docker.it.md#414-senza-container-un-servizio-systemd-blindato)).
+([Docker §4.14](docs/docker.it.md#414-senza-container-un-servizio-systemd-blindato)),
+oppure dal `.deb` o `.rpm` allegato a ogni release
+([Docker §4.16](docs/docker.it.md#416-pacchetti-nativi-deb-e-rpm)).
 
 ---
 
