@@ -28,6 +28,10 @@ never on every poll, so a quiet week is a silent week.
 Two editions from one codebase: **Light** (polling and notifications only, no
 server) and **UI** (the same engine plus a local dashboard, configured at runtime).
 
+**[Try the live demo](https://isitdown-demo.onrender.com)** — the UI edition,
+read-only, with made-up data. It sleeps when nobody is looking, so the first
+visit can take about a minute to open.
+
 ## Contents
 
 On this page: [1. What it does](#1-what-it-does) · [2. Quick start](#2-quick-start) ·

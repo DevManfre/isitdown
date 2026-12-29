@@ -4,7 +4,25 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.76.1 — 2026-12-29
+
+### CATALOG
+
+- 🍱 regenerate the provider catalog (208 providers)
+
+### README
+
+- 📝 link the public demo
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.76.0
+
 ## v2.76.0 — 2026-12-28
+
+### RELEASE
+
+- 🔖 bump the version to 2.76.0
 
 ### VISUAL
 
