@@ -1,6 +1,6 @@
 annotations:
   min_scale_version: 24.10.2.2
-app_version: ui-v2.75.1
+app_version: ui-v2.76.0
 capabilities: []
 categories:
 - monitoring
@@ -34,7 +34,7 @@ sources:
 - https://github.com/DevManfre/isitdown
 title: IsItDown
 train: community
-version: 1.0.1
+version: 1.0.2
 risks:
 - key: host_network
   label: Host Networking

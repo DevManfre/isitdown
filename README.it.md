@@ -28,6 +28,10 @@ problemi upstream senza tenere aperte cinque dashboard di stato. Notifica sulle
 Due edizioni dallo stesso codice: **Light** (solo polling e notifiche, nessun
 server) e **UI** (lo stesso core più una dashboard locale, configurabile a runtime).
 
+**[Prova la demo](https://isitdown-demo.onrender.com)** — l'edizione UI, in sola
+lettura, con dati inventati. Si addormenta quando nessuno la guarda, quindi la
+prima visita può metterci circa un minuto ad aprirsi.
+
 ## Indice
 
 In questa pagina: [1. Cosa fa](#1-cosa-fa) · [2. Avvio rapido](#2-avvio-rapido) ·
