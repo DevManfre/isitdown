@@ -251,7 +251,9 @@ Useful overrides when running locally: `CONFIG_PATH`, `DATA_PATH`, `DB_PATH`,
 
 To keep the Light edition running on a server without containers, install it as
 the hardened systemd service in `deploy/systemd/`
-([Docker §4.14](docs/docker.md#414-without-containers-a-hardened-systemd-service)).
+([Docker §4.14](docs/docker.md#414-without-containers-a-hardened-systemd-service)),
+or from the `.deb` or `.rpm` attached to every release
+([Docker §4.16](docs/docker.md#416-native-packages-deb-and-rpm)).
 
 ---
 

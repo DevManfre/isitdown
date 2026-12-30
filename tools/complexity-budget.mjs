@@ -113,7 +113,10 @@ export const BUDGET = {
   // 14 -> 22 (+8: casaos, umbrel, truenas, synology, portainer, coolify,
   // dokploy, caprover): one manifest per homelab platform, ALE-153, ALE-154 and
   // ALE-155 (roadmap 10.11). No application code; all community packaging.
-  targets: 22,
+  // 22 -> 23 (+1: deploy/packages/nfpm.yaml): the Light edition as a .deb and an
+  // .rpm, ALE-150 (roadmap 10.8). It wraps the systemd unit and adds no
+  // application code; the single binary it takes over from leaves in 3.0.
+  targets: 23,
   adapters: 30,
   // 31 -> 33 (+2: grafana, datadog): annotations and events on the operator's
   // own graphs, ALE-126 (roadmap 7.2).

@@ -7,6 +7,7 @@ import { parse, parseAllDocuments } from "yaml";
 import { loadConfig } from "../../src/light/config/loadConfig.ts";
 import { buildUiRuntime } from "../../src/ui/runtime.ts";
 import { createLogger } from "../../src/core/logger.ts";
+import { packagedUnit } from "../../tools/build-packages.mjs";
 
 /**
  * The Kubernetes manifests and the Helm chart — roadmap 6.5.
@@ -258,6 +259,34 @@ test("every credential the systemd unit suggests is a secret the NAME_FILE conve
   for (const name of suggested) {
     assert.ok((SECRET_ENV_VARS as readonly string[]).includes(name ?? ""), `${name} is not in SECRET_ENV_VARS`);
   }
+});
+
+/**
+ * The .deb and .rpm — ALE-150. Building them needs nfpm and the network, which
+ * the release workflow has; what is pinned here is what would build fine and
+ * then break on the operator's machine.
+ */
+test("the packages ship the repository's unit, with only its paths moved", async () => {
+  const unit = await read("deploy/systemd/isitdown.service");
+  const packaged = packagedUnit(unit).split("\n");
+  const changed = unit.split("\n").flatMap((line, i) => (line === packaged[i] ? [] : [packaged[i]]));
+  assert.deepEqual(changed, ["ExecStart=/usr/lib/isitdown/bin/node /usr/lib/isitdown/dist/light/index.js"]);
+  assert.throws(() => packagedUnit("[Service]\nExecStart=/usr/bin/other\n"), /no longer contains/);
+});
+
+test("the packages never start the service nor own a config.yml", async () => {
+  const nfpm = parse(await read("deploy/packages/nfpm.yaml")) as {
+    contents: { dst: string }[];
+    scripts: Record<string, string>;
+  };
+  const owned = nfpm.contents.map((entry) => entry.dst);
+  assert.ok(owned.includes("/etc/isitdown/config.example.yml"));
+  // An owned config.yml would be replaced, or asked about, on every upgrade.
+  assert.ok(!owned.includes("/etc/isitdown/config.yml"));
+  // Only the commands: the message it prints does name `systemctl enable --now`.
+  const postinstall = (await read("deploy/packages/postinstall.sh")).replace(/<<'EOF'[\s\S]*?\nEOF/, "");
+  assert.doesNotMatch(postinstall, /systemctl (enable|start|restart)/);
+  assert.match(postinstall, /systemctl try-restart/);
 });
 
 /**

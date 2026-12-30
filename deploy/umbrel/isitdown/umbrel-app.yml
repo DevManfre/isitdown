@@ -2,7 +2,7 @@ manifestVersion: 1
 id: isitdown
 category: networking
 name: IsItDown
-version: "2.76.0"
+version: "2.76.1"
 tagline: Know when a provider you depend on goes down
 icon: https://raw.githubusercontent.com/DevManfre/isitdown/main/src/ui/web/public/icons/icon-512.png
 description: >-

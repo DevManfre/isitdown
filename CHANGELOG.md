@@ -4,10 +4,29 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.77.0 — 2026-12-30
+
+### PACKAGING
+
+- 📦 ship the Light edition as .deb and .rpm
+
+### COMPLEXITY
+
+- 🔧 raise the packaging target ceiling for the .deb and .rpm
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.76.1
+
 ## v2.76.1 — 2026-12-29
+
+### RELEASE
+
+- 🔖 bump the version to 2.76.1
 
 ### CATALOG
 
+- 🍱 publish the signed provider catalog
 - 🍱 regenerate the provider catalog (208 providers)
 
 ### README

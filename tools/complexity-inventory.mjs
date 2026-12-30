@@ -159,6 +159,7 @@ const TARGETS = {
     { name: "Unraid template ui", file: "deploy/unraid/isitdown-ui.xml" },
     { name: "Home Assistant add-on", file: "deploy/homeassistant/isitdown/Dockerfile" },
     { name: "systemd unit", file: "deploy/systemd/isitdown.service" },
+    { name: ".deb and .rpm packages", file: "deploy/packages/nfpm.yaml" },
     { name: "CasaOS app", file: "deploy/casaos/docker-compose.yml" },
     { name: "Umbrel app", file: "deploy/umbrel/isitdown/umbrel-app.yml" },
     { name: "TrueNAS app", file: "deploy/truenas/isitdown/app.yaml" },
@@ -183,7 +184,7 @@ const SUBSYSTEMS = [
   {
     id: "packaging",
     label: "Packaging",
-    source: ["Dockerfile", "docker-compose.yml", "docker-compose.dev.yml", "deploy", "tools/build-sea.mjs"],
+    source: ["Dockerfile", "docker-compose.yml", "docker-compose.dev.yml", "deploy", "tools/build-sea.mjs", "tools/build-packages.mjs"],
     test: [],
     anyText: true,
   },

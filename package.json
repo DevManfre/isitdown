@@ -1,6 +1,6 @@
 {
   "name": "isitdown",
-  "version": "2.76.1",
+  "version": "2.77.0",
   "private": true,
   "description": "Polls the public status pages of third-party providers and notifies on state transitions",
   "license": "MIT",
@@ -15,6 +15,7 @@
     "build:catalog": "vite build --mode catalog",
     "build:cli": "tsc -p tsconfig.cli.json && node tools/copy-assets.mjs",
     "build:sea": "node tools/build-sea.mjs",
+    "build:packages": "node tools/build-packages.mjs",
     "check:config": "node src/light/check.ts",
     "canary": "node tools/canary.mjs",
     "check:bundle": "node tools/bundle-budget.mjs",
