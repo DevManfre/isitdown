@@ -160,6 +160,15 @@ const MAX_MOVED = 12;
 const MAX_RECOLOURED = 3;
 
 /**
+ * Cells a frame in a denser script may move (ALE-180). Kanji put more edges in a
+ * cell than Latin letters do, so the same antialiasing noise moves more of them:
+ * 16 between a laptop and a CI runner, on the one frame that repeats a status
+ * word down eleven rows, and 6 at most on the others compared. How many may
+ * change colour stays the same, which is what catches a badge or a status dot.
+ */
+const MAX_MOVED_DENSE = 24;
+
+/**
  * What counts as "changed colour outright" per channel. Lower than it would be
  * at full resolution: averaging a block dilutes a small strong change into a
  * moderate one, and a status dot is a small strong change.
@@ -475,7 +484,7 @@ async function main() {
     );
     if (result.sizeChanged) {
       failures.push(`${name}: the frame changed size`);
-    } else if (result.differing > MAX_MOVED) {
+    } else if (result.differing > (EVERY_VIEW_LOCALES.some((locale) => name.endsWith(`-${locale}.png`)) ? MAX_MOVED_DENSE : MAX_MOVED)) {
       failures.push(
         `${name}: ${result.differing} of ${result.total} cells moved (${(result.ratio * 100).toFixed(2)}%) — see ${path}`,
       );
