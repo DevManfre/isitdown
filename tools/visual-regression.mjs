@@ -112,8 +112,22 @@ const LOCALES = ["en", "it"];
  * the length of its words, which the light theme shows as well as the dark, so
  * two dense views in one theme are enough to catch a label that no longer fits.
  */
-const SAMPLED_LOCALES = ["nl", "pl"];
+const SAMPLED_LOCALES = ["nl", "pl", "ru", "tr", "uk"];
 const SAMPLED_VIEWS = ["overview", "settings"];
+
+/**
+ * Drawn on every view, light only (ALE-180): Japanese stands for the three
+ * languages whose script is not Inter's, where a line breaks and a label is cut
+ * by other rules than the ones every other frame shows.
+ */
+const EVERY_VIEW_LOCALES = ["ja"];
+
+/**
+ * The web font a language's frames are drawn in. The product names system faces
+ * only (`--font-cjk`), and a CI runner has none of them: it would draw empty
+ * boxes, a laptop whatever it has. This is the last name in that stack.
+ */
+const HARNESS_FONTS = { ja: "Noto Sans JP" };
 
 /** 16:10 at a laptop width: the shape the dashboard was designed against. */
 const VIEWPORT = { width: 1440, height: 900 };
@@ -244,6 +258,7 @@ const viewFrames = (views) => [
   ...views
     .filter((view) => SAMPLED_VIEWS.includes(view.name))
     .flatMap((item) => SAMPLED_LOCALES.map((locale) => ({ item, theme: "light", locale }))),
+  ...views.flatMap((item) => EVERY_VIEW_LOCALES.map((locale) => ({ item, theme: "light", locale }))),
 ];
 
 async function withServer(fixture, body) {
@@ -490,6 +505,7 @@ async function main() {
             // script in index.html reads both from — the same path an
             // operator's own browser takes.
             storage: { "isitdown.theme": theme, "isitdown.uiLocale": locale },
+            webFont: HARNESS_FONTS[locale],
             ...VIEWPORT,
             audit: true,
           });

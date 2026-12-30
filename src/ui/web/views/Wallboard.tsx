@@ -1,3 +1,4 @@
+import { lowerCase } from "@/lib/i18n.ts";
 import { cn } from "@/lib/utils.ts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -210,7 +211,7 @@ export function Wallboard() {
                 <span className="truncate text-2xl font-semibold">{provider.name}</span>
                 <span className="text-xl" style={{ color: statusColor(look.status) }}>
                   {look.hatched
-                    ? t("suspected.short", { status: t(statusLabelKey(look.status)).toLowerCase() })
+                    ? t("suspected.short", { status: lowerCase(t(statusLabelKey(look.status))) })
                     : t(statusLabelKey(look.status))}
                 </span>
               </div>

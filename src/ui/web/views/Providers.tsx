@@ -41,6 +41,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { ComponentRows } from "@/components/ComponentRows.tsx";
 import { StatusDot } from "@/components/charts/StatusDot.tsx";
 import { SuspicionTooltip } from "@/components/SuspicionTooltip.tsx";
+import { lowerCase } from "@/lib/i18n.ts";
 import { shownStatus, type ShownStatus } from "@/lib/suspicion.ts";
 import { UptimeStrip } from "@/components/charts/UptimeStrip.tsx";
 import {
@@ -694,7 +695,7 @@ export function Providers() {
               <span className="flex flex-wrap gap-x-1.5">
                 <span className="text-muted-foreground">{t(statusLabelKey(row.original.status))}</span>
                 <span style={{ color: statusColor(row.original.shown.status) }}>
-                  · {t("suspected.short", { status: t(statusLabelKey(row.original.shown.status)).toLowerCase() })}
+                  · {t("suspected.short", { status: lowerCase(t(statusLabelKey(row.original.shown.status))) })}
                 </span>
               </span>
             ) : (

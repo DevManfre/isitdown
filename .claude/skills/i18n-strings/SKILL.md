@@ -101,7 +101,9 @@ choices are deliberate — don't "simplify" them back to the library defaults:
 - **Single-brace interpolation** (`prefix: "{", suffix: "}"`) — placeholders
   are `{provider}`, not i18next's default `{{provider}}`.
 - **Plurals** use `_one` / `_other` key suffixes, selected by `Intl.PluralRules`
-  under the hood; `pl.json` also needs `_few` and `_many` for every one of them
+  under the hood; `pl.json`, `ru.json` and `uk.json` also need `_few` and `_many` for every one of
+  them, while `ja.json`, `ko.json` and `zh.json` have `_other` alone. In Russian and
+  Ukrainian `_one` is also 21 and 31, so it carries `{count}` even where English says "One provider"
   (a missing form falls back to the English sentence, and the parity test fails) — never `key + (n === 1 ? "" : "s")`.
 - Catalogs are imported JSON, registered directly as i18next `resources` at
   init time — not fetched, so there's no request path for a stale or missing

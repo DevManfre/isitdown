@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { lowerCase } from "@/lib/i18n.ts";
 import { ApiError } from "@/lib/api.ts";
 import { CoverageProvider } from "@/lib/coverage.tsx";
 import { statusLabelKey, worstTier } from "@/lib/chartConfig.ts";
@@ -284,7 +285,7 @@ export function Overview() {
                     i18nKey="suspected.overview"
                     values={{
                       provider: p.name,
-                      status: t(statusLabelKey(suspicion.status)).toLowerCase(),
+                      status: lowerCase(t(statusLabelKey(suspicion.status))),
                       since: formatRelative(i18n.language, suspicion.since),
                     }}
                     components={[

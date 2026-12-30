@@ -112,8 +112,13 @@ Regole imposte dai test, non solo documentate:
 - **Mai comporre una frase da frammenti tradotti.** L'ordine delle parole cambia da
   lingua a lingua, quindi una chiave contiene l'intera frase. I plurali sono chiavi
   separate `_one`/`_other`, non composte nel punto di chiamata; una lingua con più
-  forme ha anche quelle (il polacco aggiunge `_few` e `_many`), e il test di parità
-  le chiede tutte.
+  forme ha anche quelle (polacco, russo e ucraino aggiungono `_few` e `_many`), una
+  con meno ha solo `_other` (giapponese, coreano, cinese), e il test di parità chiede
+  esattamente quelle.
+- **Il testo tradotto si mette in minuscolo con `lowerCase()`** di `lib/i18n.ts`, mai
+  con un `toLowerCase()` nudo: il turco ha due lettere i, e la chiamata nuda sbaglia.
+- **Nessun font viene scaricato per giapponese, coreano o cinese.** `--font-cjk` in
+  `tokens.css` elenca i caratteri di sistema per ciascuna lingua, dopo Inter.
 - **Date, numeri, percentuali e durate** passano da `Intl.*` nella lingua attiva. I
   timestamp delle notifiche sono l'eccezione deliberata: sempre UTC con suffisso
   esplicito, così un operatore che legge avvisi in due lingue non deve mai indovinare.
@@ -125,9 +130,10 @@ Regole imposte dai test, non solo documentate:
   `src/ui/web/lib/i18n.ts`, perché i cataloghi sono incorporati nel bundle invece
   che scoperti da disco a runtime.
 
-In distribuzione: `en`, `de`, `es`, `fr`, `it`, `nl`, `pl` e `pt` (roadmap 5.14, ALE-179). La
+In distribuzione: `en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `ru`, `tr`, `uk`
+e `zh`, cioè cinese semplificato (roadmap 5.14, ALE-179, ALE-180, ALE-181). La
 risoluzione della lingua è la preferenza salvata, poi `en`. Il selettore sta in
-**Impostazioni → Aspetto**, non nell'header: con otto lingue una fila di sigle
+**Impostazioni → Aspetto**, non nell'header: con quattordici lingue una fila di sigle
 nella chrome smette di essere un colpo d'occhio e diventa ingombro. Ognuna è
 elencata col proprio nome — «Deutsch», non «Tedesco» — perché chi non legge la
 lingua attuale cerca la parola della propria.

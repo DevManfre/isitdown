@@ -12,7 +12,9 @@ import en from "@/locales/en.json";
  */
 // Roadmap 5.14. Ordered the way the picker lists them: the source language
 // first, then alphabetically by code.
-const SUPPORTED = ["en", "de", "es", "fr", "it", "nl", "pl", "pt"] as const;
+const SUPPORTED = [
+  "en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "uk", "zh",
+] as const;
 export type SupportedLocale = (typeof SUPPORTED)[number];
 
 export const supportedLocales = SUPPORTED;
@@ -21,16 +23,22 @@ export const supportedLocales = SUPPORTED;
  * Roadmap 8.4. Only `en` is in the entry chunk — it is the fallback, so it has
  * to be there before anything renders. Each other catalog is its own chunk,
  * fetched the first time its language is asked for: an operator reading
- * Italian downloads Italian and English, not all eight.
+ * Italian downloads Italian and English, not all fourteen.
  */
 const CATALOGS: Record<Exclude<SupportedLocale, "en">, () => Promise<{ default: ResourceKey }>> = {
   de: () => import("@/locales/de.json"),
   es: () => import("@/locales/es.json"),
   fr: () => import("@/locales/fr.json"),
   it: () => import("@/locales/it.json"),
+  ja: () => import("@/locales/ja.json"),
+  ko: () => import("@/locales/ko.json"),
   nl: () => import("@/locales/nl.json"),
   pl: () => import("@/locales/pl.json"),
   pt: () => import("@/locales/pt.json"),
+  ru: () => import("@/locales/ru.json"),
+  tr: () => import("@/locales/tr.json"),
+  uk: () => import("@/locales/uk.json"),
+  zh: () => import("@/locales/zh.json"),
 };
 
 /**
@@ -109,10 +117,19 @@ export function localeName(locale: string): string {
     if (name === undefined || name.toLowerCase() === locale.toLowerCase()) return locale.toUpperCase();
     // Capitalised: French and Italian lowercase their own language names, and a
     // list of options reads better with each one capitalised.
-    return name.charAt(0).toUpperCase() + name.slice(1);
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
   } catch {
     return locale.toUpperCase();
   }
+}
+
+/**
+ * Lower-cases translated text the way the active language does. Turkish has two
+ * letters i: a plain `toLowerCase()` turns "İ" into an "i" with a second dot
+ * over it, and "I" into the wrong letter altogether.
+ */
+export function lowerCase(text: string): string {
+  return text.toLocaleLowerCase(i18next.language);
 }
 
 function resolve(lang: string | undefined): SupportedLocale {
