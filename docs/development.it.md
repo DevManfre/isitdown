@@ -139,6 +139,7 @@ isitdown/
 │   ├── visual-regression.mjs          ogni vista, entrambi i temi, ogni lingua contro test/visual/baseline (npm run test:visual); helper in tools/visual/
 │   ├── envelope.mjs                   memoria, CPU, avvio e crescita del database a 10 / 100 / 500 provider (npm run measure:envelope, docker.it.md 4.9)
 │   ├── canary.mjs · loadtest.mjs · mutation.mjs · record-fixture.mjs · release-notes.mjs · build-sea.mjs · pwa-icons.mjs   la sonda canary, test di carico e di mutazione, registrazione dei fixture, note di rilascio, la build a file singolo, icone PWA
+│   ├── build-packages.mjs             il .deb e il .rpm dell'edizione Light, x64 e arm64 (npm run build:packages, docker.it.md 4.16)
 │   ├── webhook-schema.mjs             schema/webhook-event.v1.json dalla definizione zod in src/notifiers/webhookEvent.ts (7.11)
 │   ├── config-schema.mjs              schema/config.schema.json dallo schema zod del config in src/light/config/schema.ts — da rilanciare dopo averlo cambiato (11.5)
 │   ├── build-catalog.mjs              rigenera il catalogo da tools/catalog/seed.json e dalle liste pubbliche (2.1)
@@ -876,7 +877,10 @@ di sé due digest senza tag, che nessuno può scaricare per tag.
 
 Lo stesso workflow costruisce l'edizione Light in un solo file (roadmap 6.7) con
 `npm run build:sea` e la allega alla release con accanto un `.sha256` — vedi
-[4.5](docker.md#45-nessuno-dei-due-ledizione-light-in-un-solo-file).
+[4.5](docker.it.md#45-nessuno-dei-due-ledizione-light-in-un-solo-file). `npm run build:packages`
+crea il `.deb` e il `.rpm` ([4.16](docker.it.md#416-pacchetti-nativi-deb-e-rpm));
+il job installa il `.deb` x64 sul proprio runner e avvia il servizio prima che si
+pubblichi qualcosa.
 
 Le note di rilascio si generano dal log con `tools/release-notes.mjs`, che sfrutta
 la convenzione dei commit: `<emoji> <TITOLO> - <descrizione>` è parsabile, quindi

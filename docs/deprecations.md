@@ -16,7 +16,7 @@ Everything below was deprecated in **2.46.0** and goes in **3.0.0**.
 
 | Surface | Why | Instead |
 |---|---|---|
-| The single-file Light binary (`isitdown-light-vX.Y.Z-linux-x64`, [Docker §4.5](docker.md#45-neither-the-single-file-light-edition)) | About 35 downloads across every release so far, and a release step of its own; the Light container image does the same job. | `ghcr.io/devmanfre/isitdown:light-latest`. The binary logs a warning at every start until then. |
+| The single-file Light binary (`isitdown-light-vX.Y.Z-linux-x64`, [Docker §4.5](docker.md#45-neither-the-single-file-light-edition)) | About 35 downloads across every release so far, and a release step of its own; the Light container image does the same job. | `ghcr.io/devmanfre/isitdown:light-latest` or, without containers, the `.deb` or `.rpm` ([Docker §4.16](docker.md#416-native-packages-deb-and-rpm)). The binary logs a warning at every start until then. |
 | `GET /export/history.json` | Nothing in the dashboard links to it, and it repeats what the charts already read. | `GET /history` |
 | `GET /export/trust.csv`, `GET /export/trust.json` | Not linked from the dashboard. | `GET /trust` |
 | `GET /export/sla-evidence.json` | Not linked; the dashboard offers the Markdown. | `GET /export/sla-evidence.md` |

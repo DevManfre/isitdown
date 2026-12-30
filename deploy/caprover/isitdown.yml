@@ -15,7 +15,7 @@ caproverOneClickApp:
     variables:
         - id: $$cap_isitdown_version
           label: IsItDown version
-          defaultValue: ui-v2.76.0
+          defaultValue: ui-v2.76.1
           description: A tag of the UI edition, from https://github.com/DevManfre/isitdown/pkgs/container/isitdown
           validRegex: /^ui-[a-zA-Z0-9.]+$/
         - id: $$cap_dashboard_passphrase

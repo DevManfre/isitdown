@@ -18,7 +18,7 @@ Tutto ciò che segue è deprecato dalla **2.46.0** e se ne va nella **3.0.0**.
 
 | Superficie | Perché | Al suo posto |
 |---|---|---|
-| Il binario a file singolo della Light (`isitdown-light-vX.Y.Z-linux-x64`, [Docker §4.5](docker.it.md#45-nessuno-dei-due-ledizione-light-in-un-solo-file)) | Circa 35 download in tutti i rilasci finora, e un passo di rilascio tutto suo; l'immagine container della Light fa lo stesso lavoro. | `ghcr.io/devmanfre/isitdown:light-latest`. Fino ad allora il binario scrive un avviso nel log a ogni avvio. |
+| Il binario a file singolo della Light (`isitdown-light-vX.Y.Z-linux-x64`, [Docker §4.5](docker.it.md#45-nessuno-dei-due-ledizione-light-in-un-solo-file)) | Circa 35 download in tutti i rilasci finora, e un passo di rilascio tutto suo; l'immagine container della Light fa lo stesso lavoro. | `ghcr.io/devmanfre/isitdown:light-latest` o, senza container, il `.deb` o il `.rpm` ([Docker §4.16](docker.it.md#416-pacchetti-nativi-deb-e-rpm)). Fino ad allora il binario scrive un avviso nel log a ogni avvio. |
 | `GET /export/history.json` | Nessun link nella dashboard, e ripete ciò che i grafici già leggono. | `GET /history` |
 | `GET /export/trust.csv`, `GET /export/trust.json` | Nessun link nella dashboard. | `GET /trust` |
 | `GET /export/sla-evidence.json` | Nessun link; la dashboard offre il Markdown. | `GET /export/sla-evidence.md` |

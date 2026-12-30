@@ -195,11 +195,41 @@ jobs:
       - name: Build the single-file Light edition
         run: npm run build:sea
 
+      # The Light edition as .deb and .rpm, x64 and arm64 (roadmap 10.8). nfpm is
+      # one static binary, pinned by checksum like the actions are by commit.
+      - name: Build the .deb and .rpm packages
+        env:
+          NFPM_VERSION: 2.49.2
+          NFPM_SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nfpm.tar.gz" \
+            "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+          echo "${NFPM_SHA256}  $RUNNER_TEMP/nfpm.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/nfpm.tar.gz" -C "$RUNNER_TEMP" nfpm
+          PATH="$RUNNER_TEMP:$PATH" npm run build:packages
+
+      # The runner is a real Ubuntu with systemd: a package that does not
+      # install, or whose service does not stay up, never reaches a release.
+      - name: Smoke-test the .deb
+        run: |
+          sudo apt-get install -y ./dist/packages/isitdown_*_amd64.deb
+          isitdown --help > /dev/null
+          test "$(systemctl is-active isitdown)" = inactive
+          printf '%s\n' 'services:' '  - { id: github, name: GitHub, adapter: statuspage, baseUrl: "https://www.githubstatus.com" }' \
+            'notifications:' '  telegram: { enabled: false, botToken: x, chatId: x }' | sudo tee /etc/isitdown/config.yml > /dev/null
+          sudo systemctl start isitdown
+          sleep 5
+          systemctl is-active isitdown || { sudo journalctl -u isitdown --no-pager; exit 1; }
+          sudo systemctl reload isitdown
+          sudo apt-get purge -y isitdown
+
       - name: Name the binary after the release
         run: |
           mkdir release-assets
           mv dist/sea/isitdown-light "release-assets/isitdown-light-${TAG}-linux-x64"
           (cd release-assets && sha256sum "isitdown-light-${TAG}-linux-x64" > "isitdown-light-${TAG}-linux-x64.sha256")
+          mv dist/packages/*.deb dist/packages/*.rpm release-assets/
+          (cd release-assets && for f in *.deb *.rpm; do sha256sum "$f" > "$f.sha256"; done)
           mv release-notes.md release-assets/
           # config.schema.json (roadmap 11.5): the schema of this version's
           # config.yml, at a URL that never moves once the release exists.
@@ -283,6 +313,10 @@ jobs:
           files: |
             release-assets/isitdown-light-${{ env.TAG }}-linux-x64
             release-assets/isitdown-light-${{ env.TAG }}-linux-x64.sha256
+            release-assets/*.deb
+            release-assets/*.deb.sha256
+            release-assets/*.rpm
+            release-assets/*.rpm.sha256
             release-assets/config.schema.json
 
       # Roadmap 10.12: the public demo runs `ui-latest`, and Render does not

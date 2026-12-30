@@ -93,7 +93,7 @@ Decided in roadmap 16.4, so that a release promises only what it can keep:
 | | What | What a release promises |
 |---|---|---|
 | **Official** | The `light` and `ui` images, `docker-compose.yml`, the Helm chart (`deploy/helm/`) | It works with that release; a break is a bug that holds the next one. |
-| **Community** | The plain Kubernetes manifests (`deploy/k8s/`), Unraid and Home Assistant ([4.6](#46-unraid-and-home-assistant)), the homelab templates ([4.15](#415-homelab-platforms-casaos-umbrel-truenas-synology-portainer-coolify-dokploy-caprover)), the systemd unit ([4.14](#414-without-containers-a-hardened-systemd-service)), the Raycast, Alfred, Windows tray and Glance clients (`integrations/`) | Nothing. It stays in the repository and fixes are welcome, but it may lag behind a release. |
+| **Community** | The plain Kubernetes manifests (`deploy/k8s/`), Unraid and Home Assistant ([4.6](#46-unraid-and-home-assistant)), the homelab templates ([4.15](#415-homelab-platforms-casaos-umbrel-truenas-synology-portainer-coolify-dokploy-caprover)), the systemd unit ([4.14](#414-without-containers-a-hardened-systemd-service)), the `.deb` and `.rpm` packages ([4.16](#416-native-packages-deb-and-rpm)), the Raycast, Alfred, Windows tray and Glance clients (`integrations/`) | Nothing. It stays in the repository and fixes are welcome, but it may lag behind a release. |
 | **Leaving** | The single-file Light binary ([4.5](#45-neither-the-single-file-light-edition)) | Deprecated, gone in 3.0 ([Deprecations](deprecations.md)). |
 
 ### 4.2 Compose profiles
@@ -697,7 +697,8 @@ but only a request from `TRUSTED_PROXY` is believed.
 For a host that runs neither Docker nor Kubernetes, `deploy/systemd/isitdown.service`
 runs the Light edition from a Node install as a locked-down systemd service
 (ALE-148). It is the same edition — same `config.yml`, same environment
-variables — with Linux paths instead of `/app`:
+variables — with Linux paths instead of `/app`. On Debian, Ubuntu or Fedora the
+packages of [4.16](#416-native-packages-deb-and-rpm) do all of this for you:
 
 | Path | What |
 |---|---|
@@ -818,3 +819,47 @@ Coolify follow `ui-latest`.
 
 There is no YunoHost package: it needs install, upgrade and backup scripts of its
 own, and nobody has asked for one yet.
+
+### 4.16 Native packages: .deb and .rpm
+
+> Community packaging: see [what is official](#what-is-official-and-what-is-community).
+
+Every release attaches the Light edition as a `.deb` and an `.rpm`, for x64 and
+arm64 (ALE-150), each with a `.sha256` beside it. The package installs the
+systemd service of [4.14](#414-without-containers-a-hardened-systemd-service)
+with nothing to build, and brings its own Node: it neither needs nor touches one
+the host already has.
+
+```bash
+gh release download vX.Y.Z --repo DevManfre/isitdown --pattern 'isitdown*amd64.deb*'
+sha256sum -c isitdown_X.Y.Z_amd64.deb.sha256
+sudo apt install ./isitdown_X.Y.Z_amd64.deb      # Debian, Ubuntu; arm64: _arm64.deb
+sudo dnf install ./isitdown-X.Y.Z-1.x86_64.rpm   # Fedora; arm64: .aarch64.rpm
+
+sudo cp /etc/isitdown/config.example.yml /etc/isitdown/config.yml    # then edit it
+sudo systemctl enable --now isitdown
+journalctl -u isitdown -f
+```
+
+| Path | What |
+|---|---|
+| `/usr/lib/isitdown` | the build and its Node, about 200MB |
+| `/usr/bin/isitdown` | the terminal client ([Terminal client](cli.md)), not the service |
+| `/etc/isitdown/config.example.yml` | the example; `config.yml` is yours, and no upgrade touches it |
+
+**Nothing starts by itself.** Installing leaves the service disabled, because it
+has nothing to poll before `config.yml` exists. The variables that file names,
+such as `TELEGRAM_BOT_TOKEN`, go in `/etc/isitdown/env` (`sudo chmod 600` it) or,
+better, in a systemd credential as in 4.14.
+
+**Upgrading** is installing the newer file: a running service is restarted, a
+stopped one stays stopped. There is no apt or dnf repository, so nothing
+upgrades on its own. Removing the package keeps the state in
+`/var/lib/isitdown`; `apt purge` deletes it too. What you wrote in
+`/etc/isitdown` always stays.
+
+Tried on Debian 12, Ubuntu 24.04 and Fedora 45, on x64: install, start, poll,
+reload, reinstall and remove. The arm64 packages carry the same files with the
+arm64 Node, and have not been run on a real machine yet. Build them locally with
+`npm run build:packages`, which needs [nfpm](https://nfpm.goreleaser.com) on
+`PATH` and writes `dist/packages/`.
