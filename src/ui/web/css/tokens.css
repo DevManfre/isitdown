@@ -165,10 +165,10 @@
   --shadow-glow: 0 8px 24px rgba(71, 60, 158, 0.26);
   --gradient-hero-live: radial-gradient(60% 120% at 96% 100%, rgba(185, 28, 28, 0.10), transparent 70%);
 
-  --font-heading: "Inter", var(--font-cjk), system-ui, sans-serif;
+  --font-heading: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
   --font-heading-weight: 500;
-  --font-body: "Inter", var(--font-cjk), system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk), monospace;
+  --font-body: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk, monospace), monospace;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -266,11 +266,9 @@
 /* The faces Inter has no glyphs for, named per language rather than left to
    the browser: Japanese, Korean and Chinese share code points that each draws
    differently, and an unnamed fallback picks one country's shapes for all three.
-   System faces only — none of them is small enough to download. Any other
-   language keeps `system-ui`, so its stack reads as it did before. */
-:root {
-  --font-cjk: system-ui;
-}
+   System faces only — none of them is small enough to download. Unset for
+   any other language, on purpose: each stack then falls back to its own generic,
+   and a glyph JetBrains Mono lacks (the "⅓" of a widget's width) stays monospace. */
 :root:lang(ja) {
   --font-cjk: "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP";
 }
@@ -376,10 +374,10 @@
   --shadow-glow: 0 8px 26px rgba(93, 82, 148, 0.5);
   --gradient-hero-live: radial-gradient(60% 120% at 96% 100%, rgba(210, 105, 79, 0.18), transparent 70%);
 
-  --font-heading: "Inter", var(--font-cjk), system-ui, sans-serif;
+  --font-heading: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
   --font-heading-weight: 500;
-  --font-body: "Inter", var(--font-cjk), system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk), monospace;
+  --font-body: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk, monospace), monospace;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -542,10 +540,10 @@
     --shadow-glow: 0 8px 26px rgba(93, 82, 148, 0.5);
     --gradient-hero-live: radial-gradient(60% 120% at 96% 100%, rgba(210, 105, 79, 0.18), transparent 70%);
 
-    --font-heading: "Inter", var(--font-cjk), system-ui, sans-serif;
+    --font-heading: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
     --font-heading-weight: 500;
-    --font-body: "Inter", var(--font-cjk), system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk), monospace;
+    --font-body: "Inter", var(--font-cjk, system-ui), system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Menlo, var(--font-cjk, monospace), monospace;
 
     --space-1: 4px;
     --space-2: 8px;
