@@ -1102,7 +1102,10 @@ describe("Settings", () => {
     renderSettings("appearance", fixtures);
     await userEvent.click(await screen.findByLabelText(i18n.t("settings.language.label")));
 
-    for (const name of ["English", "Deutsch", "Español", "Français", "Italiano", "Nederlands", "Polski", "Português"]) {
+    for (const name of [
+      "English", "Deutsch", "Español", "Français", "Italiano", "日本語", "한국어", "Nederlands", "Polski", "Português",
+      "Русский", "Türkçe", "Українська", "中文",
+    ]) {
       expect(await screen.findByRole("option", { name })).toBeInTheDocument();
     }
   });

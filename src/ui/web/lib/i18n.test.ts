@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import i18n, { localeName, switchLocale } from "./i18n.ts";
+import i18n, { localeName, lowerCase, switchLocale } from "./i18n.ts";
 
 beforeAll(async () => {
   await i18n.init();
@@ -53,6 +53,31 @@ describe("dashboard i18n", () => {
         polish[`incidents.total_${form}`]?.replace("{count}", String(count)),
       );
     }
+    await switchLocale("en");
+  });
+
+  it("gives a Russian 21 the form of 1, with its count", async () => {
+    await switchLocale("ru");
+    const russian = i18n.getResourceBundle("ru", "translation") as Record<string, string>;
+    const forms: [number, string][] = [[1, "one"], [21, "one"], [3, "few"], [11, "many"]];
+    for (const [count, form] of forms) {
+      expect(i18n.t("overview.title.unreadable", { count })).toBe(
+        russian[`overview.title.unreadable_${form}`]?.replace("{count}", String(count)),
+      );
+    }
+    await switchLocale("en");
+  });
+
+  it("gives a Japanese count of one its only form, never the English sentence", async () => {
+    await switchLocale("ja");
+    const japanese = i18n.getResourceBundle("ja", "translation") as Record<string, string>;
+    expect(i18n.t("incidents.total", { count: 1 })).toBe(japanese["incidents.total_other"]?.replace("{count}", "1"));
+    await switchLocale("en");
+  });
+
+  it("lower-cases a Turkish label by Turkish rules", async () => {
+    await switchLocale("tr");
+    expect(lowerCase("İZLENİYOR IŞIK")).toBe("izleniyor ışık");
     await switchLocale("en");
   });
 

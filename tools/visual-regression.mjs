@@ -112,8 +112,22 @@ const LOCALES = ["en", "it"];
  * the length of its words, which the light theme shows as well as the dark, so
  * two dense views in one theme are enough to catch a label that no longer fits.
  */
-const SAMPLED_LOCALES = ["nl", "pl"];
+const SAMPLED_LOCALES = ["nl", "pl", "ru", "tr", "uk"];
 const SAMPLED_VIEWS = ["overview", "settings"];
+
+/**
+ * Drawn on every view, light only (ALE-180): Japanese stands for the three
+ * languages whose script is not Inter's, where a line breaks and a label is cut
+ * by other rules than the ones every other frame shows.
+ */
+const EVERY_VIEW_LOCALES = ["ja"];
+
+/**
+ * The web font a language's frames are drawn in. The product names system faces
+ * only (`--font-cjk`), and a CI runner has none of them: it would draw empty
+ * boxes, a laptop whatever it has. This is the last name in that stack.
+ */
+const HARNESS_FONTS = { ja: "Noto Sans JP" };
 
 /** 16:10 at a laptop width: the shape the dashboard was designed against. */
 const VIEWPORT = { width: 1440, height: 900 };
@@ -144,6 +158,15 @@ const CHANNEL_THRESHOLD = 12;
  */
 const MAX_MOVED = 12;
 const MAX_RECOLOURED = 3;
+
+/**
+ * Cells a frame in a denser script may move (ALE-180). Kanji put more edges in a
+ * cell than Latin letters do, so the same antialiasing noise moves more of them:
+ * 16 between a laptop and a CI runner, on the one frame that repeats a status
+ * word down eleven rows, and 6 at most on the others compared. How many may
+ * change colour stays the same, which is what catches a badge or a status dot.
+ */
+const MAX_MOVED_DENSE = 24;
 
 /**
  * What counts as "changed colour outright" per channel. Lower than it would be
@@ -244,6 +267,7 @@ const viewFrames = (views) => [
   ...views
     .filter((view) => SAMPLED_VIEWS.includes(view.name))
     .flatMap((item) => SAMPLED_LOCALES.map((locale) => ({ item, theme: "light", locale }))),
+  ...views.flatMap((item) => EVERY_VIEW_LOCALES.map((locale) => ({ item, theme: "light", locale }))),
 ];
 
 async function withServer(fixture, body) {
@@ -460,7 +484,7 @@ async function main() {
     );
     if (result.sizeChanged) {
       failures.push(`${name}: the frame changed size`);
-    } else if (result.differing > MAX_MOVED) {
+    } else if (result.differing > (EVERY_VIEW_LOCALES.some((locale) => name.endsWith(`-${locale}.png`)) ? MAX_MOVED_DENSE : MAX_MOVED)) {
       failures.push(
         `${name}: ${result.differing} of ${result.total} cells moved (${(result.ratio * 100).toFixed(2)}%) — see ${path}`,
       );
@@ -490,6 +514,7 @@ async function main() {
             // script in index.html reads both from — the same path an
             // operator's own browser takes.
             storage: { "isitdown.theme": theme, "isitdown.uiLocale": locale },
+            webFont: HARNESS_FONTS[locale],
             ...VIEWPORT,
             audit: true,
           });

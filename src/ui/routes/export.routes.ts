@@ -274,7 +274,7 @@ export function exportRoutes(runtime: UiRuntimeCore): Router {
       quarter,
       from: range.from,
       to,
-      partial: range.to > today,
+      partial: range.to >= today,
       generatedAt: new Date().toISOString(),
       providers: report.providers.map((provider) => {
         // The whole-page pair speaks for the provider when there is one; a

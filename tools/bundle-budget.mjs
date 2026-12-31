@@ -279,8 +279,14 @@ const ASSETS = "dist/ui/public/assets";
  * 963.6 kB gzipped after. Each is a chunk of its own, fetched only by a
  * dashboard set to that language: first load measured 529.4 kB, and its
  * ceiling did not move.
+ *
+ * It moved 995,000 -> 1,295,000 (971.7 -> 1264.6 kB) for six more catalogs:
+ * Japanese, Korean and Chinese (ALE-180), Russian, Turkish and Ukrainian
+ * (ALE-181). Measured: 1256.1 kB gzipped after, about 49 kB a language, more
+ * than a Latin one because each letter is two or three bytes. Again a chunk
+ * each: first load measured 529.5 kB, and its ceiling did not move.
  */
-export const BUDGET = { js: 995_000, jsFirstLoad: 544_000, css: 23_500 };
+export const BUDGET = { js: 1_295_000, jsFirstLoad: 544_000, css: 23_500 };
 
 /** Everything else in `assets/` — fonts, images, the map grid — is not code and not budgeted here. */
 const KINDS = ["js", "css"];

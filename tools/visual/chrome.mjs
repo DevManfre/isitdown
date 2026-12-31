@@ -243,7 +243,8 @@ export async function withBrowser(options, body) {
           // delays, a slower runner captured the fallback face first and every
           // line of text in every view "moved".
           const ready =
-            document.querySelector("#view[data-animate]") !== null && document.fonts.status === "loaded";
+            document.querySelector("#view[data-animate]") !== null && document.fonts.status === "loaded" &&
+            globalThis.__webFontPending !== true;
           const running = document.getAnimations().filter((a) => a.playState === "running").length;
           return (ready ? "ready" : "waiting") + "|" + running + "|" + document.body.innerHTML.length;
         })()`,
@@ -296,9 +297,10 @@ export async function withBrowser(options, body) {
    * `clip`, a selector: capture that element's box rather than the viewport —
    * a story's component alone (roadmap 13.9), so its baseline moves only when
    * the component does. `read`, an expression evaluated on the settled page,
-   * whose value comes back as `value`.
+   * whose value comes back as `value`. `webFont`, a Google Fonts family the page
+   * does not load itself, for a script the machine may have no face for.
    */
-  async function shot({ url, colorScheme, storage, width, height, audit: wantAudit = false, clip, read }) {
+  async function shot({ url, colorScheme, storage, width, height, audit: wantAudit = false, clip, read, webFont }) {
     const browserContextId = idleContexts.pop() ?? (await browser.send("Target.createBrowserContext")).browserContextId;
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank", browserContextId });
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
@@ -359,6 +361,14 @@ export async function withBrowser(options, body) {
             const style = document.createElement("style");
             style.textContent = '[data-slot="qr-code"] path { visibility: hidden; }';
             document.head.appendChild(style);
+            const family = ${JSON.stringify(webFont ?? null)};
+            if (family === null) return;
+            globalThis.__webFontPending = true;
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(family) + ":wght@400;500;600&display=swap";
+            link.onload = () => { globalThis.__webFontPending = false; };
+            document.head.appendChild(link);
           });
         })();`,
       });

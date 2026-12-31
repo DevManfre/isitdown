@@ -21,7 +21,9 @@ const fold = (text: string): string =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
+    .replace(/\p{Diacritic}/gu, "")
+    // Turkish: "I" lower-cases to "i" here, so its own "ı" has to match it.
+    .replace(/ı/g, "i");
 
 function CategoryRow({ category, count }: { category: SettingsCategory; count?: number }) {
   const { t } = useTranslation();
