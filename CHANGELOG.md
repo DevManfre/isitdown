@@ -6,6 +6,14 @@ it by hand; the release flow regenerates it.
 
 ## v2.78.0 — 2026-12-31
 
+### REPORT CARD
+
+- 🐛 call the quarter running through its last day
+
+### RELEASE
+
+- 🔖 bump the version to 2.78.0
+
 ### VISUAL
 
 - ✅ allow Japanese frames 24 moved cells
