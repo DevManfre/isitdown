@@ -4,7 +4,34 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.78.0 — 2026-12-31
+
+### VISUAL
+
+- ✅ allow Japanese frames 24 moved cells
+- ✅ agree the frames in Japanese, Russian, Turkish and Ukrainian
+
+### THEME
+
+- 🐛 keep monospace fractions out of the CJK font fallback
+
+### BUNDLE BUDGET
+
+- 🔧 raise the total JS ceiling to 1,295,000 for six languages
+
+### I18N
+
+- 🌐 add Japanese, Korean, Chinese, Russian, Turkish and Ukrainian
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.77.0
+
 ## v2.77.0 — 2026-12-30
+
+### RELEASE
+
+- 🔖 bump the version to 2.77.0
 
 ### PACKAGING
 
