@@ -10,7 +10,7 @@ services:
       APP_PORT: 3000
 
   server:
-    image: ghcr.io/devmanfre/isitdown:ui-v2.76.1@sha256:6ad948c34095f2215af0607dfb9a136098bfb6ba3a70fde06092b2de69ae6c60
+    image: ghcr.io/devmanfre/isitdown:ui-v2.77.0@sha256:6b02390ee2f95977d3f7b12986f63603597c14983bcf597c63e1434e9b00d811
     restart: on-failure
     stop_grace_period: 1m
     user: "1000:1000"

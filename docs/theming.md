@@ -102,7 +102,12 @@ Rules that are enforced by tests, not just documented:
 - **Never assemble a sentence from translated fragments.** Word order differs per
   language, so one key holds the whole sentence. Plurals are separate `_one`/`_other`
   keys, not composed at the call site; a language with more forms carries them
-  too (Polish adds `_few` and `_many`), and the parity test asks for each.
+  too (Polish, Russian and Ukrainian add `_few` and `_many`), one with fewer has
+  only `_other` (Japanese, Korean, Chinese), and the parity test asks for exactly those.
+- **Lower-case translated text with `lowerCase()`** from `lib/i18n.ts`, never a bare
+  `toLowerCase()`: Turkish has two letters i, and the bare call picks the wrong one.
+- **No font is downloaded for Japanese, Korean or Chinese.** `--font-cjk` in
+  `tokens.css` names each system's own face per language, after Inter.
 - **Dates, numbers, percentages and durations** go through `Intl.*` in the active
   locale. Notification timestamps are the deliberate exception: always UTC with an
   explicit suffix, so an operator reading alerts in two languages never has to guess.
@@ -113,9 +118,10 @@ Rules that are enforced by tests, not just documented:
   `src/ui/web/locales/` plus one import line in `src/ui/web/lib/i18n.ts`, since the
   catalogs are bundled rather than discovered from disk at runtime.
 
-Shipping: `en`, `de`, `es`, `fr`, `it`, `nl`, `pl` and `pt` (roadmap 5.14, ALE-179). Locale resolution
+Shipping: `en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `ru`, `tr`, `uk`
+and `zh`, which is simplified Chinese (roadmap 5.14, ALE-179, ALE-180, ALE-181). Locale resolution
 is the stored preference, then `en`. The picker is **Settings → Appearance**, not
-the header: eight languages is past the point where a row of codes in the chrome is
+the header: fourteen languages is past the point where a row of codes in the chrome is
 a glance rather than clutter. Each one is listed under its own name — "Deutsch",
 not "German" — since a reader who does not read the current language is looking
 for the word their own language uses.

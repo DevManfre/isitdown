@@ -1,3 +1,4 @@
+import { lowerCase } from "@/lib/i18n.ts";
 import { pulseAttr, usePulses } from "@/lib/statusPulse.ts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -87,7 +88,7 @@ export function UptimeRing({
               uptime: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(provider.uptime90),
             }),
             ...(shown.hatched
-              ? [t("suspected.label", { status: t(statusLabelKey(shown.status)).toLowerCase() })]
+              ? [t("suspected.label", { status: lowerCase(t(statusLabelKey(shown.status))) })]
               : []),
           ].join(" · ")}
         >

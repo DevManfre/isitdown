@@ -12,6 +12,7 @@ import { TrustCard } from "@/components/TrustCard.tsx";
 import { ProviderPushCard } from "@/components/ProviderPushCard.tsx";
 import { StatusDot } from "@/components/charts/StatusDot.tsx";
 import { useIncidents, useStatus } from "@/hooks/queries.ts";
+import { lowerCase } from "@/lib/i18n.ts";
 import { statusColor, statusFill, statusLabelKey } from "@/lib/chartConfig.ts";
 import { shownStatus } from "@/lib/suspicion.ts";
 import { StaleBadge } from "@/components/StaleBadge.tsx";
@@ -98,7 +99,7 @@ export function ProviderDetail() {
                 style={{ borderColor: statusFill(shown.status), color: statusColor(shown.status) }}
               >
                 <StatusDot status={shown.status} hatched size={8} />
-                {t("suspected.short", { status: t(statusLabelKey(shown.status)).toLowerCase() })}
+                {t("suspected.short", { status: lowerCase(t(statusLabelKey(shown.status))) })}
               </Badge>
             </SuspicionTooltip>
           )}
@@ -126,7 +127,7 @@ export function ProviderDetail() {
             i18nKey="suspected.detail"
             values={{
               probe: shown.suspicion.probeId,
-              status: t(statusLabelKey(shown.status)).toLowerCase(),
+              status: lowerCase(t(statusLabelKey(shown.status))),
               since: formatDateTime(i18n.language, shown.suspicion.since),
               note: shown.suspicion.note === undefined ? "" : ` (${shown.suspicion.note})`,
             }}

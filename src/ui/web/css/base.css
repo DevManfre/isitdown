@@ -56,6 +56,17 @@ body {
   font-family: var(--font-body);
 }
 
+/* Korean is written with spaces, but a browser may still break a line inside a
+   word; Japanese has marks that must not start a line. A word longer than its
+   box still breaks rather than spilling out of it. */
+:root:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+:root:lang(ja) body {
+  line-break: strict;
+}
+
 /* The rail's own plane, painted over the `bg-sidebar` fill the primitive
    carries. `Sidebar` paints that fill on its inner element, one level below the
    container `.rail` lands on, so the wash has to go on the inner or the fill

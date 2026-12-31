@@ -42,11 +42,17 @@ const expectedKeys = (language: string): string[] =>
     )
     .sort();
 
-/** The en key a translated key is the translation of: a `_few` or a `_many` reads from `_other`. */
-const sourceKey = (key: string): string => key.replace(/_(few|many)$/, "_other");
+/**
+ * The en key a translated key is the translation of: a `_few` or a `_many` reads
+ * from `_other`. So does the `_one` of a language that says it of 21 and 31 too
+ * (Russian, Ukrainian): "One provider is down" without its count would be wrong.
+ */
+const sourceKey = (language: string, key: string): string =>
+  key.replace(new Intl.PluralRules(language).select(21) === "one" ? /_(one|few|many)$/ : /_(few|many)$/, "_other");
 
 test("every catalog has the key set of en, with its own language's plural forms", () => {
   assert.deepEqual(pluralForms("pl").sort(), ["few", "many", "one", "other"]);
+  assert.deepEqual(pluralForms("ja"), ["other"]);
   for (const language of languages) {
     assert.deepEqual(Object.keys(load(language)).sort(), expectedKeys(language), `catalog ${language} diverges`);
   }
@@ -60,7 +66,7 @@ test("every translated value carries the same placeholders as its en source", ()
     for (const [key, value] of Object.entries(other)) {
       assert.deepEqual(
         placeholders(value),
-        placeholders(en[sourceKey(key)] ?? ""),
+        placeholders(en[sourceKey(language, key)] ?? ""),
         `${language}: placeholders of ${key} diverge from en`,
       );
     }

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { StatusDot } from "@/components/charts/StatusDot.tsx";
 import { UptimeBarRow } from "@/components/charts/UptimeBarRow.tsx";
+import { lowerCase } from "@/lib/i18n.ts";
 import { statusColor, statusLabelKey } from "@/lib/chartConfig.ts";
 import { stagger } from "@/lib/stagger.ts";
 import { formatPercent, hostOf } from "@/lib/format.ts";
@@ -64,7 +65,7 @@ export function ProviderRow({
         <span className="col-start-2 row-start-1 flex flex-wrap justify-end gap-x-1.5 text-right text-sm font-medium lg:col-start-4">
           <span className="text-muted-foreground">{t(statusLabelKey(provider.overallStatus))}</span>
           <span style={{ color: tone(shown.status) }}>
-            · {t("suspected.short", { status: t(statusLabelKey(shown.status)).toLowerCase() })}
+            · {t("suspected.short", { status: lowerCase(t(statusLabelKey(shown.status))) })}
           </span>
         </span>
       ) : (

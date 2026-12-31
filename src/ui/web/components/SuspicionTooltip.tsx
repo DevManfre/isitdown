@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip.tsx";
+import { lowerCase } from "@/lib/i18n.ts";
 import { statusLabelKey } from "@/lib/chartConfig.ts";
 import { formatDuration, formatTime } from "@/lib/format.ts";
 import type { Suspicion } from "@/lib/types.ts";
@@ -38,7 +39,7 @@ export function SuspicionTooltip({
         </TooltipTrigger>
         <TooltipContent className="flex max-w-sm flex-col gap-1">
           <span className="font-semibold">
-            {t("suspected.tooltip.title", { status: t(statusLabelKey(suspicion.status)).toLowerCase() })}
+            {t("suspected.tooltip.title", { status: lowerCase(t(statusLabelKey(suspicion.status))) })}
           </span>
           <span>{t("suspected.tooltip.unconfirmed")}</span>
           <span className="font-mono text-xs opacity-80">
