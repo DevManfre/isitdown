@@ -450,7 +450,9 @@ Il ritardo è fino alla prima *lettura*, non alla prima *notifica*. Quiet hours,
 routing e digest decidono quando — o se — l'operatore viene avvisato, e
 includerli nel numero gli farebbe misurare la policy invece del rilevamento.
 È il numero da guardare prima di accorciare `POLL_INTERVAL_MINUTES`: se la
-mediana è già di un minuto, una cadenza più rapida guadagna poco.
+mediana è già di un minuto, una cadenza più rapida guadagna poco. Quanto ottiene
+ogni adapter sul catalogo pubblico è misurato in
+[15. Ritardo di rilevamento](detection.it.md).
 
 ### 7.9 Stato sospetto
 

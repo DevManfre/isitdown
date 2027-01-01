@@ -67,6 +67,9 @@ pages, all read on 2026-12-15.
 - You want that next to a few probes of your own boxes, in one place, with the
   vendors' components, incidents and maintenance windows rather than a single
   up/down bit.
+- You want to know how late the news arrives: the delay between a vendor
+  publishing an incident and IsItDown reading it is measured and published, per
+  adapter ([15](detection.md)).
 - You already run one of the tools above: `isitdown import` reads an Uptime
   Kuma, Gatus, Statping or StatusGator export ([10.3](cli.md#103-isitdown-import)).
 

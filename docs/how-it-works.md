@@ -423,7 +423,8 @@ The delay is to the first *reading*, not to the first *notification*. Quiet
 hours, routing and digests decide when — or whether — an operator is told, and
 folding that into the figure would make it measure policy instead of detection.
 This is the number to look at before shortening `POLL_INTERVAL_MINUTES`: if the
-median is already a minute, a faster cadence buys little.
+median is already a minute, a faster cadence buys little. What each adapter
+manages on the public catalog is measured in [15. Detection delay](detection.md).
 
 ### 7.9 Suspected status
 

@@ -50,6 +50,7 @@ The manual, one file per section:
 - [11. Security](docs/security.md) — the threat model: what is trusted, what is stored where, what each attacker can do, what is out of scope
 - [13. Deprecations](docs/deprecations.md) — what is on its way out and when, and the opt-in usage report that decides what is next
 - [14. Compared with the alternatives](docs/comparison.md) — StatusGator, IsDown, Uptime Kuma, Gatus, Upptime and Statping-ng side by side, with where each one beats IsItDown
+- [15. Detection delay](docs/detection.md) — how long after a vendor publishes an incident IsItDown reads it, measured per adapter
 
 Each page has an Italian twin beside it (`docs/<name>.it.md`).
 

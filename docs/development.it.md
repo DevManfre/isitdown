@@ -138,14 +138,17 @@ isitdown/
 │   ├── oldest-db.mjs                  test/fixtures/db/oldest-supported.db, dalle migrazioni della release più vecchia supportata (10.3)
 │   ├── visual-regression.mjs          ogni vista, entrambi i temi, ogni lingua contro test/visual/baseline (npm run test:visual); helper in tools/visual/
 │   ├── envelope.mjs                   memoria, CPU, avvio e crescita del database a 10 / 100 / 500 provider (npm run measure:envelope, docker.it.md 4.9)
+│   ├── detection-benchmark.mjs        osserva il catalogo e misura il ritardo di rilevamento per adapter, in docs/detection.md (14.7)
 │   ├── canary.mjs · loadtest.mjs · mutation.mjs · record-fixture.mjs · release-notes.mjs · build-sea.mjs · pwa-icons.mjs   la sonda canary, test di carico e di mutazione, registrazione dei fixture, note di rilascio, la build a file singolo, icone PWA
 │   ├── build-packages.mjs             il .deb e il .rpm dell'edizione Light, x64 e arm64 (npm run build:packages, docker.it.md 4.16)
 │   ├── webhook-schema.mjs             schema/webhook-event.v1.json dalla definizione zod in src/notifiers/webhookEvent.ts (7.11)
 │   ├── config-schema.mjs              schema/config.schema.json dallo schema zod del config in src/light/config/schema.ts — da rilanciare dopo averlo cambiato (11.5)
+│   ├── catalog-schema.mjs             schema/catalog.schema.json dalla definizione zod in src/adapters/catalog.ts (14.6)
 │   ├── build-catalog.mjs              rigenera il catalogo da tools/catalog/seed.json e dalle liste pubbliche (2.1)
 │   ├── bump-templates.mjs             porta i template degli store in deploy/ a un'immagine pubblicata (npm run templates:bump, 4.15)
 │   └── sign-catalog.mjs               firma catalog/catalog.json con $CATALOG_SIGNING_KEY (2.2)
 ├── schema/webhook-event.v1.json       lo schema JSON pubblicato del webhook generico, confrontato con quello generato (7.11)
+├── schema/catalog.schema.json         lo schema JSON del catalogo pubblicato, confrontato con quello generato (14.6)
 ├── schema/config.schema.json          lo schema JSON pubblicato del config.yml della Light, confrontato con quello generato (11.5)
 ├── examples/                          dashboard e regole di instradamento condivise; un workflow n8n e un flow Node-RED che ricevono l'evento del webhook
 ├── integrations/github-action/        l'Action dei marker di deploy e l'annotate.sh che condivide con la ricetta GitLab (7.5)
@@ -761,6 +764,21 @@ Suite notevoli:
   `GITHUB_TOKEN` lì verrebbe rifiutato. Per
   aggiungere un provider a mano, lo si aggiunge al seed (con `adapter` per
   saltare la detection) e si esegue `node tools/build-catalog.mjs`.
+  Lo stesso job copia la lista, la firma e `schema/catalog.schema.json` in
+  [`DevManfre/status-page-catalog`](https://github.com/DevManfre/status-page-catalog)
+  (roadmap 14.6), un repository per chi vuole i dati e non IsItDown, con una
+  deploy key tutta sua (`STATUS_PAGE_CATALOG_DEPLOY_KEY`). README, licenza e
+  chiave pubblica stanno lì; una chiave di firma ruotata va sostituita anche lì.
+  Le installazioni continuano a leggere la copia su `main`, che ha gli stessi byte.
+- **Benchmark del rilevamento** (roadmap 14.7) — `tools/detection-benchmark.mjs watch`
+  legge tutto il catalogo incluso con gli adapter reali ogni tre minuti e
+  registra quanto tempo dopo la pubblicazione ogni nuovo incidente è stato letto
+  per la prima volta. `.github/workflows/detection.yml` lo esegue per cinque ore
+  al giorno dalle 13:23 UTC, su nessun push e nessuna pull request, e conserva
+  ogni sessione come artifact per 90 giorni; il lunedì `render` le riunisce nella
+  tabella di [Ritardo di rilevamento](detection.it.md) e della sua gemella
+  inglese, committate su `dev`. È generato solo il blocco fra i commenti
+  `detection:begin` e `detection:end`.
 
 La dashboard è ora TypeScript vero, verificato dal proprio `tsconfig.web.json`
 invece che da un passaggio guidato da JSDoc su JavaScript puro; i suoi componenti e

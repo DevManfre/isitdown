@@ -50,6 +50,7 @@ Il manuale, un file per sezione:
 - [11. Sicurezza](docs/security.it.md) — il threat model: di cosa ci si fida, cosa è salvato dove, cosa può fare ciascun attaccante, cosa è fuori scopo
 - [13. Deprecazioni](docs/deprecations.it.md) — cosa se ne sta andando e quando, e il report d'uso facoltativo che decide il resto
 - [14. Confronto con le alternative](docs/comparison.it.md) — StatusGator, IsDown, Uptime Kuma, Gatus, Upptime e Statping-ng a confronto, con i punti in cui ciascuno batte IsItDown
+- [15. Ritardo di rilevamento](docs/detection.it.md) — quanto tempo dopo la pubblicazione di un incidente IsItDown lo legge, misurato per adapter
 
 Ogni pagina ha accanto la sua gemella inglese (`docs/<nome>.md`).
 

@@ -70,6 +70,9 @@ dei fornitori, tutte lette il 2026-12-15.
 - Vuoi averlo accanto a qualche sonda delle tue macchine, in un posto solo, con
   componenti, incidenti e manutenzioni del fornitore invece di un solo bit
   su/giù.
+- Vuoi sapere con quanto ritardo arriva la notizia: il tempo fra la pubblicazione
+  di un incidente e la lettura da parte di IsItDown è misurato e pubblicato, per
+  adapter ([15](detection.it.md)).
 - Usi già uno degli strumenti sopra: `isitdown import` legge un export di Uptime
   Kuma, Gatus, Statping o StatusGator ([10.3](cli.it.md#103-isitdown-import)).
 
