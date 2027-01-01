@@ -1135,6 +1135,8 @@ than the one the image shipped is ignored; rows naming an adapter this build
 does not have are dropped. The last good copy is kept in the database, so a
 restart does not fall back. The request carries nothing about this instance
 beyond what any anonymous read of GitHub reveals (its IP address and the time).
+The same signed list is published on its own, for use without IsItDown, in
+[`DevManfre/status-page-catalog`](https://github.com/DevManfre/status-page-catalog).
 
 A downloaded list never changes a configured provider by itself. When a provider
 you watch has the id of a catalog entry whose adapter or URL now differs —

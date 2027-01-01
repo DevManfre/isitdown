@@ -1173,6 +1173,8 @@ nell'immagine viene ignorata; le righe che nominano un adapter che questa build
 non ha vengono scartate. L'ultima copia valida resta nel database, così un
 riavvio non torna indietro. La richiesta non porta nulla di questa istanza oltre
 a ciò che qualunque lettura anonima di GitHub rivela (indirizzo IP e orario).
+La stessa lista firmata è pubblicata anche da sola, per usarla senza IsItDown, in
+[`DevManfre/status-page-catalog`](https://github.com/DevManfre/status-page-catalog).
 
 Una lista scaricata non modifica mai da sola un provider configurato. Quando un
 provider che monitori ha l'id di una voce del catalogo il cui adapter o URL ora

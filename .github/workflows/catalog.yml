@@ -1,11 +1,13 @@
 # Roadmap 2.1 and 2.2. Once a week this regenerates the provider catalog from
 # the curated seed and the public status-page lists — every candidate run
 # through detection and read through its real adapter — signs the result, and
-# lands it in two places:
+# lands it in three places:
 #
 #   dev   src/adapters/catalog.json, so the next release ships it in the image
 #   main  catalog/catalog.json + .sig, so an install that opted into catalog
 #         updates picks it up without waiting for that release
+#   DevManfre/status-page-catalog
+#         the same signed list on its own (14.6), for anyone not running IsItDown
 #
 # Committed without review, by decision: the generator never drops a provider
 # already in the catalog because of one failed read, and catalog/report.md
@@ -96,4 +98,24 @@ jobs:
           # As on dev, the report alone is not worth a commit.
           if git diff --cached --quiet -- catalog/catalog.json; then exit 0; fi
           git commit -m "🍱 CATALOG - publish the signed provider catalog"
+          git push origin HEAD:main
+
+      # Roadmap 14.6: the same bytes and the same signature in a repository of
+      # their own, for whoever wants the list and not IsItDown. Its deploy key
+      # is a separate one, good for that repository only. main keeps its copy:
+      # every install already out there reads it from that address.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: DevManfre/status-page-catalog
+          ssh-key: ${{ secrets.STATUS_PAGE_CATALOG_DEPLOY_KEY }}
+          path: status-page-catalog
+
+      - name: Publish to the standalone repository
+        run: |
+          cp catalog/catalog.json catalog/catalog.json.sig schema/catalog.schema.json status-page-catalog/
+          cd status-page-catalog
+          git add catalog.json catalog.json.sig catalog.schema.json
+          if git diff --cached --quiet; then exit 0; fi
+          count=$(jq '.entries | length' catalog.json)
+          git commit -m "🍱 CATALOG - publish the signed provider catalog (${count} providers)"
           git push origin HEAD:main
