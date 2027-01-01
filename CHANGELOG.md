@@ -4,7 +4,23 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.79.0 — 2027-01-01
+
+### I18N
+
+- ✨ prepare the catalogs and a glossary for community translation
+- 🌐 give Spanish, French, Italian and Portuguese their plural form for millions
+- 🎨 lay the translated catalogs out the way Weblate writes them
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.78.0
+
 ## v2.78.0 — 2026-12-31
+
+### CHANGELOG
+
+- 📝 add the report card fix to v2.78.0
 
 ### REPORT CARD
 
