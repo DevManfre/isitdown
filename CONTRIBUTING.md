@@ -63,29 +63,6 @@ npm run new:notifier -- acme-chat
 Tests never hit a live provider: an adapter is tested against fixture JSON
 under `test/fixtures/<provider>/` (`npm run record-fixture` captures one).
 
-## Translating
-
-The dashboard and the notifications come in fourteen languages, and only the
-Italian one has been read through by a native speaker. Fixing a sentence that
-sounds wrong is a welcome first contribution, and needs no setup: edit the file
-on GitHub and open a pull request against `dev`.
-
-- The dashboard is `src/ui/web/locales/<lang>.json`, the notifications and the
-  terminal client `src/core/i18n/<lang>.json`. `en.json` is the source: reword
-  the translation, never the key.
-- Keep every `{placeholder}` as it is, and one key per line with no blank lines.
-- A count has one key per plural form (`_one`, `_few`, `_many`, `_other`):
-  each language has the forms its own grammar asks for.
-- Reuse the words the catalog already has for *degraded*, *outage*, *incident*
-  and the rest; `npm run i18n:glossary` lists them per language.
-
-CI checks the keys, the placeholders and the plural forms. If the visual check
-fails because your wording moved pixels, leave it: a maintainer looks at the
-frame and agrees it.
-
-The setup for a translation platform is in
-[8.2](docs/theming.md#82-localisation).
-
 ## Before you push
 
 ```bash

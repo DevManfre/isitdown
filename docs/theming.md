@@ -102,9 +102,8 @@ Rules that are enforced by tests, not just documented:
 - **Never assemble a sentence from translated fragments.** Word order differs per
   language, so one key holds the whole sentence. Plurals are separate `_one`/`_other`
   keys, not composed at the call site; a language with more forms carries them
-  too (Polish, Russian and Ukrainian add `_few` and `_many`; Spanish, French, Italian
-  and Portuguese a `_many` for the millions), one with fewer has only `_other`
-  (Japanese, Korean, Chinese), and the parity test asks for exactly those.
+  too (Polish, Russian and Ukrainian add `_few` and `_many`), one with fewer has
+  only `_other` (Japanese, Korean, Chinese), and the parity test asks for exactly those.
 - **Lower-case translated text with `lowerCase()`** from `lib/i18n.ts`, never a bare
   `toLowerCase()`: Turkish has two letters i, and the bare call picks the wrong one.
 - **No font is downloaded for Japanese, Korean or Chinese.** `--font-cjk` in
@@ -129,34 +128,6 @@ for the word their own language uses.
 
 > The Italian catalog had a native review in roadmap 5.15; the others
 > were written against the English source and have not.
-
-**Translating on a platform** (roadmap 14.10). The catalogs are ready for
-[Weblate](https://weblate.org), whose hosted service has a free plan for open
-source projects. Its edits come back as pull requests against `dev`, through the
-same CI as any other. The project on Weblate is not open yet: until it is,
-translations arrive as [ordinary pull requests](../CONTRIBUTING.md#translating).
-It needs two components, and these settings:
-
-| Setting | Dashboard | Notifications |
-|---|---|---|
-| File format | i18next JSON file v4 | JSON file |
-| File mask | `src/ui/web/locales/*.json` | `src/core/i18n/*.json` |
-| Monolingual base language file | `src/ui/web/locales/en.json` | `src/core/i18n/en.json` |
-| Edit base file | off | off |
-| Translation flags | `placeholders:r"\{\w+\}"` | `placeholders:r"\{\w+\}"` |
-
-Both take `dev` as the repository branch, GitHub pull requests as the version
-control system, and the *Customize JSON output* add-on with two-space
-indentation. A test holds the translated catalogs to that layout, so a pull
-request shows the strings that changed and nothing else. `en.json` is the
-source and stays in the repository's hands: new keys are added there and in
-every catalog by the change that needs them.
-
-`npm run i18n:glossary` writes `dist/glossary/<lang>.csv`, the product's fixed
-terms (the states, the life of an incident, maintenance) as the catalogs already
-translate them, ready to upload to Weblate's glossary. A translation that moves
-pixels in a language the visual check covers still needs its frame agreed by a
-maintainer.
 
 ### 8.3 Accessibility
 

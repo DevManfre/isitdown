@@ -61,9 +61,6 @@ Name it after **meaning, not wording** — `service.add.button`, not `service.ad
 
 4. **Add the same key to every other catalog** in that layer (`it.json`, …). The catalog parity test fails on a key present in one catalog and missing in another. If you can't produce a confident translation, put the English value in and tell the user which keys need a native review — don't leave the key out.
 
-   Translated catalogs are plain two-space JSON with no blank lines and no `\u` escapes (a test
-   checks it, so Weblate's diffs stay small); only `en.json` groups its keys with blank lines.
-
 5. **Reference the key from code**, never the text:
 
 ```ts
@@ -105,7 +102,7 @@ choices are deliberate — don't "simplify" them back to the library defaults:
   are `{provider}`, not i18next's default `{{provider}}`.
 - **Plurals** use `_one` / `_other` key suffixes, selected by `Intl.PluralRules`
   under the hood; `pl.json`, `ru.json` and `uk.json` also need `_few` and `_many` for every one of
-  them, `es.json`, `fr.json`, `it.json` and `pt.json` need `_many` (same text as `_other`), while `ja.json`, `ko.json` and `zh.json` have `_other` alone. In Russian and
+  them, while `ja.json`, `ko.json` and `zh.json` have `_other` alone. In Russian and
   Ukrainian `_one` is also 21 and 31, so it carries `{count}` even where English says "One provider"
   (a missing form falls back to the English sentence, and the parity test fails) — never `key + (n === 1 ? "" : "s")`.
 - Catalogs are imported JSON, registered directly as i18next `resources` at

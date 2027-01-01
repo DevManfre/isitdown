@@ -21,7 +21,6 @@
     "check:bundle": "node tools/bundle-budget.mjs",
     "check:readme": "node tools/readme-parity.mjs",
     "check:i18n": "node tools/i18n-orphans.mjs",
-    "i18n:glossary": "node tools/i18n-glossary.mjs",
     "check:quarantine": "node tools/quarantine.mjs check",
     "check:complexity": "node tools/complexity-budget.mjs",
     "check:cve-exceptions": "node tools/cve-exceptions.mjs check",

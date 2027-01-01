@@ -112,9 +112,8 @@ Regole imposte dai test, non solo documentate:
 - **Mai comporre una frase da frammenti tradotti.** L'ordine delle parole cambia da
   lingua a lingua, quindi una chiave contiene l'intera frase. I plurali sono chiavi
   separate `_one`/`_other`, non composte nel punto di chiamata; una lingua con più
-  forme ha anche quelle (polacco, russo e ucraino aggiungono `_few` e `_many`;
-  spagnolo, francese, italiano e portoghese un `_many` per i milioni), una con meno
-  ha solo `_other` (giapponese, coreano, cinese), e il test di parità chiede
+  forme ha anche quelle (polacco, russo e ucraino aggiungono `_few` e `_many`), una
+  con meno ha solo `_other` (giapponese, coreano, cinese), e il test di parità chiede
   esattamente quelle.
 - **Il testo tradotto si mette in minuscolo con `lowerCase()`** di `lib/i18n.ts`, mai
   con un `toLowerCase()` nudo: il turco ha due lettere i, e la chiamata nuda sbaglia.
@@ -144,34 +143,6 @@ lingua attuale cerca la parola della propria.
 
 > Le stringhe italiane sono state scritte insieme all'implementazione e non hanno
 > avuto una revisione da madrelingua. Vale anche per questo documento.
-
-**Tradurre su una piattaforma** (roadmap 14.10). I cataloghi sono pronti per
-[Weblate](https://weblate.org), il cui servizio ospitato ha un piano gratuito per i
-progetti open source. Le sue modifiche tornano come pull request su `dev`, attraverso
-la stessa CI di tutte le altre. Il progetto su Weblate non è ancora aperto: fino ad
-allora le traduzioni arrivano come [normali pull request](../CONTRIBUTING.md#translating).
-Servono due componenti, con queste impostazioni:
-
-| Impostazione | Dashboard | Notifiche |
-|---|---|---|
-| Formato del file | i18next JSON file v4 | JSON file |
-| Maschera dei file | `src/ui/web/locales/*.json` | `src/core/i18n/*.json` |
-| File base monolingue | `src/ui/web/locales/en.json` | `src/core/i18n/en.json` |
-| Modifica del file base | no | no |
-| Flag di traduzione | `placeholders:r"\{\w+\}"` | `placeholders:r"\{\w+\}"` |
-
-Entrambi usano `dev` come branch del repository, le pull request di GitHub come
-sistema di controllo versione e l'add-on *Customize JSON output* con rientro di due
-spazi. Un test tiene i cataloghi tradotti in quel formato, così una pull request
-mostra le stringhe cambiate e nient'altro. `en.json` è la sorgente e resta in mano al
-repository: le chiavi nuove le aggiunge, lì e in ogni catalogo, la modifica che ne ha
-bisogno.
-
-`npm run i18n:glossary` scrive `dist/glossary/<lang>.csv`, i termini fissi del
-prodotto (gli stati, la vita di un incidente, la manutenzione) come i cataloghi già li
-traducono, pronti da caricare nel glossario di Weblate. Una traduzione che sposta
-pixel in una lingua coperta dal controllo visivo ha comunque bisogno che un
-maintainer ne approvi il frame.
 
 ### 8.3 Accessibilità
 

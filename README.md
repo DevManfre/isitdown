@@ -44,7 +44,7 @@ The manual, one file per section:
 - [5. Verifying a deployment](docs/verifying.md) — smoke checks, the dashboard, an end-to-end notification, troubleshooting
 - [6. HTTP API](docs/api.md) — every route, the metrics, live updates, badges
 - [7. How it works](docs/how-it-works.md) — data flow, components, when a notification fires, resilience, outpost consensus
-- [8. Theming and localisation](docs/theming.md) — themes, the fourteen dashboard languages, accessibility
+- [8. Theming and localisation](docs/theming.md) — themes, the six dashboard languages, accessibility
 - [9. Development](docs/development.md) — layout, tech stack, live development, tests, releases
 - [10. Terminal client](docs/cli.md) — `isitdown watch`, a read-only fleet view for a terminal, `isitdown tui`, the same fleet browsed from the keyboard — filter, components, incidents and a 90-day chart, `isitdown status`, the fleet once with an exit code for scripts, `isitdown doctor`, the installation's health as a ✓/✗ list, `isitdown init`, a Light `config.yml` from three questions, `isitdown prompt`, the fleet's worst state as one symbol in a shell prompt or tmux, `isitdown history`/`report`, the Light edition's status changes and a month's uptime report read from its own log, `isitdown mute`/`poll`/`annotate`, the only commands that write, behind a scoped token and a y/N, `isitdown discover`, a first fleet read from a project's own files, and `isitdown import`, a fleet carried over from Uptime Kuma, Gatus, Statping or StatusGator
 - [11. Security](docs/security.md) — the threat model: what is trusted, what is stored where, what each attacker can do, what is out of scope
@@ -54,7 +54,7 @@ The manual, one file per section:
 Each page has an Italian twin beside it (`docs/<name>.it.md`).
 
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) (setup, checks, the rules a pull
-request is held to) · [help translate](CONTRIBUTING.md#translating) · [code of conduct](CODE_OF_CONDUCT.md) · [changelog](CHANGELOG.md).
+request is held to) · [code of conduct](CODE_OF_CONDUCT.md) · [changelog](CHANGELOG.md).
 
 Security: [SECURITY.md](SECURITY.md) (supported versions, how to report a
 vulnerability privately — never in a public issue) · [threat model](docs/security.md).
