@@ -23,13 +23,14 @@ test("the dashboard ships an en source catalog and an it translation", () => {
  * The plural forms a language needs for the counts a dashboard shows. Asked of
  * `Intl.PluralRules`, which is what i18next selects by: Polish answers one, few
  * and many (and other, for a fraction) where English answers one and other. A
- * form left out is not a wrong ending but a whole sentence in English. Counts
- * stop at a thousand, so French and Italian are not asked for the "many" they
- * keep for a million.
+ * form left out is not a wrong ending but a whole sentence in English. The
+ * million is there for Spanish, French, Italian and Portuguese, which keep a
+ * "many" for it: Weblate writes that form whenever one of their plurals is
+ * edited, so a catalog without it would turn every such pull request red.
  */
 const pluralForms = (language: string): string[] => {
   const rules = new Intl.PluralRules(language);
-  const counts = [1.5, ...Array.from({ length: 1001 }, (_, count) => count)];
+  const counts = [1.5, 1_000_000, ...Array.from({ length: 1001 }, (_, count) => count)];
   return [...new Set(counts.map((count) => rules.select(count)))];
 };
 
@@ -52,6 +53,7 @@ const sourceKey = (language: string, key: string): string =>
 
 test("every catalog has the key set of en, with its own language's plural forms", () => {
   assert.deepEqual(pluralForms("pl").sort(), ["few", "many", "one", "other"]);
+  assert.deepEqual(pluralForms("it").sort(), ["many", "one", "other"]);
   assert.deepEqual(pluralForms("ja"), ["other"]);
   for (const language of languages) {
     assert.deepEqual(Object.keys(load(language)).sort(), expectedKeys(language), `catalog ${language} diverges`);
@@ -77,6 +79,20 @@ test("no catalog value is empty", () => {
   for (const language of languages) {
     for (const [key, value] of Object.entries(load(language))) {
       assert.ok(value.trim().length > 0, `${language}: ${key} is empty`);
+    }
+  }
+});
+
+/**
+ * Weblate parses a catalog and writes it back whole. In this layout the diff of
+ * a translation is the strings that changed; with blank lines or "\u00e0" escapes
+ * it is also every line that had one. en is never written by it, and keeps its groups.
+ */
+test("a translated catalog is laid out the way Weblate writes it", () => {
+  for (const layer of [dir, new URL("../../src/core/i18n/", import.meta.url)]) {
+    for (const name of readdirSync(layer).filter((file) => file.endsWith(".json") && file !== "en.json")) {
+      const text = readFileSync(new URL(name, layer), "utf8");
+      assert.ok(text === `${JSON.stringify(JSON.parse(text), null, 2)}\n`, `${layer.pathname}${name}: two-space JSON, no blank lines, no escapes`);
     }
   }
 });
