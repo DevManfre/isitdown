@@ -137,6 +137,7 @@ isitdown/
 │   ├── readme-parity.mjs              every English page against its translations (npm run check:readme)
 │   ├── complexity-inventory.mjs       what each subsystem costs, as a Markdown table (9.8)
 │   ├── complexity-budget.mjs          ceilings on the inventory's counts, warned in CI (npm run check:complexity, 9.8)
+│   ├── i18n-glossary.mjs              the fixed terms per language, as CSV for Weblate's glossary (npm run i18n:glossary)
 │   ├── i18n-orphans.mjs               catalog keys against the code that asks for them (npm run check:i18n)
 │   ├── fake-provider.mjs              a local status page to break by hand, plus a webhook receiver (npm run fake-provider)
 │   ├── scaffold.mjs                   a new adapter or notification channel, laid out and registered (npm run new:adapter / new:notifier)
@@ -365,6 +366,7 @@ npm run check:latency    # 200 synthetic providers, a month of history, every re
 npm run canary           # every catalog page, live, against its adapter's fixtures (1.9)
 npm run check:bundle     # the built dashboard against its gzipped size budget: first load and total
 npm run check:readme     # this file against every README.<lang>.md
+npm run i18n:glossary    # the product's fixed terms in every language, as CSV in dist/glossary (8.2)
 npm run check:i18n       # catalog keys no code uses (warning) and used keys a catalog lacks (error)
 npm run check:quarantine # test/quarantine.json: fails on an expired or malformed entry (13.6)
 npm run check:cve-exceptions # .trivyignore.yaml: fails on an accepted CVE without a reason, or expired (9.6)

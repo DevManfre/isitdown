@@ -54,7 +54,7 @@ Il manuale, un file per sezione:
 Ogni pagina ha accanto la sua gemella inglese (`docs/<nome>.md`).
 
 Contribuire: [CONTRIBUTING.md](CONTRIBUTING.md) (setup, controlli, le regole a cui
-risponde una pull request) · [codice di condotta](CODE_OF_CONDUCT.md) · [changelog](CHANGELOG.md).
+risponde una pull request) · [aiuta a tradurre](CONTRIBUTING.md#translating) · [codice di condotta](CODE_OF_CONDUCT.md) · [changelog](CHANGELOG.md).
 
 Sicurezza: [SECURITY.md](SECURITY.md) (versioni supportate, come segnalare una
 vulnerabilità in privato — mai in una issue pubblica) · [threat model](docs/security.it.md).
