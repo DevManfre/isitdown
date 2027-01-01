@@ -2,6 +2,7 @@
   "document.title.affected_one": "{count} provider met problemen · {name}",
   "document.title.affected_other": "{count} providers met problemen · {name}",
   "app.name": "IsItDown",
+
   "nav.views": "Weergaven",
   "nav.overview": "Overzicht",
   "nav.providers": "Providers",
@@ -14,6 +15,7 @@
   "nav.more": "Meer",
   "nav.more-description": "De weergaven, het zoeken en het uiterlijk die niet in de tabbalk passen.",
   "nav.theme": "Thema",
+
   "palette.title": "Opdrachtenpalet",
   "palette.description": "Ga naar een weergave of provider, start een peiling of wissel van thema.",
   "palette.placeholder": "Typ een weergave, provider of actie…",
@@ -67,6 +69,7 @@
   "wallboard.incidents_other": "{count} incidenten",
   "palette.wallboard": "Wallboard openen",
   "palette.open": "Zoeken",
+
   "action.add-service": "Dienst toevoegen",
   "action.poll-now": "Nu peilen",
   "action.edit": "Bewerken",
@@ -94,6 +97,7 @@
   "action.retry": "Opnieuw proberen",
   "action.download": "Downloaden",
   "action.show-more": "Meer tonen",
+
   "theme.light": "Licht",
   "theme.dark": "Donker",
   "theme.system": "Systeem",
@@ -113,37 +117,44 @@
   "settings.logo.refused": "Dat adres is geweigerd. Gebruik een adres met https:// of een pad dat met / begint.",
   "settings.logo.placeholder": "https://example.com/logo.svg",
   "theme.mode": "Modus: {mode}",
+
   "status.operational": "Operationeel",
   "status.degraded": "Verminderd",
   "status.partial-outage": "Gedeeltelijke storing",
   "status.major-outage": "Grote storing",
   "status.unknown": "Onbekend",
+
   "impact.none": "Geen",
   "impact.minor": "Klein",
   "impact.major": "Groot",
   "impact.critical": "Kritiek",
+
   "incident.status.investigating": "In onderzoek",
   "incident.status.identified": "Geïdentificeerd",
   "incident.status.monitoring": "Wordt gevolgd",
   "incident.status.resolved": "Opgelost",
   "incident.status.postmortem": "Postmortem",
   "incident.status.changed": "Gewijzigd",
+
   "filter.all": "alle",
   "filter.issues": "problemen",
   "filter.active": "actief",
   "filter.resolved": "opgelost",
+
   "column.provider": "Provider",
   "column.status": "Status",
   "column.uptime": "Uptime",
   "column.incidents": "Incidenten",
   "column.adapter": "Adapter",
   "column.range": "Laatste {days} dagen",
+
   "meta.interval": "elke {minutes}m gepeild",
   "meta.next-poll-label": "Volgende peiling",
   "meta.countdown": "{minutes}m {seconds}s",
   "meta.countdown-seconds": "{seconds}s",
   "meta.polling": "Bezig met peilen",
   "meta.never-polled": "nog niet gepeild",
+
   "overview.kicker": "Upstream-status",
   "overview.title.all-operational": "Alles upstream reageert.",
   "overview.title.down_one": "Eén provider is uit de lucht.",
@@ -162,6 +173,7 @@
   "overview.stat.arc": "Uptime van de vloot over de laatste 90 dagen: {uptime}%",
   "overview.dots-hint": "Wijs een stip aan voor details",
   "overview.all-disabled": "Alle providers zijn uitgeschakeld — schakel er een in bij Instellingen.",
+
   "providers.intro": "Een provider is een adapter plus een basis-URL. Voeg ze toe, bewerk en verwijder ze in Instellingen.",
   "providers.empty": "Nog geen providers ingesteld — voeg er een toe in Instellingen.",
   "providers.components-toggle": "Gevolgde componenten tonen",
@@ -197,6 +209,7 @@
   "sla.credit": "Deze maand onder de beloofde SLA — je hebt mogelijk recht op servicekrediet.",
   "sla.evidence": "Bewijs downloaden",
   "sla.evidence-label": "Het SLA-bewijs voor {month} downloaden als Markdown",
+
   "stack.title": "Mijn stack",
   "stack.all-well": "alle {count} reageren",
   "stack.affected_one": "{names} — {count} van {total} niet operationeel",
@@ -232,6 +245,7 @@
   "pagination.more-pages": "Meer pagina's",
   "incidents.impact-line": "Impact: {impact} · Status: {status}",
   "incidents.maintenance.label": "Onderhoud",
+
   "incident.stat.started": "Begonnen",
   "incident.stat.detected": "Gedetecteerd na",
   "incident.stat.detected-note": "volgens de eigen aankondiging van de provider",
@@ -292,6 +306,7 @@
   "incident.menu.label": "Meer acties",
   "incident.notes.hint": "Blijft bij dit incident en komt in de postmortem.",
   "incident.map.show": "Kaart tonen",
+
   "history.tab.trend": "Trend",
   "history.tab.reliability": "Betrouwbaarheid",
   "history.tab.patterns": "Patronen",
@@ -371,6 +386,7 @@
   "history.calendar-summary": "{days} dagen, waarvan {measured} gemeten, {uptime}% uptime",
   "history.calendar-day": "{day} · {status} · {uptime}% up",
   "history.legend-title": "Kleurenlegenda",
+
   "settings.secret-note": "Typ een inloggegeven en sla op: het wordt naast de database bewaard, geldt meteen en wordt nooit meer getoond. Welke omgevingsvariabele het draagt, zie je via de knop van de rij.",
   "settings.section.engine": "Engine",
   "settings.section.services": "Gevolgde diensten",
@@ -466,6 +482,7 @@
   "settings.map-view.off": "Uit",
   "settings.map-view.map": "Stippenkaart",
   "settings.map-view.globe": "Draaiende globe",
+
   "settings.install.label": "Als app installeren",
   "settings.install.hint": "Zet IsItDown op je beginscherm of dock, in een eigen venster.",
   "settings.install.manual": "Je browser installeert via het eigen menu — op iOS: Delen en dan Zet op beginscherm.",
@@ -474,6 +491,7 @@
   "settings.install.action": "Installeren",
   "settings.install.done": "Geïnstalleerd",
   "settings.map-view.hint": "Toont gevolgde locaties op het overzicht. Alleen providers die hun eigen regio's of edge-locaties noemen, kunnen worden geplaatst.",
+
   "settings.routing": "Meldingsroutering",
   "settings.routing.hint": "De eerste regel die bij een wijziging past, bepaalt welke kanalen ervan horen.",
   "settings.routing.count_one": "{count} regel",
@@ -524,6 +542,7 @@
   "routing.dryrun.event.maintenance": "Onderhoud",
   "routing.dryrun.event.monitoring": "Peilproblemen",
   "routing.dryrun.event.incident": "Incident geopend",
+
   "field.interval": "Peilinterval",
   "field.timeout": "Time-out van verzoek",
   "field.adaptive": "Adaptief peilen",
@@ -553,6 +572,7 @@
   "field.id": "Id",
   "field.base-url": "Basis-URL",
   "field.env-var": "Omgevingsvariabele",
+
   "chart.ring-summary": "{status}, {uptime}% uptime over 90 dagen",
   "chart.days-summary": "Dagstatus over {count} dagen: {ok} operationeel, {issues} met problemen, {unmeasured} niet gemeten",
   "annotation.title": "Je eigen markeringen",
@@ -675,6 +695,7 @@
   "add.detect-ok": "Te lezen als {adapter} — adapter en basis-URL ingevuld.",
   "add.detect-none": "Geen bekende adapter herkende deze pagina. Kies er hieronder een.",
   "add.test-failed": "Niet bereikbaar: {error}",
+
   "scrape.warning": "De opmaak van een pagina lezen gaat stilletjes stuk als de pagina verandert. Een selector die niet meer past, wordt gemeld als een falende provider, nooit als ‘operationeel’.",
   "scrape.selector": "CSS-selector",
   "scrape.selector-hint": "Het element waarvan de tekst zegt hoe het met de provider gaat, bijv. .status-banner of #status > h2. Tag, #id, .class en [attr] met de descendant- en child-combinators.",
@@ -685,6 +706,7 @@
   "watchdog.baseline": "Referentietekst",
   "watchdog.baseline-hint": "Wat de pagina zegt als er niets mis is, bijv. All systems normal. Witruimte en hoofdletters worden genegeerd. Zonder deze tekst opslaan wordt geweigerd; een provider waarvan de pagina is veranderd, toont de nieuwe tekst als incidenttitel, klaar om hier te plakken.",
   "watchdog.selector-hint": "Optioneel. Het te bewaken element, bijv. .status-banner — laat leeg om de hele pagina te bewaken, die dan ook een gewijzigde voettekst of datum opmerkt.",
+
   "probe.warning": "Deze controle leest je eigen endpoint vanaf deze machine. Alles wat die kan bereiken, wordt geprobed — en een netwerkfout hier leest als alsof elke geprobede dienst tegelijk plat ligt.",
   "probe.method": "Methode",
   "probe.path": "Pad",
@@ -708,10 +730,12 @@
   "probe.group.request": "Het verzoek",
   "probe.group.healthy": "Gezond betekent",
   "probe.group.timing": "Timing en TLS",
+
   "tcp.warning": "Deze controle opent een TCP-verbinding vanaf deze machine en hangt op zonder een byte te sturen. Ze zegt dat de poort open is, wat minder is dan zeggen dat de dienst gezond is.",
   "tcp.port": "Poort",
   "tcp.port-hint": "De poort om mee te verbinden. Leeg laten om die uit de URL te gebruiken, of de standaardpoort van het schema.",
   "tcp.slow-ms-hint": "Een handshake die zo traag of trager is, leest als verminderd in plaats van operationeel. Leeg laten voor geen drempel.",
+
   "dns.warning": "Deze controle zoekt een naam op vanaf deze machine. Dit is de storing die niemand opmerkt totdat alle andere controles tegelijk rood worden.",
   "option.provider": "Provider op de andere instantie",
   "option.provider-hint": "Optioneel. De id van een van de providers daar; leeg leest ze allemaal.",
@@ -782,6 +806,7 @@
   "auth.oauth-scope": "Scope",
   "auth.oauth-scope-placeholder": "https://graph.microsoft.com/.default",
   "auth.oauth-hint": "OAuth client credentials, zoals een app-registratie ze gebruikt: vul URL, ID en secretvariabele samen in; het token wordt vanzelf aangevraagd en vernieuwd.",
+
   "components.field": "Componenten",
   "components.load": "Componenten kiezen",
   "components.search": "Componenten zoeken",
@@ -803,6 +828,7 @@
   "components.ungrouped": "Overig",
   "components.rows-title": "Componenten",
   "components.never-measured": "Nog geen metingen",
+
   "channel.name.apprise": "Apprise",
   "channel.name.bark": "Bark",
   "channel.name.bluesky": "Bluesky",
@@ -881,13 +907,16 @@
   "push.no-devices": "Nog geen browser geregistreerd.",
   "toast.push.removed": "{name} — verwijderd",
   "push.devices": "Geregistreerde browsers",
+
   "error.load-failed": "Kon deze weergave niet laden: {error}",
   "empty.no-data": "Nog geen gegevens.",
+
   "map.aria.globe": "Globeweergave van bewaakte locaties",
   "map.aria.world": "Wereldkaart van bewaakte locaties",
   "map.cell.aria_one": "{locations} — {status}",
   "map.cell.aria_other": "{count} locaties, waaronder {locations} — {status}",
   "map.cell.more": " en nog {count}",
+
   "map.title": "Waar de vloot is",
   "map.error": "De kaart kon niet worden geladen.",
   "map.empty_one": "Geen enkel component heeft een bekende locatie · 1 kon niet worden geplaatst",
@@ -984,6 +1013,7 @@
   "delivery.showing_other": "{count} passende verzendingen",
   "providers.restore-until": "Te herstellen tot {when}",
   "meta.live": "Live",
+
   "settings.section.delivery": "Verzending",
   "settings.delivery.note": "Hoeveel van wat de regels toelaten echt de deur uitgaat, en in hoeveel berichten. Alles hier staat standaard uit.",
   "settings.filter.label": "Instellingen filteren",
@@ -1105,6 +1135,7 @@
   "source.url-hint": "De adapter wordt voor je bepaald",
   "source.manual": "Handmatig instellen",
   "source.manual-hint": "Kies zelf de adapter",
+
   "push.title": "Push van de provider",
   "push.state.off": "Uit",
   "push.state.waiting": "Wacht op het eerste bericht",
@@ -1554,6 +1585,7 @@
   "widget.year-calendar.sr-day": "{date}: {status}",
   "widget.delivery.hours-ago": "{count} u geleden",
   "widget.coincidence.declared-now": "Vastgelegd: {a} hangt af van {b}.",
+
   "dashboards.rail-label": "Dashboards",
   "dashboards.new": "Nieuw dashboard",
   "dashboards.home": "Start",
@@ -1878,6 +1910,7 @@
   "tour.setting.label": "Rondleiding",
   "tour.setting.hint": "Zes korte stappen door de console. Bij het eerste bezoek zie je die eenmalig.",
   "tour.setting.action": "Rondleiding herbekijken",
+
   "fleet-order.open": "Ordenen",
   "fleet-order.title": "Vloot ordenen",
   "fleet-order.description": "Sleep providers en groepen in de volgorde waarin Overzicht en wallboard ze tonen. Later toegevoegde providers komen achteraan.",
@@ -1891,6 +1924,7 @@
   "fleet-order.discard.title": "Nieuwe volgorde verwerpen?",
   "fleet-order.discard.body": "De verplaatste rijen gaan terug naar hun oude plek.",
   "fleet-order.discard.confirm": "Verwerpen",
+
   "nav.components": "Componenten",
   "shortcuts.go-components": "Naar Componenten",
   "components.total_one": "{count} component bij {providers} providers",
@@ -1913,6 +1947,7 @@
   "components.column.status": "Status",
   "components.column.component": "Component",
   "components.column.provider": "Provider",
+
   "incident-mode.kicker": "Grote storing · {provider}",
   "incident-mode.kicker-open": "Grote storing · {provider} · {duration} open",
   "incident-mode.no-incident": "{provider} heeft een grote storing",
@@ -2118,6 +2153,7 @@
   "install-health.abandoned.disabled": "{name} is uitgezet ({when})",
   "install-health.abandoned.failing": "{name} wordt niet meer gelezen; laatst gelukt: {when}",
   "install-health.abandoned.review": "Bekijken in Diensten",
+
   "settings.section.ai": "AI-implementatie",
   "settings.section.ai.blurb": "Een optioneel model dat incidenten in gewone taal samenvat. Uit tot je er een kiest.",
   "ai.provider.label": "Provider",
@@ -2161,6 +2197,7 @@
   "ai.model.choose": "Kies een model",
   "ai.model.list-failed": "De modellenlijst kon niet worden gelezen: {error}",
   "ai.model.none": "De server vermeldt geen modellen.",
+
   "series.source.prometheus": "Prometheus",
   "series.source.csv": "CSV-bestand",
   "series.picker": "Je metriek",

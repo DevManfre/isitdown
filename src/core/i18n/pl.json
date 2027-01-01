@@ -4,14 +4,18 @@
   "status.partial-outage": "Częściowa awaria",
   "status.major-outage": "Poważna awaria",
   "status.unknown": "Nieznany",
+
   "incident.status.investigating": "Badanie",
   "incident.status.identified": "Przyczyna ustalona",
   "incident.status.monitoring": "Monitorowanie",
   "incident.status.resolved": "Rozwiązany",
   "incident.status.postmortem": "Analiza po incydencie",
   "incident.status.changed": "Zmieniony",
+
   "notification.action.open-status": "Otwórz stronę statusu",
+
   "maintenance.no-end": "nie podano",
+
   "notification.status.changed": "{provider} — {severity}\n\nZmiana statusu: {previous} → {current}.\nZaktualizowano: {updatedAt}\n\n{url}",
   "notification.component.changed": "{provider} — {severity}\n\nKomponent {component}, zmiana: {previous} → {current}.\nZaktualizowano: {updatedAt}\n\n{url}",
   "notification.incident.opened": "{provider} — {severity}\n\nIncydent: {title}\nStatus: {status}\nZaktualizowano: {updatedAt}\n\n{url}",
@@ -42,6 +46,7 @@
   "notification.report.favorite-unmeasured": "• {provider} — brak pomiarów",
   "notification.report.budget-heading": "Wykorzystany budżet błędów:",
   "notification.report.budget-line": "• {provider} — {spent} z {budget} min ({percent}%)",
+
   "notification.digest.heading": "IsItDown — zmiany z ostatnich {minutes} min: {count}",
   "notification.digest.line": "{provider}: {what}",
   "notification.digest.status": "zmiana statusu: {previous} → {current}",
@@ -65,11 +70,13 @@
   "notification.drill": "🧯 PRÓBNY ALARM — to nie jest prawdziwa awaria ·",
   "notification.drill-incident": "Próbny alarm: udawana awaria uruchomiona z pulpitu",
   "notification.digest.delivery-test": "rutynowy test dostarczania do {channel}",
+
   "notification.suppressed": "Kolejne alerty o tym dostawcy wstrzymane przez limit godzinowy: {count}.",
   "notification.escalated": "⏫ Po {minutes} min nikt się tym nie zajął — wysyłamy ponownie tutaj.",
   "notification.impact": "Wpływ: {impact}",
   "notification.owner": "Właściciel: {owner}",
   "notification.runbook": "Runbook: {runbook}",
+
   "chatops.help": "Komendy IsItDown\n\n/status — wszyscy dostawcy, najgorsi na górze\n/status <provider> — jeden dostawca\n/history <provider> [7|30|90] — dostępność w wybranym okresie\n/mute <provider> <30m|2h|1d> — wstrzymaj alerty na jakiś czas\n/unmute <provider> — włącz je z powrotem\n/ack <provider> — daj znać, że się tym zajmujesz\n/help — ta wiadomość",
   "chatops.command.description": "Zapytaj IsItDown o obserwowanych dostawców",
   "chatops.command.option": "Komenda, np. status github — zostaw puste, aby zobaczyć listę",
@@ -98,6 +105,7 @@
   "chatops.error.unknown-provider": "Nie obserwuję niczego o nazwie {provider}.",
   "chatops.error.unknown-command": "/{command} nie jest komendą. Wyślij /help, aby zobaczyć listę.",
   "chatops.error.failed": "Nie udało się: {reason}",
+
   "public.banner.operational": "Wszystkie usługi działają (liczba: {count}).",
   "public.banner.degraded": "Niektóre usługi mają problemy.",
   "public.uptime90": "Dostępność z 90 dni: {uptime}",
@@ -107,6 +115,7 @@
   "public.maintenance": "Trwają zaplanowane prace serwisowe: {title} (koniec {endsAt})",
   "public.empty": "Żadne usługi nie są jeszcze publikowane.",
   "public.generated": "Ostatnie sprawdzenie: {at}. Tę stronę generuje IsItDown na podstawie publicznych stron statusu dostawców.",
+
   "cli.usage": "usage: isitdown <command>\n\nKomendy:\n  watch    pokazuje flotę z działającej instancji edycji UI i odświeża przy zmianach\n  tui      przeglądanie dostawców, incydentów i historii z 90 dni z klawiatury\n  mcp      udostępnia status i historię floty asystentowi AI przez MCP (stdio)\n  status   wypisuje flotę jeden raz, jako tekst lub JSON, z kodem wyjścia dla skryptów\n  doctor   sprawdza stan instancji — cykl, kanały, dysk, baza, kopia — jako listę ✓/✗\n  discover czyta pliki projektu i proponuje dostawców, od których zależy\n  import   czyta eksport innego narzędzia monitorującego i proponuje dostawców\n  init     tworzy config.yml i .env dla edycji Light po trzech pytaniach\n  prompt   wypisuje najgorszy stan floty jednym symbolem, do promptu powłoki lub tmux\n  history  wypisuje zmiany statusu edycji Light z dziennika przejść\n  report   zapisuje z tego dziennika miesięczny raport dostępności w Markdown\n  mute     wycisza dostawcę na pewien czas; unmute kończy wyciszenie\n  poll     odpytuje teraz flotę lub jednego dostawcę\n  annotate zaznacza moment na wykresach, np. wdrożenie\n\nUruchom 'isitdown <command> --help', aby zobaczyć opcje.\n",
   "cli.error.unknownCommand": "nieznana komenda: {command}",
   "cli.error.missingValue": "{option} wymaga wartości",
@@ -169,6 +178,7 @@
   "cli.status.line": "{name} ({id}): {status}",
   "cli.status.error.unknownProvider": "niemonitorowane w tej instancji: {ids}",
   "cli.status.error.failed": "nie można odczytać floty: {reason}",
+
   "cli.doctor.usage": "usage: isitdown doctor [--url <url>] [--token <token>]\n\nBada działającą instancję edycji UI i wypisuje listę kontrolną: ✓ w porządku,\n✗ do naprawy (z opisem, co zrobić), · nie dało się potwierdzić ani wykluczyć.\nTylko odczyt: ta komenda nigdy nie zapisuje w czytanej instancji.\n\n  --url    instancja do zbadania (domyślnie: $ISITDOWN_URL, potem http://localhost:3000)\n  --token  token API do odczytu (domyślnie: $ISITDOWN_TOKEN, potem $API_TOKEN)\n\nKod wyjścia 0, gdy nie ma ✗, 1, gdy coś jest, 64 przy błędzie użycia.\n",
   "cli.doctor.ago.minutes": "{count} min temu",
   "cli.doctor.ago.hours": "{count} godz. temu",
@@ -212,6 +222,7 @@
   "cli.doctor.score.attention": "lista kontrolna instalacji: {ok}/{total} ok",
   "cli.doctor.score.advice": "wymaga uwagi: {items} — zobacz Ustawienia",
   "cli.doctor.score.abandoned": "porzucony dostawca {name}",
+
   "cli.init.usage": "usage: isitdown init [--dir <path>]\n\nZadaje trzy pytania — dostawcy, kanał, jego dane logowania — i zapisuje\nconfig.yml oraz .env edycji Light (tryb 0600, jedyne miejsce na sekrety),\nsprawdza je kontrolą edycji Light i wysyła wiadomość testową.\nIstniejący plik jest zastępowany tylko po twojej zgodzie.\n\n  --dir  folder na config.yml i .env (domyślnie: bieżący)\n",
   "cli.init.intro": "IsItDown Light — pierwsza konfiguracja. Trzy pytania, potem config.yml i .env. Ctrl-D anuluje; nic nie jest zapisywane przed końcem.",
   "cli.init.providers.intro": "1. Dostawcy — wpisz część nazwy, aby przeszukać katalog (dostawców: {count}), albo wklej adres dowolnej strony statusu.",
@@ -295,6 +306,7 @@
   "cli.import.tool.gatus": "Gatus",
   "cli.import.tool.statping": "Statping-ng",
   "cli.import.tool.statusgator": "StatusGator",
+
   "ui.startup.dbCorrupt": "IsItDown nie może się uruchomić: baza danych w {path} jest uszkodzona.\nSQLite zgłasza: {detail}\n\nNic w niej nie zapisano. Aby ruszyć dalej:\n  1. Zatrzymaj IsItDown i odłóż uszkodzony plik na bok, razem z plikami -wal i -shm obok niego. Zachowaj go: `sqlite3 <file> .recover > recovered.sql` może odzyskać wiersze, których nie ma w ostatniej kopii.\n  2. Skopiuj najnowszą kopię zapasową — plik zapisany przez Ustawienia → Dane → Kopia zapasowa bazy danych → Pobierz bazę, o nazwie isitdown-<date>.db — do {path}.\n  3. Uruchom IsItDown ponownie. Sam zaktualizuje starszą kopię do bieżącego schematu. Bez kopii start z odłożonym plikiem tworzy pustą bazę.\n\nWięcej w docs/docker.md, \"A database that will not open\".",
   "ui.startup.dbNewer": "IsItDown nie może się uruchomić: baza danych w {path} ma schemat {found}, a ta wersja zna tylko do {known}. Zaktualizował ją nowszy IsItDown ({version}).\n\nNic w niej nie zapisano. Możesz:\n  - uruchomić ponownie nowszy obraz; lub\n  - aby zostać przy tej wersji, najpierw cofnąć schemat nowszą: `node dist/ui/server.js --migrate-down {known}`, a potem uruchomić tę; lub\n  - przywrócić kopię zrobioną przed tą aktualizacją, {backup}, czyli bazę w ówczesnym stanie — tego, co zapisano później, w niej nie ma.\n\nWięcej w docs/docker.md, \"Upgrading and rolling back\".",
   "ui.startup.secretsLocked": "IsItDown nie może się uruchomić: zapisane dane logowania w {path} są zaszyfrowane, a {problem}.\n\nNic nie zostało zmienione. Możesz:\n  1. ustawić SECRETS_KEY (lub SECRETS_KEY_FILE) na klucz, którym je zaszyfrowano, lub\n  2. przy zmianie klucza zachować stary w SECRETS_KEY_PREVIOUS, aż jedno uruchomienie zaszyfruje je na nowo, lub\n  3. jeśli klucz przepadł, odłożyć plik na bok i ustawić dane logowania ponownie w Ustawieniach.",
@@ -304,10 +316,12 @@
   "ui.migrateDown.usage": "usage: node dist/ui/server.js --migrate-down <schema version>  (najniższa, do której ta wersja może zejść, to {floor})",
   "ui.migrateDown.done": "Baza danych przeszła ze schematu {from} na {to}. Kopia zrobiona przed zmianą: {backup}\nTeraz uruchom starszy IsItDown — nie ten, bo znów by ją zaktualizował.",
   "ui.migrateDown.failed": "Nic nie zmieniono: {detail}",
+
   "self-monitor.component.polling": "Odpytywanie",
   "self-monitor.component.adapters": "Adaptery",
   "self-monitor.component.notifications": "Powiadomienia",
   "self-monitor.component.database": "Baza danych",
+
   "cli.write.usage": "usage: isitdown mute <provider> [<duration>]\n       isitdown unmute <provider>\n       isitdown poll [<provider>]\n       isitdown annotate <label> [--provider <id>] [--at <time>]\n\nZmienia działającą instancję edycji UI. Z terminala każda komenda najpierw pyta y/N.\n\n  <duration>   90m, 2h, 1d lub 1h30m (domyślnie: dwie godziny)\n  --provider   dostawca, którego dotyczy adnotacja (domyślnie: cała flota)\n  --at         kiedy to się stało, ISO 8601 (domyślnie: teraz)\n  --url        instancja do zmiany (domyślnie: $ISITDOWN_URL, potem http://localhost:3000)\n  --token      token API z zakresem komendy: mute dla mute i unmute,\n               push dla poll, annotations:write dla annotate\n               (domyślnie: $ISITDOWN_TOKEN, potem $API_TOKEN)\n  --yes, -y    nie pytaj — to, co przekazuje skrypt\n",
   "cli.write.error.unexpected": "nieoczekiwany argument: {value}",
   "cli.write.error.missingProvider": "który dostawca? Podaj jego id, np. github",
@@ -330,6 +344,7 @@
   "cli.write.done.annotate": "dodano adnotację #{id} ({at})",
   "cli.prompt.usage": "usage: isitdown prompt [--url <url>] [--token <token>] [--format <template>]\n\nWypisuje najgorszy stan floty jako jeden krótki symbol, do promptu powłoki lub\npaska stanu tmux: nic, gdy wszystko działa, \"◐ 2\", gdy dwóch ma obniżoną\nwydajność, \"● GitHub\", gdy GitHub nie działa. Nigdy nie czeka na sieć:\nodpowiada z pamięci podręcznej (~/.cache/isitdown/prompt.json) i odświeża ją\nw tle, gdy ma już minutę. Dla nieosiągalnej instancji nie wypisuje nic.\n\n  --url     instancja do odczytu (domyślnie: $ISITDOWN_URL, potem http://localhost:3000)\n  --token   token API do odczytu (domyślnie: $ISITDOWN_TOKEN, potem $API_TOKEN)\n  --format  szablon z {symbol}, {count} i {name}\n            (domyślnie: \"{symbol} {count}\", \"{symbol} {name}\", gdy coś nie działa)\n",
   "cli.prompt.error.usage": "isitdown prompt przyjmuje --url, --token i --format, każde z wartością",
+
   "cli.history.usage": "usage: isitdown history [--file <path>] [--provider <id,id>] [--since <30d|12h|2026-10-01>] [--json]\n\nWypisuje zmiany statusu zapisane przez edycję Light, od najstarszych, z jej\ndziennika przejść i plików miesięcznych obok. Tylko odczyt i nie potrzebuje\ndziałającej instancji: czyta plik.\n\n  --file      dziennik (domyślnie: transitions.jsonl obok $DATA_PATH, inaczej data/transitions.jsonl)\n  --provider  tylko dostawcy o tych id, rozdzieleni przecinkami\n  --since     tylko zmiany z tak długiego okresu (30d, 12h, 90m) lub od tej daty\n  --json      zmiany jako JSON zamiast po jednym wierszu\n",
   "cli.report.usage": "usage: isitdown report [--month <YYYY-MM>] [--file <path>] [--provider <id,id>]\n\nZapisuje miesięczny raport dostępności w Markdown, obliczony z dziennika\nprzejść edycji Light. Tylko odczyt i nie potrzebuje działającej instancji.\n\n  --month     miesiąc raportu (domyślnie: bieżący, dotychczas)\n  --file      dziennik (domyślnie: transitions.jsonl obok $DATA_PATH, inaczej data/transitions.jsonl)\n  --provider  tylko dostawcy o tych id, rozdzieleni przecinkami\n",
   "cli.history.line": "{at}  {subject}  {from} → {to}",

@@ -4,14 +4,18 @@
   "status.partial-outage": "Gedeeltelijke storing",
   "status.major-outage": "Grote storing",
   "status.unknown": "Onbekend",
+
   "incident.status.investigating": "In onderzoek",
   "incident.status.identified": "Oorzaak gevonden",
   "incident.status.monitoring": "Wordt gevolgd",
   "incident.status.resolved": "Opgelost",
   "incident.status.postmortem": "Postmortem",
   "incident.status.changed": "Gewijzigd",
+
   "notification.action.open-status": "Statuspagina openen",
+
   "maintenance.no-end": "niet opgegeven",
+
   "notification.status.changed": "{provider} — {severity}\n\nStatus gewijzigd van {previous} naar {current}.\nBijgewerkt: {updatedAt}\n\n{url}",
   "notification.component.changed": "{provider} — {severity}\n\nComponent {component} gewijzigd van {previous} naar {current}.\nBijgewerkt: {updatedAt}\n\n{url}",
   "notification.incident.opened": "{provider} — {severity}\n\nIncident: {title}\nStatus: {status}\nBijgewerkt: {updatedAt}\n\n{url}",
@@ -42,6 +46,7 @@
   "notification.report.favorite-unmeasured": "• {provider} — niet gemeten",
   "notification.report.budget-heading": "Verbruikt foutbudget:",
   "notification.report.budget-line": "• {provider} — {spent} van {budget} min ({percent}%)",
+
   "notification.digest.heading": "IsItDown — wijzigingen in de laatste {minutes} min: {count}",
   "notification.digest.line": "{provider}: {what}",
   "notification.digest.status": "status gewijzigd van {previous} naar {current}",
@@ -65,11 +70,13 @@
   "notification.drill": "🧯 BRANDOEFENING — geen echte storing ·",
   "notification.drill-incident": "Brandoefening: een nepstoring die vanuit het dashboard is gestart",
   "notification.digest.delivery-test": "routinematige verzendtest van {channel}",
+
   "notification.suppressed": "Nog {count} melding(en) voor deze provider zijn onderdrukt door de limiet per uur.",
   "notification.escalated": "⏫ Na {minutes} min heeft niemand dit opgepakt — het wordt hier opnieuw verstuurd.",
   "notification.impact": "Impact: {impact}",
   "notification.owner": "Eigenaar: {owner}",
   "notification.runbook": "Runbook: {runbook}",
+
   "chatops.help": "IsItDown-commando's\n\n/status — alle providers, slechtste eerst\n/status <provider> — één provider\n/history <provider> [7|30|90] — uptime over een periode\n/mute <provider> <30m|2h|1d> — meldingen een tijdje stoppen\n/unmute <provider> — weer starten\n/ack <provider> — zeg dat je ermee bezig bent\n/help — dit bericht",
   "chatops.command.description": "Vraag IsItDown naar de providers die het in de gaten houdt",
   "chatops.command.option": "Een commando, bijv. status github — leeg voor de lijst",
@@ -98,6 +105,7 @@
   "chatops.error.unknown-provider": "Ik houd niets in de gaten dat {provider} heet.",
   "chatops.error.unknown-command": "/{command} is geen commando. Stuur /help voor de lijst.",
   "chatops.error.failed": "Dat is niet gelukt: {reason}",
+
   "public.banner.operational": "Alle diensten zijn operationeel ({count}).",
   "public.banner.degraded": "Sommige diensten hebben problemen.",
   "public.uptime90": "{uptime} uptime over 90 dagen",
@@ -107,6 +115,7 @@
   "public.maintenance": "Gepland onderhoud bezig: {title} (eindigt {endsAt})",
   "public.empty": "Er worden nog geen diensten gepubliceerd.",
   "public.generated": "Laatst gecontroleerd {at}. Deze pagina wordt door IsItDown gemaakt op basis van de openbare statuspagina van elke provider.",
+
   "cli.usage": "gebruik: isitdown <command>\n\nCommando's:\n  watch    toon de vloot van een draaiende UI-editie en teken opnieuw bij wijzigingen\n  tui      blader met het toetsenbord door providers, incidenten en 90 dagen geschiedenis\n  mcp      bied status en geschiedenis van de vloot via MCP (stdio) aan een AI-assistent\n  status   druk de vloot eenmaal af, als tekst of JSON, met een exitcode voor scripts\n  doctor   controleer de gezondheid van een instantie — cyclus, kanalen, schijf, database, back-up — als ✓/✗-lijst\n  discover lees de bestanden van een project en stel de providers voor waar het van afhangt\n  import   lees de export van een andere monitoringtool en stel de providers voor die het worden\n  init     schrijf een config.yml en .env voor de Light-editie met drie vragen\n  prompt   druk de slechtste status van de vloot af als één symbool, voor een shellprompt of tmux\n  history  druk de statuswijzigingen van de Light-editie af uit het transitielog\n  report   schrijf een maandelijks uptimerapport als Markdown uit dat log\n  mute     demp een provider een tijdje; unmute heft het dempen op\n  poll     peil nu de vloot, of één provider\n  annotate markeer een moment op de grafieken, zoals een deploy\n\nVoer 'isitdown <command> --help' uit voor de opties.\n",
   "cli.error.unknownCommand": "onbekend commando: {command}",
   "cli.error.missingValue": "{option} heeft een waarde nodig",
@@ -169,6 +178,7 @@
   "cli.status.line": "{name} ({id}): {status}",
   "cli.status.error.unknownProvider": "niet bewaakt op deze instantie: {ids}",
   "cli.status.error.failed": "kan de vloot niet lezen: {reason}",
+
   "cli.doctor.usage": "gebruik: isitdown doctor [--url <url>] [--token <token>]\n\nOnderzoekt een draaiende UI-editie en drukt een checklist af: ✓ geslaagd,\n✗ moet worden opgelost (met wat je moet doen), · niet te bewijzen.\nAlleen-lezen: dit commando schrijft nooit naar de instantie die het leest.\n\n  --url    te onderzoeken instantie (standaard: $ISITDOWN_URL, dan http://localhost:3000)\n  --token  alleen-lezen API-token (standaard: $ISITDOWN_TOKEN, dan $API_TOKEN)\n\nExitcode 0 als niets ✗ is, 1 als iets dat wel is, 64 bij een gebruiksfout.\n",
   "cli.doctor.ago.minutes": "{count} min geleden",
   "cli.doctor.ago.hours": "{count} u geleden",
@@ -212,6 +222,7 @@
   "cli.doctor.score.attention": "installatiechecklist: {ok}/{total} ok",
   "cli.doctor.score.advice": "vraagt aandacht: {items} — zie Instellingen",
   "cli.doctor.score.abandoned": "verlaten provider {name}",
+
   "cli.init.usage": "gebruik: isitdown init [--dir <path>]\n\nStelt drie vragen — providers, een kanaal, de inloggegevens ervan — en schrijft\neen config.yml en .env voor de Light-editie (modus 0600, de enige plek voor\ngeheimen), controleert ze met de eigen controle van de Light-editie en stuurt een\ntestbericht. Een bestaand bestand wordt alleen vervangen nadat je ja zegt.\n\n  --dir  map om config.yml en .env in te schrijven (standaard: de huidige)\n",
   "cli.init.intro": "IsItDown Light — eerste installatie. Drie vragen, dan config.yml en .env. Ctrl-D annuleert; tot het einde wordt niets geschreven.",
   "cli.init.providers.intro": "1. Providers — typ een deel van een naam om in de catalogus te zoeken ({count} providers), of plak de URL van een statuspagina.",
@@ -295,6 +306,7 @@
   "cli.import.tool.gatus": "Gatus",
   "cli.import.tool.statping": "Statping-ng",
   "cli.import.tool.statusgator": "StatusGator",
+
   "ui.startup.dbCorrupt": "IsItDown kan niet starten: de database op {path} is beschadigd.\nSQLite meldt: {detail}\n\nEr is niets naartoe geschreven. Zo kom je weer op gang:\n  1. Stop IsItDown en zet het beschadigde bestand opzij, samen met de -wal- en -shm-bestanden ernaast. Bewaar het: `sqlite3 <file> .recover > recovered.sql` kan rijen redden die je laatste back-up niet heeft.\n  2. Kopieer je meest recente back-up — het bestand dat is opgeslagen via Instellingen → Gegevens → Databaseback-up → Database downloaden, met de naam isitdown-<date>.db — naar {path}.\n  3. Start IsItDown opnieuw. Een oudere back-up wordt vanzelf naar het huidige schema gebracht. Zonder back-up levert starten met het bestand opzij een lege database op.\n\nMeer in docs/docker.md, \"A database that will not open\".",
   "ui.startup.dbNewer": "IsItDown kan niet starten: de database op {path} heeft schema {found}, en deze versie kent alleen tot {known}. Een nieuwere IsItDown ({version}) heeft haar bijgewerkt.\n\nEr is niets naartoe geschreven. Kies een van deze opties:\n  - draai weer de nieuwere image; of\n  - om op deze versie te blijven, zet eerst met de nieuwere het schema terug: `node dist/ui/server.js --migrate-down {known}`, en start dan deze; of\n  - zet de kopie terug die vóór die upgrade is gemaakt, {backup}: de database zoals ze was — wat sindsdien is vastgelegd, staat er niet in.\n\nMeer in docs/docker.md, \"Upgrading and rolling back\".",
   "ui.startup.secretsLocked": "IsItDown kan niet starten: de opgeslagen inloggegevens op {path} zijn versleuteld, en {problem}.\n\nEr is niets gewijzigd. Kies een van deze opties:\n  1. stel SECRETS_KEY (of SECRETS_KEY_FILE) in op de sleutel waarmee ze zijn versleuteld, of\n  2. houd bij het roteren de oude sleutel in SECRETS_KEY_PREVIOUS tot één start ze opnieuw heeft versleuteld, of\n  3. als de sleutel kwijt is, zet het bestand opzij en stel de inloggegevens opnieuw in via Instellingen.",
@@ -304,10 +316,12 @@
   "ui.migrateDown.usage": "gebruik: node dist/ui/server.js --migrate-down <schema version>  (de laagste die deze versie kan bereiken is {floor})",
   "ui.migrateDown.done": "De database ging van schema {from} terug naar {to}. De kopie die eerst is gemaakt: {backup}\nStart nu de oudere IsItDown — niet deze, want die zou haar weer bijwerken.",
   "ui.migrateDown.failed": "Niets gewijzigd: {detail}",
+
   "self-monitor.component.polling": "Peilen",
   "self-monitor.component.adapters": "Adapters",
   "self-monitor.component.notifications": "Meldingen",
   "self-monitor.component.database": "Database",
+
   "cli.write.usage": "gebruik: isitdown mute <provider> [<duration>]\n       isitdown unmute <provider>\n       isitdown poll [<provider>]\n       isitdown annotate <label> [--provider <id>] [--at <time>]\n\nWijzigt een draaiende UI-editie. Vanuit een terminal vraagt elk commando eerst y/N.\n\n  <duration>   90m, 2h, 1d of 1h30m (standaard: twee uur)\n  --provider   de provider waar de annotatie over gaat (standaard: de hele vloot)\n  --at         wanneer het gebeurde, ISO 8601 (standaard: nu)\n  --url        te wijzigen instantie (standaard: $ISITDOWN_URL, dan http://localhost:3000)\n  --token      API-token met de scope van het commando: mute voor mute en unmute,\n               push voor poll, annotations:write voor annotate\n               (standaard: $ISITDOWN_TOKEN, dan $API_TOKEN)\n  --yes, -y    niet vragen — wat een script meegeeft\n",
   "cli.write.error.unexpected": "onverwacht argument: {value}",
   "cli.write.error.missingProvider": "welke provider? Geef de id, bijv. github",
@@ -330,6 +344,7 @@
   "cli.write.done.annotate": "annotatie #{id} toegevoegd om {at}",
   "cli.prompt.usage": "gebruik: isitdown prompt [--url <url>] [--token <token>] [--format <template>]\n\nDrukt de slechtste status van de vloot af als één kort symbool, voor een shell-\nprompt of tmux-statusregel: niets als alles operationeel is, \"◐ 2\" bij twee\nverminderde, \"● GitHub\" als GitHub plat ligt. Wacht nooit op het netwerk: het\nantwoordt uit een cache (~/.cache/isitdown/prompt.json) en ververst die op de\nachtergrond zodra ze een minuut oud is. Onbereikbare instantie: geen uitvoer.\n\n  --url     te lezen instantie (standaard: $ISITDOWN_URL, dan http://localhost:3000)\n  --token   alleen-lezen API-token (standaard: $ISITDOWN_TOKEN, dan $API_TOKEN)\n  --format  een sjabloon met {symbol}, {count} en {name}\n            (standaard: \"{symbol} {count}\", \"{symbol} {name}\" als iets plat ligt)\n",
   "cli.prompt.error.usage": "isitdown prompt accepteert --url, --token en --format, elk met een waarde",
+
   "cli.history.usage": "gebruik: isitdown history [--file <path>] [--provider <id,id>] [--since <30d|12h|2026-10-01>] [--json]\n\nDrukt de statuswijzigingen af die de Light-editie heeft vastgelegd, oudste\neerst, uit het transitielog en de maandbestanden ernaast. Alleen-lezen en er is\ngeen draaiende instantie nodig: het leest het bestand.\n\n  --file      het log (standaard: transitions.jsonl naast $DATA_PATH, anders data/transitions.jsonl)\n  --provider  alleen deze provider-id's, gescheiden door komma's\n  --since     alleen wijzigingen van zo lang geleden (30d, 12h, 90m) of vanaf deze datum\n  --json      druk de wijzigingen af als JSON in plaats van één regel per stuk\n",
   "cli.report.usage": "gebruik: isitdown report [--month <YYYY-MM>] [--file <path>] [--provider <id,id>]\n\nSchrijft een maandelijks uptimerapport als Markdown, berekend uit het transitie-\nlog van de Light-editie. Alleen-lezen, en zonder draaiende instantie.\n\n  --month     de te rapporteren maand (standaard: de huidige, tot nu toe)\n  --file      het log (standaard: transitions.jsonl naast $DATA_PATH, anders data/transitions.jsonl)\n  --provider  alleen deze provider-id's, gescheiden door komma's\n",
   "cli.history.line": "{at}  {subject}  {from} → {to}",

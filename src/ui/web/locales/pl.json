@@ -4,6 +4,7 @@
   "document.title.affected_many": "{count} dostawców z problemami · {name}",
   "document.title.affected_other": "{count} dostawcy z problemami · {name}",
   "app.name": "IsItDown",
+
   "nav.views": "Widoki",
   "nav.overview": "Przegląd",
   "nav.providers": "Dostawcy",
@@ -16,6 +17,7 @@
   "nav.more": "Więcej",
   "nav.more-description": "Widoki, wyszukiwanie i wygląd, które nie mieszczą się na pasku kart.",
   "nav.theme": "Motyw",
+
   "palette.title": "Paleta poleceń",
   "palette.description": "Przejdź do widoku lub dostawcy, uruchom odpytanie albo zmień motyw.",
   "palette.placeholder": "Wpisz widok, dostawcę lub akcję…",
@@ -73,6 +75,7 @@
   "wallboard.incidents_other": "{count} incydentu",
   "palette.wallboard": "Otwórz tablicę ścienną",
   "palette.open": "Szukaj",
+
   "action.add-service": "Dodaj usługę",
   "action.poll-now": "Odpytaj teraz",
   "action.edit": "Edytuj",
@@ -100,6 +103,7 @@
   "action.retry": "Spróbuj ponownie",
   "action.download": "Pobierz",
   "action.show-more": "Pokaż więcej",
+
   "theme.light": "Jasny",
   "theme.dark": "Ciemny",
   "theme.system": "Systemowy",
@@ -119,37 +123,44 @@
   "settings.logo.refused": "Ten adres został odrzucony. Użyj adresu https:// lub ścieżki zaczynającej się od /.",
   "settings.logo.placeholder": "https://example.com/logo.svg",
   "theme.mode": "Motyw: {mode}",
+
   "status.operational": "Działa",
   "status.degraded": "Zakłócenia",
   "status.partial-outage": "Częściowa awaria",
   "status.major-outage": "Poważna awaria",
   "status.unknown": "Nieznany",
+
   "impact.none": "Brak",
   "impact.minor": "Niewielki",
   "impact.major": "Duży",
   "impact.critical": "Krytyczny",
+
   "incident.status.investigating": "Badanie",
   "incident.status.identified": "Zidentyfikowany",
   "incident.status.monitoring": "Monitorowanie",
   "incident.status.resolved": "Rozwiązany",
   "incident.status.postmortem": "Postmortem",
   "incident.status.changed": "Zmieniony",
+
   "filter.all": "wszystko",
   "filter.issues": "problemy",
   "filter.active": "aktywne",
   "filter.resolved": "rozwiązane",
+
   "column.provider": "Dostawca",
   "column.status": "Status",
   "column.uptime": "Dostępność",
   "column.incidents": "Incydenty",
   "column.adapter": "Adapter",
   "column.range": "Ostatnie {days} dni",
+
   "meta.interval": "odpytywanie co {minutes} min",
   "meta.next-poll-label": "Następne odpytanie",
   "meta.countdown": "{minutes} min {seconds} s",
   "meta.countdown-seconds": "{seconds} s",
   "meta.polling": "Trwa odpytywanie",
   "meta.never-polled": "jeszcze nie odpytano",
+
   "overview.kicker": "Status dostawców",
   "overview.title.all-operational": "Wszyscy dostawcy odpowiadają.",
   "overview.title.down_one": "Jeden dostawca nie działa.",
@@ -176,6 +187,7 @@
   "overview.stat.arc": "Dostępność floty z ostatnich 90 dni: {uptime}%",
   "overview.dots-hint": "Najedź na kropkę, aby zobaczyć szczegóły",
   "overview.all-disabled": "Wszyscy dostawcy są wyłączeni — włącz któregoś w Ustawieniach.",
+
   "providers.intro": "Dostawca to adapter i bazowy adres URL. Dodawaj, edytuj i usuwaj ich w Ustawieniach.",
   "providers.empty": "Nie ma jeszcze dostawców — dodaj któregoś w Ustawieniach.",
   "providers.components-toggle": "Pokaż monitorowane komponenty",
@@ -223,6 +235,7 @@
   "sla.credit": "W tym miesiącu poniżej obiecanego SLA — może przysługiwać ci rekompensata za usługę.",
   "sla.evidence": "Pobierz dowody",
   "sla.evidence-label": "Pobierz dowody SLA za {month} w formacie Markdown",
+
   "stack.title": "Mój stos",
   "stack.all-well": "odpowiadają wszyscy: {count}",
   "stack.affected_one": "{names} — nie działa {count} z {total}",
@@ -264,6 +277,7 @@
   "pagination.more-pages": "Więcej stron",
   "incidents.impact-line": "Wpływ: {impact} · Status: {status}",
   "incidents.maintenance.label": "Prace serwisowe",
+
   "incident.stat.started": "Początek",
   "incident.stat.detected": "Wykryto po",
   "incident.stat.detected-note": "od ogłoszenia samego dostawcy",
@@ -332,6 +346,7 @@
   "incident.menu.label": "Więcej akcji",
   "incident.notes.hint": "Zostaje przy tym incydencie i trafia do postmortem.",
   "incident.map.show": "Pokaż mapę",
+
   "history.tab.trend": "Trend",
   "history.tab.reliability": "Niezawodność",
   "history.tab.patterns": "Wzorce",
@@ -417,6 +432,7 @@
   "history.calendar-summary": "Dni: {days}, w tym zmierzone: {measured}, dostępność {uptime}%",
   "history.calendar-day": "{day} · {status} · dostępność {uptime}%",
   "history.legend-title": "Legenda kolorów",
+
   "settings.secret-note": "Wpisz dane dostępowe i zapisz: są przechowywane obok bazy danych, działają od razu i nigdy więcej nie są pokazywane. Nazwę zmiennej środowiskowej, która je przenosi, znajdziesz pod przyciskiem w danym wierszu.",
   "settings.section.engine": "Silnik",
   "settings.section.services": "Monitorowane usługi",
@@ -512,6 +528,7 @@
   "settings.map-view.off": "Wyłączony",
   "settings.map-view.map": "Mapa kropkowa",
   "settings.map-view.globe": "Obracający się glob",
+
   "settings.install.label": "Zainstaluj jako aplikację",
   "settings.install.hint": "Dodaje IsItDown do ekranu głównego lub docka, we własnym oknie.",
   "settings.install.manual": "Twoja przeglądarka instaluje z własnego menu — w iOS wybierz Udostępnij, a potem Do ekranu początkowego.",
@@ -520,6 +537,7 @@
   "settings.install.action": "Zainstaluj",
   "settings.install.done": "Zainstalowano",
   "settings.map-view.hint": "Pokazuje monitorowane lokalizacje w przeglądzie. Umieścić można tylko dostawców, którzy podają własne regiony lub lokalizacje brzegowe.",
+
   "settings.routing": "Routing powiadomień",
   "settings.routing.hint": "Pierwsza reguła pasująca do zmiany decyduje, które kanały się o niej dowiedzą.",
   "settings.routing.count_one": "{count} reguła",
@@ -574,6 +592,7 @@
   "routing.dryrun.event.maintenance": "Prace serwisowe",
   "routing.dryrun.event.monitoring": "Kłopoty z odpytywaniem",
   "routing.dryrun.event.incident": "Otwarcie incydentu",
+
   "field.interval": "Interwał odpytywania",
   "field.timeout": "Limit czasu żądania",
   "field.adaptive": "Adaptacyjne odpytywanie",
@@ -603,6 +622,7 @@
   "field.id": "Id",
   "field.base-url": "Bazowy URL",
   "field.env-var": "Zmienna środowiskowa",
+
   "chart.ring-summary": "{status}, dostępność z 90 dni: {uptime}%",
   "chart.days-summary": "Status dzienny, liczba dni: {count} — działa: {ok}, z problemami: {issues}, niezmierzone: {unmeasured}",
   "annotation.title": "Twoje znaczniki",
@@ -725,6 +745,7 @@
   "add.detect-ok": "Rozpoznano jako {adapter} — uzupełniono adapter i bazowy URL.",
   "add.detect-none": "Żaden znany adapter nie rozpoznał tej strony. Wybierz jeden poniżej.",
   "add.test-failed": "Nie udało się połączyć: {error}",
+
   "scrape.warning": "Odczyt kodu strony psuje się po cichu, gdy strona się zmienia. Selektor, który przestaje pasować, jest zgłaszany jako błąd dostawcy, nigdy jako „działa”.",
   "scrape.selector": "Selektor CSS",
   "scrape.selector-hint": "Element, którego tekst mówi, jak ma się dostawca, np. .status-banner lub #status > h2. Znacznik, #id, .class i [attr] z kombinatorami potomka i dziecka.",
@@ -735,6 +756,7 @@
   "watchdog.baseline": "Tekst odniesienia",
   "watchdog.baseline-hint": "Co pokazuje strona, gdy nic złego się nie dzieje, np. All systems normal. Białe znaki i wielkość liter są ignorowane. Bez niego nie da się zapisać; dostawca, którego strona się zmieniła, pokazuje nowy tekst jako tytuł incydentu, gotowy do skopiowania tutaj.",
   "watchdog.selector-hint": "Opcjonalnie. Element do obserwowania, np. .status-banner — zostaw puste, aby obserwować całą stronę, co wychwyci też zmienioną stopkę lub datę.",
+
   "probe.warning": "Ta kontrola odczytuje twój endpoint z tej maszyny. Będzie sondować wszystko, do czego ma dostęp — a awaria sieci tutaj wygląda tak, jakby wszystkie sondowane usługi padły naraz.",
   "probe.method": "Metoda",
   "probe.path": "Ścieżka",
@@ -758,10 +780,12 @@
   "probe.group.request": "Żądanie",
   "probe.group.healthy": "Sprawne, gdy",
   "probe.group.timing": "Czasy i TLS",
+
   "tcp.warning": "Ta kontrola otwiera połączenie TCP z tej maszyny i rozłącza się bez wysłania ani jednego bajta. Mówi, że port jest otwarty, a to mniej niż stwierdzenie, że usługa jest sprawna.",
   "tcp.port": "Port",
   "tcp.port-hint": "Port, z którym się łączyć. Zostaw puste, aby użyć portu z URL lub domyślnego dla schematu.",
   "tcp.slow-ms-hint": "Uzgodnienie połączenia tak wolne lub wolniejsze oznacza obniżoną wydajność zamiast „działa”. Zostaw puste, aby nie ustawiać progu.",
+
   "dns.warning": "Ta kontrola rozwiązuje nazwę z tej maszyny. To awaria, której nikt nie zauważa, dopóki wszystkie inne kontrole naraz nie zrobią się czerwone.",
   "option.provider": "Dostawca w drugiej instancji",
   "option.provider-hint": "Opcjonalnie. Id jednego z jej dostawców; puste pole czyta wszystkich.",
@@ -832,6 +856,7 @@
   "auth.oauth-scope": "Zakres",
   "auth.oauth-scope-placeholder": "https://graph.microsoft.com/.default",
   "auth.oauth-hint": "Dane klienta OAuth (client credentials), jak przy rejestracji aplikacji: wypełnij razem URL, ID i zmienną z sekretem, a token będzie pobierany i odnawiany automatycznie.",
+
   "components.field": "Komponenty",
   "components.load": "Wybierz komponenty",
   "components.search": "Szukaj komponentów",
@@ -853,6 +878,7 @@
   "components.ungrouped": "Inne",
   "components.rows-title": "Komponenty",
   "components.never-measured": "Brak próbek",
+
   "channel.name.apprise": "Apprise",
   "channel.name.bark": "Bark",
   "channel.name.bluesky": "Bluesky",
@@ -935,8 +961,10 @@
   "push.no-devices": "Nie zarejestrowano jeszcze żadnej przeglądarki.",
   "toast.push.removed": "{name} — usunięto",
   "push.devices": "Zarejestrowane przeglądarki",
+
   "error.load-failed": "Nie udało się wczytać tego widoku: {error}",
   "empty.no-data": "Brak danych.",
+
   "map.aria.globe": "Widok globu z monitorowanymi lokalizacjami",
   "map.aria.world": "Mapa świata z monitorowanymi lokalizacjami",
   "map.cell.aria_one": "{locations} — {status}",
@@ -944,6 +972,7 @@
   "map.cell.aria_many": "{count} lokalizacji, w tym {locations} — {status}",
   "map.cell.aria_other": "{count} lokalizacji, w tym {locations} — {status}",
   "map.cell.more": " i jeszcze {count}",
+
   "map.title": "Gdzie jest flota",
   "map.error": "Nie udało się wczytać mapy.",
   "map.empty_one": "Żaden komponent nie ma znanej lokalizacji · 1 nie dało się umieścić",
@@ -1046,6 +1075,7 @@
   "delivery.showing_other": "{count} pasującej wysyłki",
   "providers.restore-until": "Do przywrócenia do {when}",
   "meta.live": "Na żywo",
+
   "settings.section.delivery": "Wysyłka",
   "settings.delivery.note": "Ile z tego, co przepuszczą reguły, faktycznie wychodzi i w ilu wiadomościach. Wszystko tutaj jest domyślnie wyłączone.",
   "settings.filter.label": "Filtruj ustawienia",
@@ -1171,6 +1201,7 @@
   "source.url-hint": "Adapter zostanie dobrany automatycznie",
   "source.manual": "Ustaw ręcznie",
   "source.manual-hint": "Sam wybierasz adapter",
+
   "push.title": "Push od dostawcy",
   "push.state.off": "Wyłączone",
   "push.state.waiting": "Czeka na pierwsze zgłoszenie",
@@ -1666,6 +1697,7 @@
   "widget.year-calendar.sr-day": "{date}: {status}",
   "widget.delivery.hours-ago": "{count} h temu",
   "widget.coincidence.declared-now": "Zadeklarowano: {a} zależy od {b}.",
+
   "dashboards.rail-label": "Pulpity",
   "dashboards.new": "Nowy pulpit",
   "dashboards.home": "Startowy",
@@ -2066,6 +2098,7 @@
   "tour.setting.label": "Przewodnik",
   "tour.setting.hint": "Sześć krótkich kroków po konsoli. Przy pierwszej wizycie pokazuje się raz.",
   "tour.setting.action": "Zobacz ponownie",
+
   "fleet-order.open": "Ułóż",
   "fleet-order.title": "Ułóż flotę",
   "fleet-order.description": "Przeciągnij dostawców i grupy w kolejność, w jakiej pokazują je Przegląd i tablica ścienna. Dodani później trafią na koniec.",
@@ -2079,6 +2112,7 @@
   "fleet-order.discard.title": "Odrzucić nową kolejność?",
   "fleet-order.discard.body": "Przesunięte wiersze wrócą na swoje miejsce.",
   "fleet-order.discard.confirm": "Odrzuć",
+
   "nav.components": "Komponenty",
   "shortcuts.go-components": "Przejdź do Komponentów",
   "components.total_one": "{count} komponent · dostawcy: {providers}",
@@ -2103,6 +2137,7 @@
   "components.column.status": "Status",
   "components.column.component": "Komponent",
   "components.column.provider": "Dostawca",
+
   "incident-mode.kicker": "Poważna awaria · {provider}",
   "incident-mode.kicker-open": "Poważna awaria · {provider} · trwa {duration}",
   "incident-mode.no-incident": "{provider}: poważna awaria",
@@ -2328,6 +2363,7 @@
   "install-health.abandoned.disabled": "{name}: wyłączono {when}",
   "install-health.abandoned.failing": "{name}: ostatni udany odczyt {when}",
   "install-health.abandoned.review": "Sprawdź w Usługach",
+
   "settings.section.ai": "Implementacja AI",
   "settings.section.ai.blurb": "Opcjonalny model, który streszcza incydenty prostym językiem. Wyłączone, dopóki go nie wybierzesz.",
   "ai.provider.label": "Dostawca",
@@ -2373,6 +2409,7 @@
   "ai.model.choose": "Wybierz model",
   "ai.model.list-failed": "Nie udało się odczytać listy modeli: {error}",
   "ai.model.none": "Serwer nie podaje żadnych modeli.",
+
   "series.source.prometheus": "Prometheus",
   "series.source.csv": "Plik CSV",
   "series.picker": "Twoja metryka",
