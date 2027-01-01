@@ -1,6 +1,6 @@
 services:
   isitdown:
-    image: ghcr.io/devmanfre/isitdown:ui-v2.77.0
+    image: ghcr.io/devmanfre/isitdown:ui-v2.78.0
     restart: unless-stopped
     read_only: true
     tmpfs:
