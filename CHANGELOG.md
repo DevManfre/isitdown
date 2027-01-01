@@ -4,7 +4,39 @@ Every release of IsItDown, newest first, grouped by the surface each commit
 touched. Generated from the commit log by `tools/changelog.mjs` — don't edit
 it by hand; the release flow regenerates it.
 
+## v2.78.1 — 2027-01-01
+
+### DEPS
+
+- 🔒️ update minimatch past its open denial-of-service advisories
+
+### README
+
+- 📝 count fourteen dashboard languages, not six
+
+### I18N
+
+- ⏪️ restore the grouped layout of the translated catalogs
+- ⏪️ remove the plural forms for millions added for Weblate
+- ⏪️ remove the Weblate setup and the translation glossary
+- ✨ prepare the catalogs and a glossary for community translation
+- 🌐 give Spanish, French, Italian and Portuguese their plural form for millions
+- 🎨 lay the translated catalogs out the way Weblate writes them
+
+### RELEASE
+
+- ⏪️ take back the 2.79.0 version bump, never published
+- 🔖 bump the version to 2.79.0
+
+### DEPLOY
+
+- ⬆️ point the store templates at v2.78.0
+
 ## v2.78.0 — 2026-12-31
+
+### CHANGELOG
+
+- 📝 add the report card fix to v2.78.0
 
 ### REPORT CARD
 
